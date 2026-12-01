@@ -9,6 +9,8 @@ const { after, before, test } = require('node:test');
 const { createDistServer } = require('./serve-dist.cjs');
 const metadata = require('../src/lib/seo-page-metadata.json');
 
+const { routes } = require('../src/lib/localized-routes.json');
+
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const HOMEPAGE_HTML = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
@@ -57,6 +59,21 @@ function assertPublicPage(body, { title, canonical, language, alternate }) {
   assert.doesNotMatch(body, /<meta name="robots" content="noindex/i);
   assert.match(body, /id="seo-prerender"/);
 }
+
+test('links every published guide from the initial HTML of its localized index', async () => {
+  for (const language of ['en', 'pl']) {
+    const { response, body } = await request(routes.articles[language]);
+    assert.equal(response.status, 200);
+    const main = body.match(/<main>([\s\S]*?)<\/main>/)[1];
+    const links = [...main.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)];
+    const expected = Object.entries(routes)
+      .filter(([key, route]) => route.indexable && metadata[key]?.type === 'article')
+      .map(([, route]) => route[language]);
+    assert.ok(expected.length > 0);
+    assert.deepEqual(links.map(([, href]) => href).sort(), expected.sort());
+    assert.ok(links.every(([, , title]) => title.trim().length > 0));
+  }
+});
 
 test('serves route-specific English and Polish public HTML', async () => {
   const pricing = await request('/pricing?source=raw-test');

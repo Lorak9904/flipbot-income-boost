@@ -159,6 +159,16 @@ function answerMarkup(routeKey, language) {
   return `${sections}${faq}${sources}`;
 }
 
+function articleIndexMarkup(language) {
+  const links = Object.entries(routeManifest.routes)
+    .filter(([key, route]) => route.indexable && pageMetadata[key]?.type === 'article')
+    .map(([key, route]) => {
+      const title = pageMetadata[key][language].title.replace(/\s*\|\s*FlipIt$/i, '');
+      return `<li><a href="${escapeHtml(route[language])}">${escapeHtml(title)}</a></li>`;
+    });
+  return `<ul>${links.join('')}</ul>`;
+}
+
 function fallbackMarkup(routeKey, language, metadata) {
   const navLabel = language === 'pl' ? 'Główna nawigacja' : 'Primary navigation';
   const continueLabel = language === 'pl'
@@ -171,6 +181,7 @@ function fallbackMarkup(routeKey, language, metadata) {
         <h1>${escapeHtml(metadata.title.replace(/\s*\|\s*FlipIt$/i, ''))}</h1>
         <p>${escapeHtml(metadata.description)}</p>
         ${answerMarkup(routeKey, language)}
+        ${routeKey === 'articles' ? articleIndexMarkup(language) : ''}
         <p class="seo-prerender__status">${escapeHtml(continueLabel)}</p>
       </main>
       <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}</nav>
@@ -210,7 +221,7 @@ function buildPage(routeKey, language) {
       .seo-prerender{min-height:100vh;padding:4rem max(1.25rem,calc((100vw - 72rem)/2));background:#0a0a0a;color:#fff;font:16px/1.6 system-ui,sans-serif}
       .seo-prerender__brand{color:#22d3ee;font-size:1.5rem;font-weight:800;text-decoration:none}
       .seo-prerender main{max-width:48rem;margin:6rem 0 4rem}.seo-prerender h1{font-size:clamp(2rem,5vw,4rem);line-height:1.1}.seo-prerender p{color:#d4d4d4;font-size:1.125rem}
-      .seo-prerender__status{font-size:.875rem!important;color:#a3a3a3!important}.seo-prerender nav{display:flex;flex-wrap:wrap;gap:1rem}.seo-prerender nav a{color:#67e8f9}
+      .seo-prerender__status{font-size:.875rem!important;color:#a3a3a3!important}.seo-prerender nav{display:flex;flex-wrap:wrap;gap:1rem}.seo-prerender nav a,.seo-prerender main a{color:#67e8f9}
     </style>`;
 
   let html = stripManagedHead(baseHtml)
