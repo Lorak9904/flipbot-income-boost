@@ -23,7 +23,7 @@ test('sign-in waits for the full Meta SDK and guides existing accounts to linkin
     return route.fulfill({ status: 409, json: { code: 'facebook_link_required' } });
   });
   await page.goto('/login?facebook_preview=1');
-  const button = page.getByRole('button', { name: 'Continue with Facebook' });
+  const button = page.getByRole('button', { name: 'Sign in with Facebook' });
   await expect(page.locator('html')).toHaveAttribute('data-meta-bootstrap', 'ready');
   await expect(button).toBeDisabled();
   await page.evaluate(() => document.dispatchEvent(new Event('test-meta-ready')));
@@ -59,16 +59,20 @@ for (const device of [
           return route.fulfill({ json: { userData: user, token: 'test-access', refresh_token: 'test-refresh' } });
         });
         await page.goto(register ? '/login?register=1' : '/login');
-        const button = page.getByRole('button', { name: 'Continue with Facebook' });
+        const button = page.getByRole('button', { name: register ? 'Sign up with Facebook' : 'Sign in with Facebook' });
         await expect(button).toBeVisible();
         const rect = await button.boundingBox();
         expect(rect!.x).toBeGreaterThanOrEqual(0);
         expect(rect!.x + rect!.width).toBeLessThanOrEqual(device.viewport.width);
         if (register) {
           await expect(button).toBeDisabled();
-          const google = await page.getByRole('button', { name: 'Continue with Google' }).boundingBox();
+          const googleButton = page.getByRole('button', { name: 'Sign up with Google' });
+          await expect(googleButton).toBeDisabled();
+          await expect(googleButton.locator('img')).toBeVisible();
+          const google = await googleButton.boundingBox();
           expect(rect!.width).toBeCloseTo(google!.width, 0);
           expect(rect!.height).toBe(google!.height);
+          await expect(page.locator('.grid').filter({ has: googleButton }).filter({ has: button }).last()).toHaveCSS('row-gap', '12px');
           await page.getByRole('checkbox').check();
         }
         await expect(button).toBeEnabled();

@@ -463,7 +463,7 @@ function makeJwtToken() {
 }
 
 async function installMockGoogle(page: Page) {
-  await page.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+  await page.route('https://accounts.google.com/gsi/client?hl=en', (route) => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `

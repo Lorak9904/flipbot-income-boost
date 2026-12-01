@@ -215,7 +215,7 @@ const LoginPage = () => {
         />
       </div>
 
-      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-16 lg:flex-row lg:items-center lg:justify-center lg:gap-16">
+      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-8 px-3 py-16 sm:px-6 lg:flex-row lg:items-center lg:justify-center lg:gap-16">
         <motion.div
           initial="hidden"
           animate="visible"
@@ -235,7 +235,7 @@ const LoginPage = () => {
           initial="hidden"
           animate="visible"
           variants={fadeUp}
-          className="w-full max-w-md rounded-3xl border border-white/10 bg-neutral-900/60 p-8 md:p-10 shadow-2xl shadow-fuchsia-500/10 backdrop-blur"
+          className="w-full max-w-md rounded-3xl border border-white/10 bg-neutral-900/60 px-3 py-8 sm:px-8 md:p-10 shadow-2xl shadow-fuchsia-500/10 backdrop-blur"
         >
           <motion.h2 variants={fadeUp} className="mb-8 text-center text-2xl md:text-3xl font-extrabold tracking-tight">
             {isSignUp ? (
@@ -353,12 +353,14 @@ const LoginPage = () => {
                 <span className="px-6 text-xs text-neutral-400">{t.orDivider}</span>
                 <hr className="flex-1 border-t border-neutral-700" />
               </div>
-              <LoginWithGmail
-                signupMode
-                legalAccepted={legalAccepted}
-                onAuthError={(authError) => setError(getRegistrationErrorMessage(authError))}
-              />
-              <FacebookLoginButton mode="register" legalAccepted={legalAccepted} />
+              <div className="grid gap-3">
+                <LoginWithGmail
+                  signupMode
+                  legalAccepted={legalAccepted}
+                  onAuthError={(authError) => setError(getRegistrationErrorMessage(authError))}
+                />
+                <FacebookLoginButton mode="register" legalAccepted={legalAccepted} />
+              </div>
             </form>
           ) : (
             <>
@@ -422,8 +424,10 @@ const LoginPage = () => {
                 <span className="px-6 text-xs text-neutral-400">{t.orDivider}</span>
                 <hr className="flex-1 border-t border-neutral-700" />
               </div>
-              <LoginWithGmail />
-              <FacebookLoginButton />
+              <div className="grid gap-3">
+                <LoginWithGmail />
+                <FacebookLoginButton />
+              </div>
             </>
           )}
         </motion.div>

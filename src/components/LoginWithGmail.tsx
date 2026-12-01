@@ -3,8 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { socialLoginButton, socialLoginFrame } from "./social-login-styles";
+import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from "./social-login-styles";
 import {
   CHECKOUT_CURRENCY_STORAGE_KEY,
   normalizeBillingCurrency,
@@ -15,15 +14,6 @@ import {
   buildGoogleLoginPayload,
   getAuthErrorCode,
 } from '@/lib/legal-acceptance';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: "easeOut" },
-  }),
-};
 
 type LoginWithGmailProps = {
   signupMode?: boolean;
@@ -38,6 +28,7 @@ export default function LoginWithGmail({
 }: LoginWithGmailProps) {
   const { setUserAndTokens } = useAuth();
   const navigate = useNavigate();
+  const language = getCurrentLanguage();
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -51,22 +42,25 @@ export default function LoginWithGmail({
   }, []);
 
   return (
-    <motion.div ref={frame} variants={fadeUp} custom={6} className={`${socialLoginFrame} mt-6`}>
+    <div ref={frame} className={socialLoginFrame}>
       {signupMode && !legalAccepted ? (
         <button
           type="button"
           disabled
           className={socialLoginButton}
         >
-          {getCurrentLanguage() === 'pl' ? 'Kontynuuj z Google' : 'Continue with Google'}
+          <span className={socialLoginIconFrame} aria-hidden="true">
+            <img src="/platform-logos/google-g.png" alt="" width="18" height="18" />
+          </span>
+          <span className="flex-1">{language === 'pl' ? 'Zarejestruj się przez Google' : 'Sign up with Google'}</span>
         </button>
       ) : width > 0 && (
         <GoogleLogin
           theme="filled_black"
           size="large"
-          text="continue_with"
+          text={signupMode ? "signup_with" : "signin_with"}
           shape="pill"
-          logo_alignment="center"
+          logo_alignment="left"
           width={width}
           onSuccess={async (credentialResponse) => {
             const credential = credentialResponse.credential;
@@ -105,6 +99,6 @@ export default function LoginWithGmail({
           onError={() => onAuthError?.(new AuthApiError('google_login_failed'))}
         />
       )}
-    </motion.div>
+    </div>
   );
 }

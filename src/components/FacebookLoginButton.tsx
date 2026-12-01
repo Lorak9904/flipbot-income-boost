@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentLanguage } from './language-utils';
 import { currentLegalAcceptance } from '@/lib/legal-acceptance';
 import { loadFacebookLogin, type FacebookSDK } from '@/lib/facebook-login';
-import { socialLoginButton, socialLoginFrame } from './social-login-styles';
+import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from './social-login-styles';
 
 type Props = { mode?: 'login' | 'register' | 'link'; legalAccepted?: boolean };
 
@@ -34,7 +34,8 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
   if (!available) return null;
   const link = mode === 'link';
   const label = link ? (pl ? 'Połącz konto Facebook' : 'Link Facebook account')
-                     : (pl ? 'Kontynuuj z Facebookiem' : 'Continue with Facebook');
+                     : mode === 'register' ? (pl ? 'Zarejestruj się przez Facebook' : 'Sign up with Facebook')
+                     : (pl ? 'Zaloguj się przez Facebook' : 'Sign in with Facebook');
   async function complete(accessToken?: string) {
     try {
       if (!accessToken) {
@@ -67,7 +68,7 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
     } catch { setMessage(unavailable); }
     finally { setBusy(false); }
   }
-  return <div className={`${socialLoginFrame} mt-3 text-center`}>
+  return <div className={`${socialLoginFrame} text-center ${link ? 'mt-3' : ''}`}>
     <button type="button" disabled={!sdk || busy || (mode === 'register' && !legalAccepted)}
       className={socialLoginButton}
       onClick={() => {
@@ -76,8 +77,10 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
         try { sdk.login(response => { void complete(response.authResponse?.accessToken); }, { scope: 'public_profile,email' }); }
         catch { setMessage(unavailable); setBusy(false); }
       }}>
-      <img src="/platform-logos/facebook-icon.svg" alt="" width="24" height="24" />
-      {label}
+      <span className={socialLoginIconFrame} aria-hidden="true">
+        <img src="/platform-logos/facebook-icon.svg" alt="" width="20" height="20" />
+      </span>
+      <span className="flex-1">{label}</span>
     </button>
     {message && <p role="status" className="mt-2 text-sm">{message}</p>}
   </div>;
