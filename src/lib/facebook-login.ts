@@ -5,7 +5,7 @@ type FacebookSDK = {
 };
 
 declare global {
-  interface Window { FB?: FacebookSDK }
+  interface Window { FB?: FacebookSDK; fbAsyncInit?: () => void }
 }
 
 let pending: Promise<FacebookSDK> | undefined;
@@ -13,21 +13,23 @@ let pending: Promise<FacebookSDK> | undefined;
 export function loadFacebookLogin(appId: string, version: string): Promise<FacebookSDK> {
   if (pending) return pending;
   pending = new Promise<FacebookSDK>((resolve, reject) => {
-    const initialize = () => {
-      if (!window.FB) throw new Error('Facebook SDK unavailable');
-      window.FB.init({ appId, version, xfbml: false, cookie: false });
-      resolve(window.FB);
+    const unavailable = () => reject(new Error('Facebook SDK unavailable'));
+    const timeout = window.setTimeout(unavailable, 20000);
+    // The bootstrap script exposes a temporary FB object before the actual SDK loads.
+    window.fbAsyncInit = () => {
+      window.clearTimeout(timeout);
+      try {
+        if (!window.FB) return unavailable();
+        window.FB.init({ appId, version, xfbml: false, cookie: false });
+        resolve(window.FB);
+      } catch (error) { reject(error); }
     };
-    if (window.FB) { initialize(); return; }
     const script = document.createElement('script');
     script.src = 'https://connect.facebook.net/en_US/sdk.js';
     script.async = true;
-    script.onload = () => {
-      try { initialize(); } catch (error) { script.remove(); reject(error); }
-    };
-    script.onerror = () => { script.remove(); reject(new Error('Facebook SDK unavailable')); };
+    script.onerror = () => { window.clearTimeout(timeout); unavailable(); };
     document.head.appendChild(script);
-  }).catch(error => { pending = undefined; throw error; });
+  });
   return pending;
 }
 
