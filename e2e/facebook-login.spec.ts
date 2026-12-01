@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { currentLegalAcceptance } from '../src/lib/legal-acceptance';
 
 test('sign-in waits for the full Meta SDK and guides existing accounts to linking', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
@@ -30,3 +31,47 @@ test('sign-in waits for the full Meta SDK and guides existing accounts to linkin
   await expect(page.getByLabel('Email Address')).toBeVisible();
   await expect(button).toHaveCount(0);
 });
+
+for (const device of [
+  { name: 'desktop', viewport: { width: 1280, height: 900 }, isMobile: false },
+  { name: 'mobile', viewport: { width: 360, height: 800 }, isMobile: true },
+]) {
+  test.describe(device.name, () => {
+    test.use({ viewport: device.viewport, isMobile: device.isMobile, hasTouch: device.isMobile });
+    for (const register of [false, true]) {
+      test(`Facebook ${register ? 'registration' : 'login'} fits the form and starts a session`, async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
+        await page.route('**/api/auth/facebook/config/**', route =>
+          route.fulfill({ json: { app_id: '123', version: 'v25.0' } }));
+        await page.route('https://connect.facebook.net/en_US/sdk.js', route => route.fulfill({
+          contentType: 'application/javascript',
+          body: `window.FB={init(){},login(done){done({authResponse:{accessToken:'test-only'}})}};window.fbAsyncInit();`,
+        }));
+        const user = { id: 8, name: 'Test', email: 'test@example.com', language: 'en', provider: 'facebook' };
+        await page.route('**/api/auth/login/facebook/', route => {
+          expect(route.request().postDataJSON()).toEqual({
+            access_token: 'test-only', ...(register && { legal_acceptance: currentLegalAcceptance() }),
+          });
+          return route.fulfill({ json: { userData: user, token: 'test-access', refresh_token: 'test-refresh' } });
+        });
+        await page.goto(register ? '/login?register=1' : '/login');
+        const button = page.getByRole('button', { name: 'Continue with Facebook' });
+        await expect(button).toBeVisible();
+        const rect = await button.boundingBox();
+        expect(rect!.x).toBeGreaterThanOrEqual(0);
+        expect(rect!.x + rect!.width).toBeLessThanOrEqual(device.viewport.width);
+        if (register) {
+          await expect(button).toBeDisabled();
+          const google = await page.getByRole('button', { name: 'Continue with Google' }).boundingBox();
+          expect(rect!.width).toBeCloseTo(google!.width, 0);
+          expect(rect!.height).toBe(google!.height);
+          await page.getByRole('checkbox').check();
+        }
+        await expect(button).toBeEnabled();
+        if (device.isMobile) await button.tap(); else await button.click();
+        await expect(page).toHaveURL(/\/$/);
+        expect(await page.evaluate(() => localStorage.getItem('flipit_token'))).toBe('test-access');
+      });
+    }
+  });
+}

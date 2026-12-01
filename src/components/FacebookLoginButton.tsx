@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentLanguage } from './language-utils';
 import { currentLegalAcceptance } from '@/lib/legal-acceptance';
 import { loadFacebookLogin, type FacebookSDK } from '@/lib/facebook-login';
+import { socialLoginButton, socialLoginFrame } from './social-login-styles';
 
 type Props = { mode?: 'login' | 'register' | 'link'; legalAccepted?: boolean };
 
@@ -62,15 +63,18 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
     } catch { setMessage(unavailable); }
     finally { setBusy(false); }
   }
-  return <div className="mt-4 text-center">
+  return <div className={`${socialLoginFrame} mt-3 text-center`}>
     <button type="button" disabled={!sdk || busy || (mode === 'register' && !legalAccepted)}
-      className="min-h-10 rounded-full border border-neutral-600 px-6 text-sm font-medium hover:bg-neutral-800 disabled:opacity-50"
+      className={socialLoginButton}
       onClick={() => {
         if (!sdk) return;
         setMessage(''); setBusy(true);
         try { sdk.login(response => { void complete(response.authResponse?.accessToken); }, { scope: 'public_profile,email' }); }
         catch { setMessage(unavailable); setBusy(false); }
-      }}>{label}</button>
+      }}>
+      <img src="/platform-logos/facebook-icon.svg" alt="" width="24" height="24" />
+      {label}
+    </button>
     {message && <p role="status" className="mt-2 text-sm">{message}</p>}
   </div>;
 }

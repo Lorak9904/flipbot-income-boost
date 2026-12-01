@@ -1,9 +1,10 @@
 import { GoogleLogin } from "@react-oauth/google";
+import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { jwtDecode } from "jwt-decode";
+import { socialLoginButton, socialLoginFrame } from "./social-login-styles";
 import {
   CHECKOUT_CURRENCY_STORAGE_KEY,
   normalizeBillingCurrency,
@@ -37,67 +38,73 @@ export default function LoginWithGmail({
 }: LoginWithGmailProps) {
   const { setUserAndTokens } = useAuth();
   const navigate = useNavigate();
+  const frame = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const measure = () => setWidth(element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
-  if (signupMode && !legalAccepted) {
-    return (
-      <motion.div variants={fadeUp} custom={6} className="mt-6 flex flex-col items-center gap-3">
+  return (
+    <motion.div ref={frame} variants={fadeUp} custom={6} className={`${socialLoginFrame} mt-6`}>
+      {signupMode && !legalAccepted ? (
         <button
           type="button"
           disabled
-          className="h-10 w-full max-w-[370px] cursor-not-allowed rounded-full border border-neutral-600 bg-neutral-800 text-sm font-medium text-neutral-500"
+          className={socialLoginButton}
         >
           {getCurrentLanguage() === 'pl' ? 'Kontynuuj z Google' : 'Continue with Google'}
         </button>
-      </motion.div>
-    );
-  }
+      ) : width > 0 && (
+        <GoogleLogin
+          theme="filled_black"
+          size="large"
+          text="continue_with"
+          shape="pill"
+          logo_alignment="center"
+          width={width}
+          onSuccess={async (credentialResponse) => {
+            const credential = credentialResponse.credential;
+            if (!credential) return;
 
-  return (
-    <motion.div variants={fadeUp} custom={6} className="mt-6 flex flex-col items-center gap-3">
-      <GoogleLogin
-        theme="filled_black"
-        size="large"
-        text="continue_with"
-        shape="pill"
-        logo_alignment="center"
-        width="370"
-        onSuccess={async (credentialResponse) => {
-          const credential = credentialResponse.credential;
-          // console.log(jwtDecode(credentialResponse.credential));
-          if (!credential) return;
-
-          try {
-            const response = await axios.post(
-              `/api/auth/login/google/`,
-              buildGoogleLoginPayload(credential, signupMode),
-            );
-
-            const { token, refresh_token, userData } = response.data;
-            setUserAndTokens(userData, token, refresh_token);
-            const checkoutPlan = sessionStorage.getItem('flipit_checkout_plan');
-            const checkoutBilling = sessionStorage.getItem('flipit_checkout_billing') || 'monthly';
-            const checkoutCurrency = normalizeBillingCurrency(
-              sessionStorage.getItem(CHECKOUT_CURRENCY_STORAGE_KEY)
-            ) || 'pln';
-            if (checkoutPlan) {
-              navigate(
-                getLocalizedPathForLanguage(
-                  `/pricing?checkout=1&plan=${checkoutPlan}&billing=${checkoutBilling}&currency=${checkoutCurrency}`,
-                  getCurrentLanguage(),
-                ),
+            try {
+              const response = await axios.post(
+                `/api/auth/login/google/`,
+                buildGoogleLoginPayload(credential, signupMode),
               );
-            } else {
-              navigate(getLocalizedPathForLanguage('/', getCurrentLanguage()));
+
+              const { token, refresh_token, userData } = response.data;
+              setUserAndTokens(userData, token, refresh_token);
+              const checkoutPlan = sessionStorage.getItem('flipit_checkout_plan');
+              const checkoutBilling = sessionStorage.getItem('flipit_checkout_billing') || 'monthly';
+              const checkoutCurrency = normalizeBillingCurrency(
+                sessionStorage.getItem(CHECKOUT_CURRENCY_STORAGE_KEY)
+              ) || 'pln';
+              if (checkoutPlan) {
+                navigate(
+                  getLocalizedPathForLanguage(
+                    `/pricing?checkout=1&plan=${checkoutPlan}&billing=${checkoutBilling}&currency=${checkoutCurrency}`,
+                    getCurrentLanguage(),
+                  ),
+                );
+              } else {
+                navigate(getLocalizedPathForLanguage('/', getCurrentLanguage()));
+              }
+              window.location.reload();
+            } catch (err) {
+              const payload = axios.isAxiosError(err) ? err.response?.data : null;
+              const code = getAuthErrorCode(payload);
+              onAuthError?.(new AuthApiError(code || 'google_login_failed'));
             }
-            window.location.reload();
-          } catch (err) {
-            const payload = axios.isAxiosError(err) ? err.response?.data : null;
-            const code = getAuthErrorCode(payload);
-            onAuthError?.(new AuthApiError(code || 'google_login_failed'));
-          }
-        }}
-        onError={() => onAuthError?.(new AuthApiError('google_login_failed'))}
-      />
+          }}
+          onError={() => onAuthError?.(new AuthApiError('google_login_failed'))}
+        />
+      )}
     </motion.div>
   );
 }
