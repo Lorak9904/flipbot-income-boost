@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useAuth } from '@/contexts/AuthContext';
+import FacebookLoginButton from '@/components/FacebookLoginButton';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Save, Store, Trash2, AlertTriangle, MapPin } from 'lucide-react';
@@ -350,6 +351,7 @@ const SettingsPage = () => {
             </div>
           </motion.div>
 
+          <FacebookLoginButton mode="link" />
           {/* Password Change */}
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
             <h2 className="mb-6 text-xl font-semibold flex items-center gap-2">

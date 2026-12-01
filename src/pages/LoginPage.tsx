@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { AuthButton } from '@/components/ui/button-presets';
 import { useAuth } from '@/contexts/AuthContext';
 import LoginWithGmail from '@/components/LoginWithGmail';
+import FacebookLoginButton from '@/components/FacebookLoginButton';
 import { SEOHead } from '@/components/SEOHead';
 import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from '../components/language-utils';
 import { loginTranslations } from './login-translations';
@@ -357,6 +358,7 @@ const LoginPage = () => {
                 legalAccepted={legalAccepted}
                 onAuthError={(authError) => setError(getRegistrationErrorMessage(authError))}
               />
+              <FacebookLoginButton mode="register" legalAccepted={legalAccepted} />
             </form>
           ) : (
             <>
@@ -421,6 +423,7 @@ const LoginPage = () => {
                 <hr className="flex-1 border-t border-neutral-700" />
               </div>
               <LoginWithGmail />
+              <FacebookLoginButton />
             </>
           )}
         </motion.div>
