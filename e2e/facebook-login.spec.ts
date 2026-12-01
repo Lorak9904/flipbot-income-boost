@@ -65,15 +65,8 @@ for (const device of [
         expect(rect!.x).toBeGreaterThanOrEqual(0);
         expect(rect!.x + rect!.width).toBeLessThanOrEqual(device.viewport.width);
         if (register) {
-          await expect(button).toBeDisabled();
-          const googleButton = page.getByRole('button', { name: 'Sign up with Google' });
-          await expect(googleButton).toBeDisabled();
-          await expect(googleButton.locator('img')).toBeVisible();
-          const google = await googleButton.boundingBox();
-          expect(rect!.width).toBeCloseTo(google!.width, 0);
-          expect(rect!.height).toBe(google!.height);
-          await expect(page.locator('.grid').filter({ has: googleButton }).filter({ has: button }).last()).toHaveCSS('row-gap', '12px');
-          await page.getByRole('checkbox').check();
+          await expect(page.locator('#registration-legal-copy')).toBeVisible();
+          await expect(page.getByRole('checkbox')).toHaveCount(0);
         }
         await expect(button).toBeEnabled();
         if (device.isMobile) await button.tap(); else await button.click();

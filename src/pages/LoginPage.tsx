@@ -46,7 +46,6 @@ const LoginPage = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [registerSuccess, setRegisterSuccess] = useState<string | null>(null);
   const [passwordErrors, setPasswordErrors] = useState<string[]>([]);
-  const [legalAccepted, setLegalAccepted] = useState(false);
   const returnTo = new URLSearchParams(location.search).get('returnTo');
 
   const getPostAuthRedirect = useCallback(() => {
@@ -112,10 +111,6 @@ const LoginPage = () => {
       setError(t.allFieldsRequired);
       return;
     }
-    if (!legalAccepted) {
-      setError(t.legalAcceptanceRequired);
-      return;
-    }
     if (errors.length > 0) {
       setPasswordErrors(errors);
       return;
@@ -165,7 +160,6 @@ const LoginPage = () => {
       setIsSignUp(true);
     } else {
       setIsSignUp(false);
-      setLegalAccepted(false);
     }
   }, [location.search]);
 
@@ -310,39 +304,20 @@ const LoginPage = () => {
                   ))}
                 </ul>
               )}
-              <motion.label variants={fadeUp} custom={5} className="flex items-start gap-3 text-sm leading-5 text-neutral-300">
-                <input
-                  type="checkbox"
-                  checked={legalAccepted}
-                  onChange={(event) => setLegalAccepted(event.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-neutral-600 bg-neutral-800 accent-cyan-500"
-                  aria-describedby="registration-legal-copy"
-                />
-                <span id="registration-legal-copy">
-                  {language === 'pl' ? 'Akceptuję ' : 'I accept the '}
-                  <Link to={localized('/terms')} target="_blank" className="text-cyan-300 underline underline-offset-2">
-                    {t.termsLink}
-                  </Link>
-                  {language === 'pl' ? ' i potwierdzam zapoznanie się z ' : ' and acknowledge the '}
-                  <Link to={localized('/privacy')} target="_blank" className="text-cyan-300 underline underline-offset-2">
-                    {t.privacyLink}
-                  </Link>
-                  .
-                </span>
-              </motion.label>
-              <motion.div variants={fadeUp} custom={5} className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  className="text-neutral-400 transition-colors hover:text-cyan-400"
-                  onClick={() => setIsSignUp(false)}
-                >
-                  {t.backToSignIn}
-                </button>
-              </motion.div>
+              <p id="registration-legal-copy" className="text-sm leading-5 text-neutral-300">
+                {t.registrationTermsIntro}{' '}
+                <Link to={localized('/terms')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
+                  {t.termsLink}
+                </Link>. {t.registrationPrivacyIntro}{' '}
+                <Link to={localized('/privacy')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
+                  {t.privacyLink}
+                </Link>.
+              </p>
               <motion.div variants={fadeUp} custom={6}>
                 <AuthButton
                   type="submit"
-                  disabled={loading || !legalAccepted}
+                  disabled={loading}
+                  aria-describedby="registration-legal-copy"
                 >
                   {loading ? t.creatingAccountButton : t.createAccountButton}
                 </AuthButton>
@@ -356,11 +331,19 @@ const LoginPage = () => {
               <div className="grid gap-3">
                 <LoginWithGmail
                   signupMode
-                  legalAccepted={legalAccepted}
                   onAuthError={(authError) => setError(getRegistrationErrorMessage(authError))}
                 />
-                <FacebookLoginButton mode="register" legalAccepted={legalAccepted} />
+                <FacebookLoginButton mode="register" />
               </div>
+              <motion.div variants={fadeUp} custom={5} className="flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  className="text-neutral-400 transition-colors hover:text-cyan-400"
+                  onClick={() => setIsSignUp(false)}
+                >
+                  {t.backToSignIn}
+                </button>
+              </motion.div>
             </form>
           ) : (
             <>

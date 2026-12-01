@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from "./social-login-styles";
+import { socialLoginFrame } from "./social-login-styles";
 import {
   CHECKOUT_CURRENCY_STORAGE_KEY,
   normalizeBillingCurrency,
@@ -17,18 +17,15 @@ import {
 
 type LoginWithGmailProps = {
   signupMode?: boolean;
-  legalAccepted?: boolean;
   onAuthError?: (error: unknown) => void;
 };
 
 export default function LoginWithGmail({
   signupMode = false,
-  legalAccepted = false,
   onAuthError,
 }: LoginWithGmailProps) {
   const { setUserAndTokens } = useAuth();
   const navigate = useNavigate();
-  const language = getCurrentLanguage();
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -43,18 +40,7 @@ export default function LoginWithGmail({
 
   return (
     <div ref={frame} className={socialLoginFrame}>
-      {signupMode && !legalAccepted ? (
-        <button
-          type="button"
-          disabled
-          className={socialLoginButton}
-        >
-          <span className={socialLoginIconFrame} aria-hidden="true">
-            <img src="/platform-logos/google-g.png" alt="" width="18" height="18" />
-          </span>
-          <span className="flex-1">{language === 'pl' ? 'Zarejestruj się przez Google' : 'Sign up with Google'}</span>
-        </button>
-      ) : width > 0 && (
+      {width > 0 && (
         <GoogleLogin
           theme="filled_black"
           size="large"

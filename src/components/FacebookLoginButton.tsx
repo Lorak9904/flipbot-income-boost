@@ -6,9 +6,9 @@ import { PLATFORM_LOGOS } from '@/lib/platform-logos';
 import { loadFacebookLogin, type FacebookSDK } from '@/lib/facebook-login';
 import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from './social-login-styles';
 
-type Props = { mode?: 'login' | 'register' | 'link'; legalAccepted?: boolean };
+type Props = { mode?: 'login' | 'register' | 'link' };
 
-export default function FacebookLoginButton({ mode = 'login', legalAccepted = false }: Props) {
+export default function FacebookLoginButton({ mode = 'login' }: Props) {
   const { setUserAndTokens } = useAuth();
   const [available, setAvailable] = useState(false);
   const [sdk, setSdk] = useState<FacebookSDK>();
@@ -48,7 +48,7 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
       if (link) headers.Authorization = 'Bearer ' + (localStorage.getItem('flipit_token') || '');
       const response = await fetch(link ? '/api/auth/facebook/link/' : '/api/auth/login/facebook/', {
         method: 'POST', headers,
-        body: JSON.stringify({ access_token: accessToken, ...(mode === 'register' && legalAccepted
+        body: JSON.stringify({ access_token: accessToken, ...(mode === 'register'
           ? { legal_acceptance: currentLegalAcceptance() } : {}) }),
       });
       const data = await response.json();
@@ -57,7 +57,7 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
           facebook_link_required: pl ? 'Zaloguj się dotychczasową metodą, a następnie połącz Facebooka w ustawieniach.' : 'Sign in your usual way, then link Facebook in Settings.',
           facebook_link_conflict: pl ? 'To połączenie z Facebookiem jest już zajęte.' : 'This Facebook account or FlipIt account already has a different link.',
           facebook_email_required: pl ? 'Udostępnij adres e-mail lub użyj innej metody rejestracji.' : 'Share your email with FlipIt or use another sign-up method.',
-          legal_acceptance_required: pl ? 'Przejdź do rejestracji i zaakceptuj warunki.' : 'Choose Create account and accept the terms first.',
+          legal_acceptance_required: pl ? 'Wybierz „Załóż konto”, aby zarejestrować się przez Facebook.' : 'Choose Create account to sign up with Facebook.',
           legal_version_outdated: pl ? 'Odśwież stronę i sprawdź aktualne warunki.' : 'Refresh the page and review the current terms.',
         };
         setMessage(messages[data.code] || unavailable);
@@ -70,7 +70,7 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
     finally { setBusy(false); }
   }
   return <div className={`${socialLoginFrame} text-center ${link ? 'mt-3' : ''}`}>
-    <button type="button" disabled={!sdk || busy || (mode === 'register' && !legalAccepted)}
+    <button type="button" disabled={!sdk || busy}
       className={socialLoginButton}
       onClick={() => {
         if (!sdk) return;
