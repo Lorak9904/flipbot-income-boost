@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { verifySocialSessionAndLogout } from './social-session';
 import { buildGoogleLoginPayload } from '../src/lib/legal-acceptance';
 
 const TERMS_VERSION = '2026-06-28';
@@ -100,8 +101,8 @@ for (const registrationCase of registrationCases) {
   });
 }
 
-test('Google signup payload is versioned while sign-in stays unchanged', () => {
-  expect(buildGoogleLoginPayload('credential', true)).toEqual({
+test('Google login and signup use current registration versions', () => {
+  expect(buildGoogleLoginPayload('credential')).toEqual({
     credential: 'credential',
     legal_acceptance: {
       accepted: true,
@@ -109,11 +110,14 @@ test('Google signup payload is versioned while sign-in stays unchanged', () => {
       privacy_notice_version: PRIVACY_VERSION,
     },
   });
-  expect(buildGoogleLoginPayload('credential', false)).toEqual({ credential: 'credential' });
 });
 
 test('Google signup endpoint receives exact legal acceptance', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
   await installMockGoogle(page);
+  await page.route('**/api/auth/user/', route => route.fulfill({ json: {
+    id: 'google-user', name: 'Google User', email: 'google@example.com', provider: 'google', language: 'en',
+  } }));
   let payload: Record<string, unknown> | null = null;
   await page.route('**/api/auth/login/google/', async (route) => {
     payload = route.request().postDataJSON();
@@ -130,11 +134,16 @@ test('Google signup endpoint receives exact legal acceptance', async ({ page }) 
   await page.goto('/login?register=1');
   await page.getByRole('button', { name: 'Mock Google' }).first().click();
   await expect.poll(() => payload).not.toBeNull();
-  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential', true));
+  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential'));
+  await verifySocialSessionAndLogout(page);
 });
 
-test('normal Google sign-in endpoint sends only the credential', async ({ page }) => {
+test('Google sign-in can register a newcomer without changing screens', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
   await installMockGoogle(page);
+  await page.route('**/api/auth/user/', route => route.fulfill({ json: {
+    id: 'google-user', name: 'Google User', email: 'google@example.com', provider: 'google', language: 'en',
+  } }));
   let payload: Record<string, unknown> | null = null;
   await page.route('**/api/auth/login/google/', async (route) => {
     payload = route.request().postDataJSON();
@@ -151,7 +160,8 @@ test('normal Google sign-in endpoint sends only the credential', async ({ page }
   await page.goto('/login');
   await page.getByRole('button', { name: 'Mock Google' }).first().click();
   await expect.poll(() => payload).not.toBeNull();
-  expect(payload).toEqual({ credential: 'mock-google-credential' });
+  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential'));
+  await verifySocialSessionAndLogout(page);
 });
 
 const isPostHogRequest = (url: string) => {

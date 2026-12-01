@@ -10,6 +10,7 @@ import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from
 import { loginTranslations } from './login-translations';
 import { isSafeReturnPath } from '@/lib/listing-editor/navigation';
 import { matchLocalizedRoute } from '@/lib/localized-routes';
+import { CHECKOUT_CURRENCY_STORAGE_KEY, normalizeBillingCurrency } from '@/lib/billing-pricing';
 import { AuthApiError } from '@/lib/legal-acceptance';
 
 // Fade‑up motion reused across inputs / header
@@ -52,7 +53,9 @@ const LoginPage = () => {
     const checkoutPlan = sessionStorage.getItem('flipit_checkout_plan');
     const checkoutBilling = sessionStorage.getItem('flipit_checkout_billing') || 'monthly';
     if (checkoutPlan) {
-      return localized(`/pricing?checkout=1&plan=${checkoutPlan}&billing=${checkoutBilling}`);
+      const currency = normalizeBillingCurrency(sessionStorage.getItem(CHECKOUT_CURRENCY_STORAGE_KEY)) || 'pln';
+      const params = new URLSearchParams({ checkout: '1', plan: checkoutPlan, billing: checkoutBilling, currency });
+      return localized(`/pricing?${params}`);
     }
     if (
       isSafeReturnPath(returnTo) &&
@@ -162,6 +165,18 @@ const LoginPage = () => {
       setIsSignUp(false);
     }
   }, [location.search]);
+
+  const registrationNotice = (
+    <p id="registration-legal-copy" className="text-sm leading-5 text-neutral-300">
+      {isSignUp ? t.registrationTermsIntro : t.socialRegistrationTermsIntro}{' '}
+      <Link to={localized('/terms')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
+        {t.termsLink}
+      </Link>. {t.registrationPrivacyIntro}{' '}
+      <Link to={localized('/privacy')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
+        {t.privacyLink}
+      </Link>.
+    </p>
+  );
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-neutral-950 text-white">
@@ -304,15 +319,7 @@ const LoginPage = () => {
                   ))}
                 </ul>
               )}
-              <p id="registration-legal-copy" className="text-sm leading-5 text-neutral-300">
-                {t.registrationTermsIntro}{' '}
-                <Link to={localized('/terms')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
-                  {t.termsLink}
-                </Link>. {t.registrationPrivacyIntro}{' '}
-                <Link to={localized('/privacy')} target="_blank" rel="noopener" className="text-cyan-300 underline underline-offset-2">
-                  {t.privacyLink}
-                </Link>.
-              </p>
+              {registrationNotice}
               <motion.div variants={fadeUp} custom={6}>
                 <AuthButton
                   type="submit"
@@ -408,7 +415,8 @@ const LoginPage = () => {
                 <hr className="flex-1 border-t border-neutral-700" />
               </div>
               <div className="grid gap-3">
-                <LoginWithGmail />
+                {registrationNotice}
+                <LoginWithGmail onAuthError={(err) => setError(getRegistrationErrorMessage(err))} />
                 <FacebookLoginButton />
               </div>
             </>

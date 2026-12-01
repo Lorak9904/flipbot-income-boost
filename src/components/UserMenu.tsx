@@ -58,7 +58,8 @@ const UserMenu = () => {
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button 
-          variant="outline" 
+          variant="outline"
+          aria-label={t.accountMenu}
           className="h-10 rounded-full px-3 flex items-center gap-2 text-black border-white/20 hover:bg-white/10"
         >
           {user?.avatar ? (

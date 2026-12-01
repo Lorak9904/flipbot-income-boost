@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { verifySocialSessionAndLogout } from './social-session';
 import { currentLegalAcceptance } from '../src/lib/legal-acceptance';
 
 test('sign-in waits for the full Meta SDK and guides existing accounts to linking', async ({ page }) => {
@@ -19,7 +20,7 @@ test('sign-in waits for the full Meta SDK and guides existing accounts to linkin
       document.documentElement.dataset.metaBootstrap = 'ready';`,
   }));
   await page.route('**/api/auth/login/facebook/', route => {
-    expect(route.request().postDataJSON()).toEqual({ access_token: 'test-only' });
+    expect(route.request().postDataJSON()).toEqual({ access_token: 'test-only', legal_acceptance: currentLegalAcceptance() });
     return route.fulfill({ status: 409, json: { code: 'facebook_link_required' } });
   });
   await page.goto('/login?facebook_preview=1');
@@ -52,11 +53,13 @@ for (const device of [
           body: `window.FB={init(){},login(done){done({authResponse:{accessToken:'test-only'}})}};window.fbAsyncInit();`,
         }));
         const user = { id: 8, name: 'Test', email: 'test@example.com', language: 'en', provider: 'facebook' };
+        const token = 'qa.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url') + '.qa';
+        await page.route('**/api/auth/user/', route => route.fulfill({ json: user }));
         await page.route('**/api/auth/login/facebook/', route => {
           expect(route.request().postDataJSON()).toEqual({
-            access_token: 'test-only', ...(register && { legal_acceptance: currentLegalAcceptance() }),
+            access_token: 'test-only', legal_acceptance: currentLegalAcceptance(),
           });
-          return route.fulfill({ json: { userData: user, token: 'test-access', refresh_token: 'test-refresh' } });
+          return route.fulfill({ json: { userData: user, token, refresh_token: 'test-refresh' } });
         });
         await page.goto(register ? '/login?register=1' : '/login');
         const button = page.getByRole('button', { name: register ? 'Sign up with Facebook' : 'Sign in with Facebook' });
@@ -64,14 +67,12 @@ for (const device of [
         const rect = await button.boundingBox();
         expect(rect!.x).toBeGreaterThanOrEqual(0);
         expect(rect!.x + rect!.width).toBeLessThanOrEqual(device.viewport.width);
-        if (register) {
-          await expect(page.locator('#registration-legal-copy')).toBeVisible();
-          await expect(page.getByRole('checkbox')).toHaveCount(0);
-        }
+        await expect(page.locator('#registration-legal-copy')).toBeVisible();
+        await expect(page.getByRole('checkbox')).toHaveCount(0);
         await expect(button).toBeEnabled();
         if (device.isMobile) await button.tap(); else await button.click();
         await expect(page).toHaveURL(/\/$/);
-        expect(await page.evaluate(() => localStorage.getItem('flipit_token'))).toBe('test-access');
+        await verifySocialSessionAndLogout(page);
       });
     }
   });

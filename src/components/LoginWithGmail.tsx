@@ -2,13 +2,7 @@ import { GoogleLogin } from "@react-oauth/google";
 import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
 import { socialLoginFrame } from "./social-login-styles";
-import {
-  CHECKOUT_CURRENCY_STORAGE_KEY,
-  normalizeBillingCurrency,
-} from "@/lib/billing-pricing";
-import { getCurrentLanguage, getLocalizedPathForLanguage } from "./language-utils";
 import {
   AuthApiError,
   buildGoogleLoginPayload,
@@ -25,7 +19,6 @@ export default function LoginWithGmail({
   onAuthError,
 }: LoginWithGmailProps) {
   const { setUserAndTokens } = useAuth();
-  const navigate = useNavigate();
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -55,27 +48,11 @@ export default function LoginWithGmail({
             try {
               const response = await axios.post(
                 `/api/auth/login/google/`,
-                buildGoogleLoginPayload(credential, signupMode),
+                buildGoogleLoginPayload(credential),
               );
 
               const { token, refresh_token, userData } = response.data;
               setUserAndTokens(userData, token, refresh_token);
-              const checkoutPlan = sessionStorage.getItem('flipit_checkout_plan');
-              const checkoutBilling = sessionStorage.getItem('flipit_checkout_billing') || 'monthly';
-              const checkoutCurrency = normalizeBillingCurrency(
-                sessionStorage.getItem(CHECKOUT_CURRENCY_STORAGE_KEY)
-              ) || 'pln';
-              if (checkoutPlan) {
-                navigate(
-                  getLocalizedPathForLanguage(
-                    `/pricing?checkout=1&plan=${checkoutPlan}&billing=${checkoutBilling}&currency=${checkoutCurrency}`,
-                    getCurrentLanguage(),
-                  ),
-                );
-              } else {
-                navigate(getLocalizedPathForLanguage('/', getCurrentLanguage()));
-              }
-              window.location.reload();
             } catch (err) {
               const payload = axios.isAxiosError(err) ? err.response?.data : null;
               const code = getAuthErrorCode(payload);
