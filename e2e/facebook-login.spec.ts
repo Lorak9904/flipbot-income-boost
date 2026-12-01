@@ -11,7 +11,9 @@ test('sign-in waits for the full Meta SDK and guides existing accounts to linkin
     contentType: 'application/javascript',
     body: `window.FB = { init() {}, login() {} };
       document.addEventListener('test-meta-ready', () => {
-        window.FB = { init() {}, login(callback) { callback({authResponse: {accessToken: 'test-only'}}); } };
+        let attempts = 0;
+        window.FB = { init(options) { if (options.fedCM !== false) throw new Error('Expected the Facebook OAuth dialog'); },
+          login(callback) { callback(attempts++ ? {authResponse: {accessToken: 'test-only'}} : {}); } };
         window.fbAsyncInit();
       });
       document.documentElement.dataset.metaBootstrap = 'ready';`,
@@ -25,6 +27,8 @@ test('sign-in waits for the full Meta SDK and guides existing accounts to linkin
   await expect(page.locator('html')).toHaveAttribute('data-meta-bootstrap', 'ready');
   await expect(button).toBeDisabled();
   await page.evaluate(() => document.dispatchEvent(new Event('test-meta-ready')));
+  await button.click();
+  await expect(page.getByText('Facebook sign-in did not finish. You can try again.')).toBeVisible();
   await button.click();
   await expect(page.getByText('Sign in your usual way, then link Facebook in Settings.')).toBeVisible();
   await page.goto('/login');

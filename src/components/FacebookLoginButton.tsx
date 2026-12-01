@@ -37,7 +37,11 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
                      : (pl ? 'Kontynuuj z Facebookiem' : 'Continue with Facebook');
   async function complete(accessToken?: string) {
     try {
-      if (!accessToken) return;
+      if (!accessToken) {
+        setMessage(pl ? 'Logowanie przez Facebook nie zostało ukończone. Możesz spróbować ponownie.'
+                      : 'Facebook sign-in did not finish. You can try again.');
+        return;
+      }
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (link) headers.Authorization = 'Bearer ' + (localStorage.getItem('flipit_token') || '');
       const response = await fetch(link ? '/api/auth/facebook/link/' : '/api/auth/login/facebook/', {
