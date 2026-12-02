@@ -15,7 +15,6 @@ import {
   getLocalizedPathForLanguage,
 } from './language-utils';
 import { navbarTranslations } from './navbar-translations';
-import ReactCountryFlag from 'react-country-flag';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,7 +81,7 @@ const Navbar = () => {
     >
       {/* Subtle top glow for enhanced visual appeal */}
       
-      <div className="container mx-auto px-4 flex items-center justify-between h-14 xl:h-[68px]">
+      <div className="container mx-auto px-4 max-sm:px-[18px] flex items-center justify-between h-14 xl:h-[68px]">
         <Link to={localized('/')} className="flex items-center gap-2 rounded-sm text-[21px] font-bold text-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta md:text-2xl">
           <img src="/brand/folded-palm.svg" alt="" width="36" height="31" className="h-auto w-[29px] md:w-9" />
           <span>FlipIt</span>
@@ -206,7 +205,7 @@ const Navbar = () => {
             className="h-10 rounded-full text-neutral-300 hover:text-white hover:bg-neutral-800/50 flex items-center gap-1 px-3"
             title={t.switchLanguage}
           >
-            <ReactCountryFlag countryCode={flagCode} svg className="h-4 w-6 rounded-sm" />
+            <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
             {t.languageToggle}
           </Button>
           
@@ -356,7 +355,7 @@ const Navbar = () => {
                 }}
                 className="min-h-11 text-neutral-300 hover:text-white hover:bg-neutral-800/50 flex items-center gap-2 justify-start w-full"
               >
-                <ReactCountryFlag countryCode={flagCode} svg className="h-4 w-6 rounded-sm" />
+                <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
                 {t.languageToggle}
               </Button>
               

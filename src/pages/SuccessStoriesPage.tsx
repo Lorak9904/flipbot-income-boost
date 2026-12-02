@@ -17,7 +17,7 @@ const SuccessStoriesPage = () => {
   ];
 
   return (
-    <div className="container max-w-5xl py-8 sm:py-12">
+    <div className="container max-sm:px-[18px] max-w-5xl py-8 sm:py-12">
       <SEOHead title={seo?.title} description={seo?.description} language={language} />
       <header className="mb-8 max-w-2xl space-y-3">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t.heroTitle}</h1>

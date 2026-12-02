@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   FileText,
   ListChecks,
@@ -56,6 +57,7 @@ const READINESS_LOGOS = {
 };
 function ListingWorkspace({ t, reviewPath }) {
   const [comparisonPosition, setComparisonPosition] = useState(58);
+  const selectedMarketplaces = t.workspace.selected ?? [];
   const updateComparisonFromPointer = (event) => {
     if (event.pointerType !== 'mouse') return;
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -175,14 +177,16 @@ function ListingWorkspace({ t, reviewPath }) {
             <span className="flex h-6 w-6 items-center justify-center rounded-full border border-control text-xs font-semibold text-clay">3</span>
             <div>
               <h2 className="text-sm font-semibold text-foreground">{t.workspace.readiness}</h2>
+              <p className="text-xs text-muted-foreground">{t.workspace.selectedCount.replace('{count}', selectedMarketplaces.length)}</p>
             </div>
           </div>
-          <div className="space-y-1.5">
+          <ul className="space-y-1.5" aria-label={t.workspace.readiness}>
             {t.marketplaces.map((marketplace) => {
               const logo = READINESS_LOGOS[marketplace];
+              const isSelected = selectedMarketplaces.includes(marketplace);
 
               return (
-                <div key={marketplace} className="flex min-h-9 items-center justify-between gap-2 rounded-lg border border-border bg-input px-2.5 py-1.5">
+                <li key={marketplace} className="flex min-h-9 items-center justify-between gap-2 rounded-lg border border-border bg-input px-2.5 py-1.5">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="flex h-6 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-white/[0.04]">
                       {marketplace === 'Facebook Marketplace' ? (
@@ -193,14 +197,17 @@ function ListingWorkspace({ t, reviewPath }) {
                     </span>
                     <span className="text-[11px] font-medium leading-tight text-foreground">{marketplace}</span>
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] font-medium leading-tight text-clay">
-                    <span className="size-1.5 shrink-0 rounded-full bg-clay" aria-hidden="true" />
-                    {t.workspace.reviewOptions}
+                  <span
+                    role="img"
+                    aria-label={isSelected ? t.workspace.selectedLabel : t.workspace.unselectedLabel}
+                    className={`grid size-4 shrink-0 place-items-center rounded border ${isSelected ? 'border-confirmed bg-confirmed text-inverse' : 'border-control bg-card'}`}
+                  >
+                    {isSelected && <Check size={12} strokeWidth={2.5} aria-hidden="true" />}
                   </span>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
           <div className="mt-3 rounded-lg border border-border bg-muted p-3">
             <div className="flex gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-clay" aria-hidden="true" />
@@ -274,7 +281,7 @@ const HomePage = () => {
       </Helmet>
 
       <section className="relative isolate overflow-hidden border-b border-border">
-        <div className="container py-10 sm:py-16 lg:py-20">
+        <div className="container max-sm:px-[18px] py-10 sm:py-16 lg:py-20">
           <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.25fr] lg:gap-12">
             <div>
               <h1 className="max-w-xl text-[2.5rem] font-bold leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
@@ -297,7 +304,7 @@ const HomePage = () => {
       </section>
 
       <section id="marketplaces" className="scroll-mt-20 border-y border-border bg-background py-7">
-        <div className="container">
+        <div className="container max-sm:px-[18px]">
           <div className="mb-6 flex items-center justify-center gap-5">
             <span aria-hidden="true" className="h-px flex-1 bg-border" />
             <p className="shrink-0 text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground sm:text-xs">{t.marketplaceLabel}</p>
@@ -334,7 +341,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      <section id="workflow" className="container scroll-mt-20 py-16 sm:py-20 lg:py-24">
+      <section id="workflow" className="container max-sm:px-[18px] scroll-mt-20 py-16 sm:py-20 lg:py-24">
         <div className="max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-clay">{t.workflowEyebrow}</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t.workflowTitle}</h2>
@@ -353,7 +360,7 @@ const HomePage = () => {
       </section>
 
       <section className="border-y border-border bg-card">
-        <div className="container grid gap-12 py-16 lg:grid-cols-2 lg:py-20">
+        <div className="container max-sm:px-[18px] grid gap-12 py-16 lg:grid-cols-2 lg:py-20">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-clay">{t.preparesEyebrow}</p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t.preparesTitle}</h2>
@@ -371,7 +378,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      <section id="faq" className="container scroll-mt-20 py-16 sm:py-20">
+      <section id="faq" className="container max-sm:px-[18px] scroll-mt-20 py-16 sm:py-20">
         <div className="mx-auto max-w-3xl">
           <p className="text-center text-sm font-semibold uppercase tracking-[0.2em] text-clay">{t.faqEyebrow}</p>
           <h2 className="mt-3 text-center text-3xl font-bold tracking-tight sm:text-4xl">{t.faqTitle}</h2>
@@ -389,7 +396,7 @@ const HomePage = () => {
       </section>
 
       <section className="border-t border-border bg-card py-16 sm:py-20">
-        <div className="container text-center">
+        <div className="container max-sm:px-[18px] text-center">
           <FileText className="mx-auto h-7 w-7 text-clay" aria-hidden="true" />
           <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">{t.finalTitle}</h2>
           <p className="mx-auto mt-4 max-w-xl text-lg leading-8 text-muted-foreground">{t.finalDescription}</p>

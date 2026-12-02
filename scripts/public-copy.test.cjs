@@ -162,8 +162,8 @@ test('homepage keeps marketplace logos without exposing internal maturity labels
   assert.doesNotMatch(translations, /ready for every marketplace/i);
   assert.doesNotMatch(translations, /gotowe na każdą platformę/i);
   assert.doesNotMatch(translations, /workspace:[\s\S]*\bready:\s*['"]Ready['"]/i);
-  assert.match(translations, /reviewOptions: 'Review options'/);
-  assert.match(translations, /reviewOptions: 'Sprawdź opcje'/);
+  assert.match(translations, /selectedCount: '\{count\} selected for this listing'/);
+  assert.match(translations, /selectedCount: 'Wybrano \{count\} platformy dla tego ogłoszenia'/);
   assert.doesNotMatch(homepage, /capabilityStatusLabel|getMarketplaceCapability/);
   assert.doesNotMatch(translations, /checkingAvailability|availabilityUnknown/);
   assert.match(homepage, /READINESS_LOGOS/);

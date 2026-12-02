@@ -25,7 +25,7 @@ const FAQPage = () => {
   };
 
   return (
-    <div className="container max-w-4xl py-8 sm:py-12">
+    <div className="container max-sm:px-[18px] max-w-4xl py-8 sm:py-12">
       <SEOHead
         title={seo?.title}
         description={seo?.description}

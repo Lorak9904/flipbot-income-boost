@@ -112,7 +112,7 @@ export const SeoArticleLayout = ({
     : articleStructuredData;
 
   return (
-    <div className="container py-8 sm:py-12">
+    <div className="container max-sm:px-[18px] py-8 sm:py-12">
       <SEOHead
         title={title}
         description={description}

@@ -16,7 +16,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="container min-h-[50vh] py-12 sm:py-16">
+    <div className="container max-sm:px-[18px] min-h-[50vh] py-12 sm:py-16">
       <SEOHead title={`${copy.title} | FlipIt`} description={copy.description} language={language} robots="noindex, follow" />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
       <p className="mt-2 text-muted-foreground">{copy.description}</p>

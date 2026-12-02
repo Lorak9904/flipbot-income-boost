@@ -17,7 +17,7 @@ export function ListingWalkthrough({ title, description, stepsTitle, steps, acti
   const List = numbered ? 'ol' : 'ul';
 
   return (
-    <div className="container max-w-5xl py-8 sm:py-12">
+    <div className="container max-sm:px-[18px] max-w-5xl py-8 sm:py-12">
       <header className="mb-7 max-w-2xl space-y-3">
         <h1 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
         <p className="leading-relaxed text-muted-foreground">{description}</p>

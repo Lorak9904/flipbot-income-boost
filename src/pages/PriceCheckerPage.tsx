@@ -211,7 +211,7 @@ export default function PriceCheckerPage() {
         structuredData={structuredData}
         language={language}
       />
-      <div className="container max-w-6xl py-8 sm:py-12">
+      <div className="container max-sm:px-[18px] max-w-6xl py-8 sm:py-12">
         <header className="mb-7 max-w-3xl space-y-3">
           <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.title}</h1>
           <p className="max-w-2xl leading-relaxed text-muted-foreground">{t.subtitle}</p>

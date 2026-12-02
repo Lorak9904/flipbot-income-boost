@@ -284,7 +284,7 @@ const PricingPage = () => {
       />
       
       <section className="border-b border-border py-8 sm:py-12">
-        <div className="container mx-auto px-4 sm:px-6">
+        <div className="container mx-auto px-[18px] sm:px-6">
           <div className="w-full max-w-3xl">
             <div className="space-y-5">
               <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
@@ -315,7 +315,7 @@ const PricingPage = () => {
 
       {/* Pricing Cards Section */}
       <section className="py-9 sm:py-12">
-        <div className="container relative z-10 mx-auto px-4 sm:px-6">
+        <div className="container relative z-10 mx-auto px-[18px] sm:px-6">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {pricingPlans.map((plan, index) => (
               <PricingCard
@@ -335,7 +335,7 @@ const PricingPage = () => {
       <PricingFAQ title={t.faqTitle} faqs={faqs} />
 
       <section className="border-t border-border py-9 sm:py-12">
-        <div className="container mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="container mx-auto max-w-5xl px-[18px] sm:px-6">
           <h2 className="text-center text-2xl font-bold md:text-3xl">{t.trustTitle}</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[t.trustPoint1, t.trustPoint2, t.trustPoint3].map((point) => (
@@ -349,7 +349,7 @@ const PricingPage = () => {
 
       {/* Final CTA Section */}
       <section className="py-9 sm:py-12">
-        <div className="container relative z-10 mx-auto flex flex-col items-center justify-center px-4 sm:px-6">
+        <div className="container relative z-10 mx-auto flex flex-col items-center justify-center px-[18px] sm:px-6">
           <div className="w-full">
             <MarketingCtaBanner
               title={t.ctaTitle}
