@@ -7,6 +7,7 @@ interface PricingCardProps {
   description: string;
   price: string;
   annualPrice?: string;
+  savings?: string;
   billingCycle: 'monthly' | 'annual';
   features: string[];
   featured?: boolean;
@@ -25,6 +26,7 @@ export const PricingCard = ({
   description,
   price,
   annualPrice,
+  savings,
   billingCycle,
   features,
   featured = false,
@@ -72,6 +74,7 @@ export const PricingCard = ({
               <p className="mt-1 text-sm text-muted-foreground">
                 {billingLabelOverride || (billingCycle === 'monthly' ? perMonthLabel : perYearLabel)}
               </p>
+              {billingCycle === 'annual' && savings && <p className="mt-1 text-sm font-medium text-confirmed">{savings}</p>}
             </>
           )}
         </div>

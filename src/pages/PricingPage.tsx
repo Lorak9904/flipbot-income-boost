@@ -17,6 +17,7 @@ import {
   type BillingCurrency,
   type PaidPlan,
   formatPlanPrice,
+  getPlanPrice,
   getInitialBillingCurrency,
   normalizeBillingCurrency,
   persistBillingCurrency,
@@ -181,6 +182,11 @@ const PricingPage = () => {
     void startCheckout(checkout.plan, checkout.cycle, checkout.currency);
   };
 
+  const annualSavings = (plan: PaidPlan) => {
+    const saved = 12 * getPlanPrice(plan, billingCurrency, 'monthly') - getPlanPrice(plan, billingCurrency, 'annual');
+    return saved > 0 ? t.annualSavings.replace('{amount}', `${saved} ${billingCurrency.toUpperCase()}`) : undefined;
+  };
+
   const pricingPlans = [
     {
       name: t.starterName,
@@ -202,6 +208,7 @@ const PricingPage = () => {
       description: t.proDescription,
       price: formatPlanPrice('plus', billingCurrency, 'monthly'),
       annualPrice: formatPlanPrice('plus', billingCurrency, 'annual'),
+      savings: annualSavings('plus'),
       features: [
         t.proFeature1,
         t.proFeature2,
@@ -224,6 +231,7 @@ const PricingPage = () => {
       description: t.businessDescription,
       price: formatPlanPrice('scale', billingCurrency, 'monthly'),
       annualPrice: formatPlanPrice('scale', billingCurrency, 'annual'),
+      savings: annualSavings('scale'),
       features: [
         t.businessFeature1,
         t.businessFeature2,
@@ -245,6 +253,7 @@ const PricingPage = () => {
       description: t.unlimitedDescription,
       price: formatPlanPrice('unlimited', billingCurrency, 'monthly'),
       annualPrice: formatPlanPrice('unlimited', billingCurrency, 'annual'),
+      savings: annualSavings('unlimited'),
       features: [
         t.unlimitedFeature1,
         t.unlimitedFeature2,
@@ -294,20 +303,7 @@ const PricingPage = () => {
                 {t.heroDescription}
               </p>
               
-              <div className="flex flex-wrap items-start gap-4 pt-2">
-                <PricingToggle
-                  billingCycle={billingCycle}
-                  onChange={setBillingCycle}
-                  monthlyLabel={t.monthly}
-                  annualLabel={t.annual}
-                  savingsLabel={t.savePercent}
-                />
-                <CurrencySelector
-                  currency={billingCurrency}
-                  onChange={handleCurrencyChange}
-                  label={t.currencyLabel || 'Currency'}
-                />
-              </div>
+
             </div>
           </div>
         </div>
@@ -316,6 +312,19 @@ const PricingPage = () => {
       {/* Pricing Cards Section */}
       <section className="py-9 sm:py-12">
         <div className="container relative z-10 mx-auto px-[18px] sm:px-6">
+          <div className="mx-auto mb-7 flex max-w-7xl flex-wrap items-end justify-between gap-4">
+            <PricingToggle
+              billingCycle={billingCycle}
+              onChange={setBillingCycle}
+              monthlyLabel={t.monthly}
+              annualLabel={t.annual}
+            />
+            <CurrencySelector
+              currency={billingCurrency}
+              onChange={handleCurrencyChange}
+              label={t.currencyLabel || 'Currency'}
+            />
+          </div>
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {pricingPlans.map((plan, index) => (
               <PricingCard

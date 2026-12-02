@@ -87,8 +87,8 @@ test('pricing and billing copy avoids unverified Stripe and marketplace claims',
     assert.doesNotMatch(billingCopy, pattern, `Unverified billing or marketplace claim matched ${pattern}`);
   }
 
-  assert.match(pricing, /savePercent: "Annual billing available"/);
-  assert.match(pricing, /savePercent: "Rozliczenie roczne dostępne"/);
+  assert.match(pricing, /annualSavings: "Save \{amount\} per year"/);
+  assert.match(pricing, /annualSavings: "Oszczędzasz \{amount\} rocznie"/);
   assert.match(pricing, /proBadge: "30 LISTINGS \/ MONTH"/);
   assert.match(pricing, /proBadge: "30 OGŁOSZEŃ \/ MIESIĄC"/);
   assert.match(pricing, /Marketplace actions where available/);
