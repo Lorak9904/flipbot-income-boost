@@ -1,15 +1,13 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { AddItemButton, SaveButton, BackButtonGhost, SyncButton } from '@/components/ui/button-presets';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { DollarSign, MapPin, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, DollarSign, MapPin, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { platformSettingsTranslations } from './platform-settings-translations';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   createOrUpdateEbayDispatchLocation,
@@ -46,15 +44,6 @@ import {
   type EtsyShippingProfile,
 } from '@/lib/api/etsy';
 import { EBAY_MARKETPLACE_OPTIONS } from '@/lib/ebay-marketplaces';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
 
 interface PlatformSettings {
   id?: number;
@@ -500,12 +489,13 @@ const PlatformSettingsPage = () => {
   // Redirect if invalid platform
   if (!isValidPlatform) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
+      <div className="min-h-[65vh] flex items-center justify-center bg-background text-foreground">
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">{t.invalidPlatform}</h1>
-          <BackButtonGhost onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}>
+            <ArrowLeft className="size-4" aria-hidden="true" />
             {t.backToConnectedAccounts}
-          </BackButtonGhost>
+          </Button>
         </div>
       </div>
     );
@@ -992,11 +982,11 @@ const PlatformSettingsPage = () => {
           >
             <SelectTrigger
               id={`ebay-${field}-${policy.rowId}`}
-              className="bg-neutral-800 border-neutral-700 text-white"
+              className="bg-input border-control text-foreground"
             >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+            <SelectContent className="bg-popover border-border text-foreground">
               {selectedValue && !hasSavedValueInOptions && (
                 <SelectItem value={selectedValue}>
                   {t.ebaySavedResourceNotLoaded.replace('{id}', selectedValue)}
@@ -1012,7 +1002,7 @@ const PlatformSettingsPage = () => {
         ) : (
           <div
             id={`ebay-${field}-${policy.rowId}`}
-            className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100"
+            className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
           >
             {selectedValue
               ? t.ebaySavedResourceNotLoaded.replace('{id}', selectedValue)
@@ -1047,7 +1037,7 @@ const PlatformSettingsPage = () => {
       <div className="space-y-2">
         <Label htmlFor={`allegro-${field}`}>
           {label}
-          {required && <span className="ml-1 text-red-300">*</span>}
+          {required && <span className="ml-1 text-destructive">*</span>}
         </Label>
         {options.length > 0 ? (
           <Select
@@ -1058,11 +1048,11 @@ const PlatformSettingsPage = () => {
           >
             <SelectTrigger
               id={`allegro-${field}`}
-              className="bg-neutral-800 border-neutral-700 text-white"
+              className="bg-input border-control text-foreground"
             >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+            <SelectContent className="bg-popover border-border text-foreground">
               {allowEmpty && (
                 <SelectItem value={ALLEGRO_NONE_VALUE}>{t.allegroNoOptionalValue}</SelectItem>
               )}
@@ -1076,28 +1066,28 @@ const PlatformSettingsPage = () => {
         ) : (
           <div
             id={`allegro-${field}`}
-            className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100"
+            className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
           >
             {value
               ? t.allegroSavedResourceNotLoaded.replace('{id}', value)
               : t.allegroNoResourcesFound}
           </div>
         )}
-        <p className="text-xs text-neutral-400">{helperText}</p>
+        <p className="text-xs text-muted-foreground">{helperText}</p>
       </div>
     );
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyan-400"></div>
+      <div className="min-h-[65vh] flex items-center justify-center bg-background text-foreground">
+        <div role="status" aria-label={getCurrentLanguage() === 'pl' ? 'Wczytywanie ustawień' : 'Loading settings'} className="size-10 animate-spin rounded-full border-y-2 border-clay motion-reduce:animate-none" />
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <SEOHead
         title={t.pageHeading(platformName)}
         description={t.pageDescription.replace('{platform}', platformName)}
@@ -1105,155 +1095,150 @@ const PlatformSettingsPage = () => {
         robots="noindex, nofollow"
       />
       
-      <AnimatedGradientBackground />
-
-      <section className="relative py-28 text-center">
-        <div className="container mx-auto px-4">
-          <BackButtonGhost
+      <section className="py-8 sm:py-12">
+        <div className="container mx-auto max-w-5xl px-4">
+          <Button type="button" variant="outline" className="min-h-11"
             onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}
           >
+            <ArrowLeft className="size-4" aria-hidden="true" />
             {t.backToConnectedAccounts}
-          </BackButtonGhost>
-          <motion.h1 initial="hidden" animate="visible" variants={fadeUp} className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-4">
+          </Button>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
             {t.pageHeading(platformName)}
-          </motion.h1>
-          <motion.p custom={2} initial="hidden" animate="visible" variants={fadeUp} className="mx-auto mt-4 max-w-xl text-neutral-300">
+          </h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">
             {t.pageDescription.replace('{platform}', platformName)}
-          </motion.p>
+          </p>
         </div>
       </section>
 
-      <section className="relative pb-32">
-        <div className="container mx-auto max-w-3xl px-4">
-          {/* Pricing Adjustments */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
-            <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-cyan-400" />
-              {t.pricingTitle}
-            </h2>
-            <p className="text-neutral-300 text-sm mb-6">{t.pricingDescription}</p>
-            <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
-              <div className="space-y-2">
-                <Label htmlFor="margin">{t.marginLabel}</Label>
-                <Input
-                  id="margin"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={settings.margin}
-                  onChange={(e) => setSettings(prev => ({ ...prev, margin: e.target.value }))}
-                  placeholder={t.marginPlaceholder}
-                  className="bg-neutral-800"
-                />
-                <p className="text-xs text-neutral-400">{t.marginHelperText}</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="surcharge">{t.surchargeLabel}</Label>
-                <Input
-                  id="surcharge"
-                  type="number"
-                  step="0.01"
-                  value={settings.surcharge}
-                  onChange={(e) => setSettings(prev => ({ ...prev, surcharge: e.target.value }))}
-                  placeholder={t.surchargePlaceholder}
-                  className="bg-neutral-800"
-                />
-                <p className="text-xs text-neutral-400">{t.surchargeHelperText}</p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Address Override */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-cyan-400" />
-                {t.addressTitle}
+      <section className="pb-16">
+        <div className="container mx-auto max-w-5xl px-4">
+          <div className="grid gap-x-5 lg:grid-cols-2">
+            {/* Pricing Adjustments */}
+            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+              <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-clay" />
+                {t.pricingTitle}
               </h2>
-              <SyncButton
-                onClick={handleSyncAddress}
-                isLoading={syncing}
-              >
-                {t.syncAddressButton}
-              </SyncButton>
-            </div>
-            <p className="text-neutral-300 text-sm mb-6">{t.addressDescription}</p>
-            <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
-              <div className="space-y-2">
-                <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
-                <Input
-                  id="addressCity"
-                  value={settings.address_city}
-                  onChange={(e) => setSettings(prev => ({ ...prev, address_city: e.target.value }))}
-                  placeholder={t.addressCityPlaceholder}
-                  className="bg-neutral-800"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
-                <Input
-                  id="addressPostalCode"
-                  value={settings.address_postal_code}
-                  onChange={(e) => setSettings(prev => ({ ...prev, address_postal_code: e.target.value }))}
-                  placeholder={t.addressPostalCodePlaceholder}
-                  className="bg-neutral-800"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
-                <Input
-                  id="addressCountry"
-                  value={settings.address_country}
-                  onChange={(e) => setSettings(prev => ({ ...prev, address_country: e.target.value }))}
-                  placeholder={t.addressCountryPlaceholder}
-                  className="bg-neutral-800"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
-                <Input
-                  id="addressStreet"
-                  value={settings.address_street}
-                  onChange={(e) => setSettings(prev => ({ ...prev, address_street: e.target.value }))}
-                  placeholder={t.addressStreetPlaceholder}
-                  className="bg-neutral-800"
-                />
+              <p className="text-muted-foreground text-sm mb-6">{t.pricingDescription}</p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="margin">{t.marginLabel}</Label>
+                  <Input
+                    id="margin"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={settings.margin}
+                    onChange={(e) => setSettings(prev => ({ ...prev, margin: e.target.value }))}
+                    placeholder={t.marginPlaceholder}
+                    className="bg-input"
+                  />
+                  <p className="text-xs text-muted-foreground">{t.marginHelperText}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="surcharge">{t.surchargeLabel}</Label>
+                  <Input
+                    id="surcharge"
+                    type="number"
+                    step="0.01"
+                    value={settings.surcharge}
+                    onChange={(e) => setSettings(prev => ({ ...prev, surcharge: e.target.value }))}
+                    placeholder={t.surchargePlaceholder}
+                    className="bg-input"
+                  />
+                  <p className="text-xs text-muted-foreground">{t.surchargeHelperText}</p>
+                </div>
               </div>
             </div>
-          </motion.div>
+
+            {/* Address Override */}
+            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-clay" />
+                  {t.addressTitle}
+                </h2>
+                <Button type="button" variant="outline" className="min-h-11" onClick={handleSyncAddress} disabled={syncing}>
+                  <RefreshCw className={syncing ? 'size-4 motion-safe:animate-spin' : 'size-4'} aria-hidden="true" />
+                  {t.syncAddressButton}
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-sm mb-6">{t.addressDescription}</p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
+                  <Input
+                    id="addressCity"
+                    value={settings.address_city}
+                    onChange={(e) => setSettings(prev => ({ ...prev, address_city: e.target.value }))}
+                    placeholder={t.addressCityPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
+                  <Input
+                    id="addressPostalCode"
+                    value={settings.address_postal_code}
+                    onChange={(e) => setSettings(prev => ({ ...prev, address_postal_code: e.target.value }))}
+                    placeholder={t.addressPostalCodePlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
+                  <Input
+                    id="addressCountry"
+                    value={settings.address_country}
+                    onChange={(e) => setSettings(prev => ({ ...prev, address_country: e.target.value }))}
+                    placeholder={t.addressCountryPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
+                  <Input
+                    id="addressStreet"
+                    value={settings.address_street}
+                    onChange={(e) => setSettings(prev => ({ ...prev, address_street: e.target.value }))}
+                    placeholder={t.addressStreetPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+              </div>
+            </div>
+
+          </div>
 
           {platform === 'allegro' && (
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20"
+            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6"
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                    <ShieldCheck className="h-5 w-5 text-clay" />
                     {t.allegroPublishingTitle}
                   </h2>
-                  <p className="mt-2 text-neutral-300 text-sm">{t.allegroPublishingDescription}</p>
+                  <p className="mt-2 text-muted-foreground text-sm">{t.allegroPublishingDescription}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleRefreshAllegroResources()}
                   disabled={allegroResourcesLoading}
-                  className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-clay/30 px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${allegroResourcesLoading ? 'animate-spin' : ''}`} />
                   {allegroResourcesLoading ? t.allegroResourcesLoading : t.allegroRefreshResourcesButton}
                 </button>
               </div>
 
-              <div className="mb-6 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-4 text-sm text-neutral-200">
+              <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4 text-sm text-foreground">
                 {t.allegroResourceSetupHint}
               </div>
 
-              <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="allegro-marketplace-id">{t.allegroMarketplaceLabel}</Label>
                   <Input
@@ -1261,9 +1246,9 @@ const PlatformSettingsPage = () => {
                     value={allegroSellerSettings.marketplace_id}
                     onChange={(event) => updateAllegroField('marketplace_id', event.target.value)}
                     placeholder="allegro-pl"
-                    className="bg-neutral-800"
+                    className="bg-input"
                   />
-                  <p className="text-xs text-neutral-400">{t.allegroMarketplaceHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.allegroMarketplaceHelper}</p>
                 </div>
 
                 {renderAllegroResourceField(
@@ -1313,11 +1298,11 @@ const PlatformSettingsPage = () => {
                   >
                     <SelectTrigger
                       id="allegro-invoice-type"
-                      className="bg-neutral-800 border-neutral-700 text-white"
+                      className="bg-input border-control text-foreground"
                     >
                       <SelectValue placeholder={t.allegroInvoicePlaceholder} />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <SelectContent className="bg-popover border-border text-foreground">
                       <SelectItem value={ALLEGRO_NONE_VALUE}>{t.allegroNoOptionalValue}</SelectItem>
                       <SelectItem value="VAT">VAT</SelectItem>
                       <SelectItem value="VAT_MARGIN">{t.allegroInvoiceVatMargin}</SelectItem>
@@ -1325,7 +1310,7 @@ const PlatformSettingsPage = () => {
                       <SelectItem value="NO_INVOICE">{t.allegroInvoiceNone}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-neutral-400">{t.allegroInvoiceHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.allegroInvoiceHelper}</p>
                 </div>
 
                 <div className="space-y-2 md:col-span-2">
@@ -1335,50 +1320,45 @@ const PlatformSettingsPage = () => {
                     value={allegroSellerSettings.handling_time}
                     onChange={(event) => updateAllegroField('handling_time', event.target.value)}
                     placeholder="PT24H"
-                    className="bg-neutral-800"
+                    className="bg-input"
                   />
-                  <p className="text-xs text-neutral-400">{t.allegroHandlingTimeHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.allegroHandlingTimeHelper}</p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {platform === 'etsy' && (
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20"
+            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6"
             >
               <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                    <ShieldCheck className="h-5 w-5 text-clay" />
                     {t.etsyPublishingTitle}
                   </h2>
-                  <p className="mt-2 text-neutral-300 text-sm">{t.etsyPublishingDescription}</p>
+                  <p className="mt-2 text-muted-foreground text-sm">{t.etsyPublishingDescription}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleRefreshEtsyResources()}
                   disabled={etsyResourcesLoading}
-                  className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-clay/30 px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${etsyResourcesLoading ? 'animate-spin' : ''}`} />
                   {etsyResourcesLoading ? t.etsyResourcesLoading : t.etsyRefreshResourcesButton}
                 </button>
               </div>
 
-              <div className="mb-6 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-4 text-sm text-neutral-200">
+              <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4 text-sm text-foreground">
                 {t.etsyResourceSetupHint}
               </div>
 
-              <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="etsy-shipping-profile">
                     {t.etsyShippingProfileLabel}
-                    <span className="ml-1 text-red-300">*</span>
+                    <span className="ml-1 text-destructive">*</span>
                   </Label>
                   {etsyResources.shippingProfiles.length > 0 ? (
                     <Select
@@ -1387,11 +1367,11 @@ const PlatformSettingsPage = () => {
                     >
                       <SelectTrigger
                         id="etsy-shipping-profile"
-                        className="bg-neutral-800 border-neutral-700 text-white"
+                        className="bg-input border-control text-foreground"
                       >
                         <SelectValue placeholder={t.etsyShippingProfilePlaceholder} />
                       </SelectTrigger>
-                      <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                      <SelectContent className="bg-popover border-border text-foreground">
                         {etsySellerSettings.shipping_profile_id
                           && !etsyResources.shippingProfiles.some(
                             (profile) =>
@@ -1415,14 +1395,14 @@ const PlatformSettingsPage = () => {
                   ) : (
                     <div
                       id="etsy-shipping-profile"
-                      className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100"
+                      className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
                     >
                       {etsySellerSettings.shipping_profile_id
                         ? t.etsySavedResourceNotLoaded.replace('{id}', etsySellerSettings.shipping_profile_id)
                         : t.etsyNoShippingProfilesFound}
                     </div>
                   )}
-                  <p className="text-xs text-neutral-400">{t.etsyShippingProfileHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyShippingProfileHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1433,11 +1413,11 @@ const PlatformSettingsPage = () => {
                   >
                     <SelectTrigger
                       id="etsy-who-made"
-                      className="bg-neutral-800 border-neutral-700 text-white"
+                      className="bg-input border-control text-foreground"
                     >
                       <SelectValue placeholder={t.etsyWhoMadePlaceholder} />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <SelectContent className="bg-popover border-border text-foreground">
                       {ETSY_WHO_MADE_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
@@ -1445,7 +1425,7 @@ const PlatformSettingsPage = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-neutral-400">{t.etsyWhoMadeHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyWhoMadeHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1456,11 +1436,11 @@ const PlatformSettingsPage = () => {
                   >
                     <SelectTrigger
                       id="etsy-when-made"
-                      className="bg-neutral-800 border-neutral-700 text-white"
+                      className="bg-input border-control text-foreground"
                     >
                       <SelectValue placeholder={t.etsyWhenMadePlaceholder} />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <SelectContent className="bg-popover border-border text-foreground">
                       {ETSY_WHEN_MADE_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
@@ -1468,7 +1448,7 @@ const PlatformSettingsPage = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-neutral-400">{t.etsyWhenMadeHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyWhenMadeHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1479,16 +1459,16 @@ const PlatformSettingsPage = () => {
                   >
                     <SelectTrigger
                       id="etsy-is-supply"
-                      className="bg-neutral-800 border-neutral-700 text-white"
+                      className="bg-input border-control text-foreground"
                     >
                       <SelectValue placeholder={t.etsyIsSupplyPlaceholder} />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <SelectContent className="bg-popover border-border text-foreground">
                       <SelectItem value="false">{t.etsyIsSupplyNo}</SelectItem>
                       <SelectItem value="true">{t.etsyIsSupplyYes}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-neutral-400">{t.etsyIsSupplyHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyIsSupplyHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1499,16 +1479,16 @@ const PlatformSettingsPage = () => {
                   >
                     <SelectTrigger
                       id="etsy-auto-renew"
-                      className="bg-neutral-800 border-neutral-700 text-white"
+                      className="bg-input border-control text-foreground"
                     >
                       <SelectValue placeholder={t.etsyAutoRenewPlaceholder} />
                     </SelectTrigger>
-                    <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <SelectContent className="bg-popover border-border text-foreground">
                       <SelectItem value="false">{t.etsyAutoRenewNo}</SelectItem>
                       <SelectItem value="true">{t.etsyAutoRenewYes}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-neutral-400">{t.etsyAutoRenewHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyAutoRenewHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1518,9 +1498,9 @@ const PlatformSettingsPage = () => {
                     value={etsySellerSettings.return_policy_id}
                     onChange={(event) => updateEtsyField('return_policy_id', event.target.value)}
                     placeholder={t.etsyReturnPolicyPlaceholder}
-                    className="bg-neutral-800"
+                    className="bg-input"
                   />
-                  <p className="text-xs text-neutral-400">{t.etsyReturnPolicyHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyReturnPolicyHelper}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1530,35 +1510,30 @@ const PlatformSettingsPage = () => {
                     value={etsySellerSettings.readiness_state_id}
                     onChange={(event) => updateEtsyField('readiness_state_id', event.target.value)}
                     placeholder={t.etsyReadinessStatePlaceholder}
-                    className="bg-neutral-800"
+                    className="bg-input"
                   />
-                  <p className="text-xs text-neutral-400">{t.etsyReadinessStateHelper}</p>
+                  <p className="text-xs text-muted-foreground">{t.etsyReadinessStateHelper}</p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {platform === 'ebay' && (
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20"
+            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6"
             >
               <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h2 className="text-xl font-semibold flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-cyan-400" />
+                    <ShieldCheck className="h-5 w-5 text-clay" />
                     {t.ebayPublishingTitle}
                   </h2>
-                  <p className="text-neutral-300 text-sm mt-1">{t.ebayPublishingDescription}</p>
+                  <p className="text-muted-foreground text-sm mt-1">{t.ebayPublishingDescription}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleRefreshEbayResources()}
                   disabled={ebayResourcesLoading}
-                  className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-clay/30 px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay/10 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${ebayResourcesLoading ? 'animate-spin' : ''}`} />
                   {ebayResourcesLoading ? t.ebayResourcesLoading : t.ebayRefreshResourcesButton}
@@ -1566,12 +1541,12 @@ const PlatformSettingsPage = () => {
               </div>
 
               {ebayReadiness && (
-                <div className="mb-6 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-4">
+                <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4">
                   <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm font-semibold text-cyan-100">
+                    <p className="text-sm font-semibold text-clay">
                       {ebayReadiness.ready ? t.ebayReadyTitle : t.ebayNeedsSetupTitle}
                     </p>
-                    <span className="text-xs uppercase tracking-wide text-cyan-200/80">
+                    <span className="text-xs uppercase tracking-wide text-clay">
                       {ebayReadiness.marketplace_id}
                     </span>
                   </div>
@@ -1585,10 +1560,10 @@ const PlatformSettingsPage = () => {
                           key={section.key}
                           className={`rounded-lg border px-3 py-2 text-sm ${
                             isReady
-                              ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                               : isBlocked
-                                ? 'border-red-400/30 bg-red-400/10 text-red-100'
-                                : 'border-amber-400/30 bg-amber-400/10 text-amber-100'
+                                ? 'border-destructive/25 bg-destructive/10 text-destructive'
+                                : 'border-amber-200 bg-amber-50 text-amber-900'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -1601,7 +1576,7 @@ const PlatformSettingsPage = () => {
                                 type="button"
                                 onClick={() => handleEbayReadinessAction(section)}
                                 disabled={ebayReconnecting}
-                                className="shrink-0 rounded-full border border-current/30 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="shrink-0 rounded-full border border-current/30 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                               >
                                 {actionLabel}
                               </button>
@@ -1614,12 +1589,12 @@ const PlatformSettingsPage = () => {
                 </div>
               )}
 
-              <div className="mb-6 rounded-xl border border-cyan-400/20 bg-neutral-950/50 p-4 text-sm text-neutral-200">
+              <div className="mb-6 rounded-xl border border-border bg-background p-4 text-sm text-foreground">
                 {t.ebayResourceSetupHint}
               </div>
 
               {ebayResourceErrors.policyResources && (
-                <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
+                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                   {t.ebayPolicyResourcesLoadError}
                 </div>
               )}
@@ -1628,8 +1603,8 @@ const PlatformSettingsPage = () => {
                 <div
                   className={`mb-6 rounded-xl border p-4 text-sm ${
                     ebayResources.program.opted_in
-                      ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100'
-                      : 'border-amber-400/30 bg-amber-400/10 text-amber-100'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-200 bg-amber-50 text-amber-900'
                   }`}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1648,7 +1623,7 @@ const PlatformSettingsPage = () => {
                         type="button"
                         onClick={() => void handleOptInEbayPolicyProgram()}
                         disabled={ebayPolicyOptingIn}
-                        className="rounded-full border border-amber-200/40 px-3 py-1.5 text-xs font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-full border border-amber-300 px-3 py-1.5 text-xs font-semibold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {ebayPolicyOptingIn ? t.savingButton : t.ebayEnablePoliciesButton}
                       </button>
@@ -1663,23 +1638,23 @@ const PlatformSettingsPage = () => {
               >
                 <div>
                   <h3 className="text-lg font-semibold">{t.ebayPoliciesTitle}</h3>
-                  <p className="text-neutral-300 text-sm mt-1">{t.ebayPoliciesDescription}</p>
+                  <p className="text-muted-foreground text-sm mt-1">{t.ebayPoliciesDescription}</p>
                 </div>
-                <AddItemButton
+                <Button
                   type="button"
-                  sizeVariant="md"
-                  className="w-auto"
+                  variant="outline"
+                  className="min-h-11"
                   onClick={handleAddMarketplacePolicy}
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   {t.ebayAddPolicy}
-                </AddItemButton>
+                </Button>
               </div>
 
               {policiesLoading ? (
-                <div className="text-sm text-neutral-400">{t.ebayPoliciesLoading}</div>
+                <div className="text-sm text-muted-foreground">{t.ebayPoliciesLoading}</div>
               ) : ebayPolicies.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-700 p-6 text-sm text-neutral-400">
+                <div className="rounded-xl border border-dashed border-control p-6 text-sm text-muted-foreground">
                   {t.ebayPoliciesEmpty}
                 </div>
               ) : (
@@ -1687,7 +1662,7 @@ const PlatformSettingsPage = () => {
                   {ebayPolicies.map((policy) => (
                     <div
                       key={policy.rowId}
-                      className="rounded-xl border border-neutral-700 bg-neutral-900/60 p-5"
+                      className="rounded-xl border border-control bg-muted p-5"
                     >
                       <div className="grid gap-4 md:grid-cols-2">
                         <div className="space-y-2">
@@ -1699,9 +1674,9 @@ const PlatformSettingsPage = () => {
                             onBlur={() => void loadEbaySetup(normalizeMarketplaceId(policy.marketplace_id) || 'EBAY_PL', false)}
                             placeholder={t.ebayMarketplacePlaceholder}
                             list="ebay-marketplaces"
-                            className="bg-neutral-800"
+                            className="bg-input"
                           />
-                          <p className="text-xs text-neutral-400">{t.ebayMarketplaceHelper}</p>
+                          <p className="text-xs text-muted-foreground">{t.ebayMarketplaceHelper}</p>
                         </div>
                         {renderEbayPolicySelect(
                           policy,
@@ -1726,14 +1701,14 @@ const PlatformSettingsPage = () => {
                         )}
                       </div>
                       <div className="mt-4 flex items-center justify-end">
-                        <SaveButton
+                        <Button
                           type="button"
                           onClick={() => handleSavePolicy(policy.rowId)}
                           disabled={policy.saving}
-                          className="h-10 min-h-0 px-4 py-0"
+                          className="min-h-11"
                         >
                           {policy.saving ? t.savingButton : t.ebaySavePolicy}
-                        </SaveButton>
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -1742,14 +1717,14 @@ const PlatformSettingsPage = () => {
 
               <div
                 id="ebay-dispatch-location-settings"
-                className="mt-8 scroll-mt-24 rounded-xl border border-neutral-700 bg-neutral-900/60 p-5"
+                className="mt-8 scroll-mt-24 rounded-xl border border-control bg-muted p-5"
               >
                 <div className="mb-4">
                   <h3 className="text-lg font-semibold">{t.ebayLocationTitle}</h3>
-                  <p className="mt-1 text-sm text-neutral-300">{t.ebayLocationDescription}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{t.ebayLocationDescription}</p>
                 </div>
                 {ebayResourceErrors.locationResources && (
-                  <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+                  <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {t.ebayLocationResourcesLoadError}
                   </div>
                 )}
@@ -1770,11 +1745,11 @@ const PlatformSettingsPage = () => {
                       >
                         <SelectTrigger
                           id="ebay-dispatch-location"
-                          className="bg-neutral-800 border-neutral-700 text-white"
+                          className="bg-input border-control text-foreground"
                         >
                           <SelectValue placeholder={t.ebayLocationPlaceholder} />
                         </SelectTrigger>
-                        <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                        <SelectContent className="bg-popover border-border text-foreground">
                           {ebaySelectedLocation
                             && !ebayResources.locations.some(
                               (location) => location.merchant_location_key === ebaySelectedLocation.merchant_location_key
@@ -1795,35 +1770,35 @@ const PlatformSettingsPage = () => {
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="text-xs text-neutral-400">{t.ebayLocationHelper}</p>
+                      <p className="text-xs text-muted-foreground">{t.ebayLocationHelper}</p>
                     </div>
-                    <SaveButton
+                    <Button
                       type="button"
                       onClick={() => void handleSaveEbayLocation()}
                       disabled={ebayLocationSaving}
-                      className="h-10 min-h-0 px-4 py-0"
+                      className="min-h-11"
                     >
                       {ebayLocationSaving ? t.savingButton : t.ebaySaveLocation}
-                    </SaveButton>
+                    </Button>
                   </div>
                 ) : (
-                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+                  <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {ebaySelectedLocation?.merchant_location_key
                       ? t.ebaySavedResourceNotLoaded.replace('{id}', ebaySelectedLocation.merchant_location_key)
                       : t.ebayNoLocationsFound}
                   </div>
                 )}
 
-                <div className="mt-6 rounded-xl border border-cyan-400/15 bg-neutral-950/40 p-4">
+                <div className="mt-6 rounded-xl border border-border bg-background p-4">
                   <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h4 className="font-semibold text-white">{t.ebayCreateLocationTitle}</h4>
-                      <p className="mt-1 text-sm text-neutral-300">{t.ebayCreateLocationDescription}</p>
+                      <h4 className="font-semibold text-foreground">{t.ebayCreateLocationTitle}</h4>
+                      <p className="mt-1 text-sm text-muted-foreground">{t.ebayCreateLocationDescription}</p>
                     </div>
                     <button
                       type="button"
                       onClick={prefillEbayLocationFromAddress}
-                      className="rounded-full border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/10"
+                      className="rounded-full border border-clay/30 px-3 py-1.5 text-xs font-semibold text-clay transition hover:bg-clay/10"
                     >
                       {t.ebayUseAddressButton}
                     </button>
@@ -1836,7 +1811,7 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.name}
                         onChange={(event) => updateEbayLocationForm('name', event.target.value)}
                         placeholder={t.ebayLocationNamePlaceholder}
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                     <div className="space-y-2">
@@ -1846,7 +1821,7 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.country}
                         onChange={(event) => updateEbayLocationForm('country', event.target.value.toUpperCase())}
                         placeholder="PL"
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                     <div className="space-y-2 md:col-span-2">
@@ -1856,7 +1831,7 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.address_line_1}
                         onChange={(event) => updateEbayLocationForm('address_line_1', event.target.value)}
                         placeholder={t.ebayLocationAddressLine1Placeholder}
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                     <div className="space-y-2">
@@ -1866,7 +1841,7 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.city}
                         onChange={(event) => updateEbayLocationForm('city', event.target.value)}
                         placeholder={t.ebayLocationCityPlaceholder}
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                     <div className="space-y-2">
@@ -1876,7 +1851,7 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.postal_code}
                         onChange={(event) => updateEbayLocationForm('postal_code', event.target.value)}
                         placeholder={t.ebayLocationPostalCodePlaceholder}
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                     <div className="space-y-2 md:col-span-2">
@@ -1886,19 +1861,19 @@ const PlatformSettingsPage = () => {
                         value={ebayLocationForm.address_line_2}
                         onChange={(event) => updateEbayLocationForm('address_line_2', event.target.value)}
                         placeholder={t.ebayLocationAddressLine2Placeholder}
-                        className="bg-neutral-800"
+                        className="bg-input"
                       />
                     </div>
                   </div>
                   <div className="mt-4 flex justify-end">
-                    <SaveButton
+                    <Button
                       type="button"
                       onClick={() => void handleCreateEbayLocation()}
                       disabled={ebayLocationCreating}
-                      className="h-10 min-h-0 px-4 py-0"
+                      className="min-h-11"
                     >
                       {ebayLocationCreating ? t.savingButton : t.ebayCreateLocationButton}
-                    </SaveButton>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -1910,17 +1885,19 @@ const PlatformSettingsPage = () => {
                   </option>
                 ))}
               </datalist>
-            </motion.div>
+            </div>
           )}
 
           {/* Save Button */}
-          <div className="text-center">
-            <SaveButton
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              className="min-h-11"
               onClick={handleSave}
               disabled={saving}
             >
               {saving ? t.savingButton : t.saveButton}
-            </SaveButton>
+            </Button>
           </div>
         </div>
       </section>

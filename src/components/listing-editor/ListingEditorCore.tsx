@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { GeneratedItemDataWithVinted, Platform } from '@/types/item';
 import type { ReviewItemFormMode } from '@/components/review-item-form-mode';
@@ -75,23 +75,37 @@ export function ListingEditorCore({
   reviewSnapshot,
   shouldPersistDraft,
 }: ListingEditorCoreProps) {
+  const reducedMotion = useReducedMotion();
+  const pl = language === 'pl';
+  const steps = pl ? ['Zdjęcia i szczegóły', 'Sprawdź i opublikuj'] : ['Photos & details', 'Review & publish'];
+  const currentStep = step === 'add' ? 0 : 1;
   return (
-    <div className="container mx-auto py-12 px-4 relative z-10">
+    <div className="container mx-auto px-4 py-8 sm:py-12">
       <motion.div
-        initial="hidden"
+        initial={reducedMotion ? false : "hidden"}
         animate="visible"
         variants={fadeUp}
-        className="max-w-3xl mx-auto"
+        className="mx-auto max-w-6xl"
+        data-testid="listing-editor-workspace"
       >
-        <motion.h1 variants={fadeUp} className="text-3xl font-bold mb-6">
+        {!editItemId && (
+          <ol aria-label={pl ? 'Etapy ogłoszenia' : 'Listing progress'} className="mb-4 flex flex-wrap gap-2 text-sm">
+            {steps.map((label, index) => (
+              <li key={label} aria-current={currentStep === index ? 'step' : undefined} className="rounded-full border border-border px-3 py-1.5 text-muted-foreground aria-[current=step]:border-clay aria-[current=step]:text-clay">
+                {index + 1}. {label}
+              </li>
+            ))}
+          </ol>
+        )}
+        <motion.h1 variants={fadeUp} className="mb-6 text-[30px] font-bold leading-tight md:text-[38px]">
           {step === 'add' ? pageTitle : reviewTitle}
         </motion.h1>
 
         {step === 'add' ? (
-          <Card className="bg-neutral-900/50 backdrop-blur-sm ring-1 ring-neutral-700 transition-all duration-300 hover:ring-cyan-400/40 hover:shadow-xl border-0">
+          <Card className="border-border bg-card shadow-sm">
             <CardHeader>
-              <CardTitle className="text-cyan-400">{addCardTitle}</CardTitle>
-              <CardDescription className="text-neutral-300">{addCardDescription}</CardDescription>
+              <CardTitle className="text-foreground">{addCardTitle}</CardTitle>
+              <CardDescription className="text-muted-foreground">{addCardDescription}</CardDescription>
               {showNoPlatformConnectionNotice && (
                 <PlatformConnectionNotice
                   title={platformConnectionNotice.title}
@@ -110,10 +124,10 @@ export function ListingEditorCore({
             </CardContent>
           </Card>
         ) : (
-          <Card className="bg-neutral-900/50 backdrop-blur-sm ring-1 ring-neutral-700 transition-all duration-300 hover:ring-fuchsia-400/40 hover:shadow-xl border-0">
+          <Card className="border-border bg-card shadow-sm">
             <CardHeader>
-              <CardTitle className="text-fuchsia-400">{reviewCardTitle}</CardTitle>
-              <CardDescription className="text-neutral-300">{reviewCardDescription}</CardDescription>
+              <CardTitle className="text-foreground">{reviewCardTitle}</CardTitle>
+              <CardDescription className="text-muted-foreground">{reviewCardDescription}</CardDescription>
             </CardHeader>
             <CardContent>
               {generatedData && (

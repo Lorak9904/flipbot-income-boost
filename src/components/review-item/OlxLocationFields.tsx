@@ -154,7 +154,7 @@ export default function OlxLocationFields({
   };
 
   return (
-    <div className="grid gap-4 rounded-lg border border-neutral-700 bg-neutral-900/50 p-4 sm:grid-cols-2">
+    <div className="grid gap-4 rounded-lg border border-control bg-card p-4 sm:grid-cols-2">
       <div className="space-y-2">
         <Label htmlFor="olx-city">{isPolish ? 'Miasto OLX' : 'OLX city'}</Label>
         <div className="relative">
@@ -218,15 +218,15 @@ export default function OlxLocationFields({
               }
             }}
           />
-          {loadingCities && <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-neutral-400" />}
+          {loadingCities && <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         {!cityId && (
-          <p id={cityRequiredMessageId} className="text-xs text-amber-300">
+          <p id={cityRequiredMessageId} className="text-xs text-attention">
             {isPolish ? 'Miasto OLX jest wymagane przed publikacją.' : 'An OLX city is required before publishing.'}
           </p>
         )}
         {cityLoadFailed && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-300">
+          <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive">
             <span>
               {isPolish
                 ? 'Nie udało się wyszukać miast OLX.'
@@ -236,7 +236,7 @@ export default function OlxLocationFields({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 border-red-400/50 bg-transparent px-3 text-xs text-red-200 hover:bg-red-500/10 hover:text-red-100"
+              className="h-11 border-destructive/25 bg-transparent px-3 text-xs text-destructive hover:bg-error-surface hover:text-destructive"
               disabled={disabled || loadingCities}
               onClick={() => setCityRetryKey((current) => current + 1)}
             >
@@ -245,7 +245,7 @@ export default function OlxLocationFields({
           </div>
         )}
         {cities.length > 0 && (
-          <div id={cityListboxId} role="listbox" className="max-h-44 overflow-y-auto rounded-md border border-neutral-700 bg-neutral-950 p-1">
+          <div id={cityListboxId} role="listbox" className="max-h-44 overflow-y-auto rounded-md border border-control bg-card p-1">
             {cities.map((city, index) => (
               <button
                 id={`olx-city-option-${city.id}`}
@@ -258,7 +258,7 @@ export default function OlxLocationFields({
                 role="option"
                 tabIndex={-1}
                 aria-selected={index === activeCityIndex}
-                className="block w-full rounded px-3 py-2 text-left text-sm text-neutral-200 hover:bg-neutral-800 aria-selected:bg-neutral-800"
+                className="block w-full rounded px-3 py-2 text-left text-sm text-foreground hover:bg-muted aria-selected:bg-muted"
                 onMouseEnter={() => setActiveCityIndex(index)}
                 onClick={() => chooseCity(city)}
               >
@@ -293,9 +293,9 @@ export default function OlxLocationFields({
             {districts.map((district) => <SelectItem key={district.id} value={String(district.id)}>{district.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        {districts.length > 0 && !value?.district_id && <p id={districtRequiredMessageId} className="text-xs text-amber-300">{isPolish ? 'Dzielnica jest wymagana dla tego miasta.' : 'A district is required for this city.'}</p>}
+        {districts.length > 0 && !value?.district_id && <p id={districtRequiredMessageId} className="text-xs text-attention">{isPolish ? 'Dzielnica jest wymagana dla tego miasta.' : 'A district is required for this city.'}</p>}
         {districtLoadFailed && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-300">
+          <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive">
             <span>
               {isPolish
                 ? 'Nie udało się sprawdzić dzielnic OLX.'
@@ -305,7 +305,7 @@ export default function OlxLocationFields({
               type="button"
               variant="outline"
               size="sm"
-              className="h-11 border-red-400/50 bg-transparent px-3 text-xs text-red-200 hover:bg-red-500/10 hover:text-red-100"
+              className="h-11 border-destructive/25 bg-transparent px-3 text-xs text-destructive hover:bg-error-surface hover:text-destructive"
               disabled={disabled || loadingDistricts}
               onClick={() => setDistrictRetryKey((current) => current + 1)}
             >

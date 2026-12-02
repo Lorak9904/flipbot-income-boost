@@ -22,22 +22,14 @@ import { ArrowRight, Save, Trash2, Settings, Download, ArrowLeft, Check } from '
  * Used in: HomePage, HowItWorksPage, PricingPage, GetStartedPage, SuccessStoriesPage, NotFound
  * Example: "Get Started Now", "Join Waitlist", "Start Free Trial"
  * 
- * Solid cyan primary action with a stable hover state and visible focus ring.
+ * Solid ink primary action with a stable hover state and visible focus ring.
  */
 export const HeroCTA = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className = '', children, ...props }, ref) => (
     <Button
       ref={ref}
       size="lg"
-      className={`
-        bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-600
-        text-neutral-950 font-bold button-fluid-text leading-[1.2]
-        rounded-full px-4 sm:px-6 md:px-8 lg:px-10 py-2.5 sm:py-3 md:py-4 lg:py-6
-        w-full sm:w-auto min-w-0 flex-shrink min-h-[52px]
-        text-balance shadow-sm transition-colors duration-150
-        focus-visible:ring-cyan-300 focus-visible:ring-offset-neutral-950
-
-        ${className}`}
+      className={`min-h-11 rounded-md px-5 font-semibold whitespace-normal ${className}`}
       {...props}
     >
       {children}
@@ -107,7 +99,7 @@ GhostIconButton.displayName = 'GhostIconButton';
 // ============================================================================
 
 /**
- * SecondaryAction - Outline button with cyan accent
+ * SecondaryAction - Outline button
  * Used in: HomePage, FAQPage, SettingsPage
  * Example: "How it works", "Read the Playbook", "Manage Connected Accounts"
  * 
@@ -119,13 +111,7 @@ export const SecondaryAction = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       variant="outline"
       size="lg"
-      className={`rounded-full border-2 border-cyan-400/70 text-cyan-200 button-fluid-text leading-[1.2] bg-cyan-950/30 backdrop-blur-sm
- px-4 sm:px-6 md:px-8 lg:px-10 py-2.5 sm:py-3 md:py-4 lg:py-6
- w-full sm:w-auto min-w-0 flex-shrink min-h-[52px] text-balance
- hover:bg-cyan-400/10 hover:border-cyan-300 hover:text-white
- transition-colors duration-150
- focus-visible:ring-cyan-300 focus-visible:ring-offset-neutral-950
- ${className}`}
+      className={`min-h-11 rounded-md px-5 font-semibold whitespace-normal ${className}`}
       {...props}
     >
       {children}
@@ -153,7 +139,7 @@ SecondaryActionWithArrow.displayName = 'SecondaryActionWithArrow';
 // ============================================================================
 
 /**
- * AuthButton - Full-width gradient button for login/signup
+ * AuthButton - Full-width button for login/signup
  * Used in: LoginPage
  * Example: "Sign In", "Create Account"
  * 
@@ -178,15 +164,7 @@ export const AuthButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <Button
       ref={ref}
       size="lg"
-      className={`rounded-full w-full border-2 border-cyan-400/70 text-white bg-cyan-600/90 backdrop-blur-sm
-        text-sm sm:text-base py-3 sm:py-4 px-6 sm:px-8
-        hover:bg-cyan-500 hover:border-cyan-300
-        hover:shadow-[0_0_30px_rgba(6,182,212,0.4),0_0_10px_rgba(6,182,212,0.2)]
-        transition-all duration-300 hover:scale-[1.02]
-        focus-visible:ring-4 focus-visible:ring-cyan-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950
-        font-semibold
-        disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-cyan-600/90
-        ${className}`}
+      className={`w-full min-h-11 rounded-md font-semibold ${className}`}
       {...props}
     >
       {children}
@@ -293,13 +271,7 @@ export const BackButtonGhost = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <Button
       ref={ref}
       variant="ghost"
-      className={`rounded-full text-neutral-200 hover:text-white 
-        bg-neutral-900/30 hover:bg-neutral-800/50 backdrop-blur-sm
-        border border-neutral-700/50 hover:border-neutral-600
-        hover:shadow-[0_0_20px_rgba(255,255,255,0.1)]
-        transition-all duration-300
-        focus-visible:ring-2 focus-visible:ring-neutral-500/50
-        ${className}`}
+      className={`min-h-11 rounded-md border border-control bg-card text-foreground hover:bg-muted ${className}`}
       {...props}
     >
       <ArrowLeft className="mr-2 h-4 w-4" />
@@ -330,12 +302,7 @@ export const BackButtonGradient = React.forwardRef<HTMLButtonElement, ButtonProp
   ({ className = '', children, ...props }, ref) => (
     <Button
       ref={ref}
-      className={`rounded-full border-2 border-cyan-400/70 text-white bg-cyan-600/90 backdrop-blur-sm
-        hover:bg-cyan-500 hover:border-cyan-300
-        hover:shadow-[0_0_30px_rgba(6,182,212,0.4),0_0_10px_rgba(6,182,212,0.2)]
-        transition-all duration-300 hover:scale-[1.02]
-        focus-visible:ring-4 focus-visible:ring-cyan-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950
-        ${className}`}
+      className={`min-h-11 rounded-md font-semibold ${className}`}
       {...props}
     >
       {children}
@@ -467,9 +434,7 @@ export const NavbarLogin = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <Button
       ref={ref}
       variant="ghost"
-      className={`rounded-full text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300
-        transition-colors duration-200
-        ${className}`}
+      className={`rounded-full text-inverse hover:bg-white/10 hover:text-inverse focus-visible:ring-terracotta focus-visible:ring-offset-header ${className}`}
       {...props}
     >
       {children}
@@ -483,19 +448,13 @@ NavbarLogin.displayName = 'NavbarLogin';
  * Used in: Navbar
  * Example: "Sign up", "Get Started"
  * 
- * UX: Solid cyan fill for primary acquisition action
+ * UX: Warm-white fill on the charcoal header
  */
 export const NavbarSignup = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className = '', children, ...props }, ref) => (
     <Button
       ref={ref}
-      className={`rounded-full border-2 border-cyan-400/70 text-white bg-cyan-600/90 backdrop-blur-sm
-        hover:bg-cyan-500 hover:border-cyan-300
-        hover:shadow-[0_0_30px_rgba(6,182,212,0.4),0_0_10px_rgba(6,182,212,0.2)]
-        transition-all duration-300 hover:scale-[1.02]
-        focus-visible:ring-4 focus-visible:ring-cyan-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950
-        font-semibold
-        ${className}`}
+      className={`rounded-full bg-inverse text-primary hover:bg-input focus-visible:ring-terracotta focus-visible:ring-offset-header font-semibold ${className}`}
       {...props}
     >
       {children}
@@ -523,13 +482,7 @@ export const DeleteButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
     <Button
       ref={ref}
       variant="destructive"
-      className={`rounded-full bg-red-600 hover:bg-red-700 
-        border-2 border-red-500/50 hover:border-red-400
-        shadow-[0_0_25px_rgba(220,38,38,0.3)] 
-        hover:shadow-[0_0_40px_rgba(220,38,38,0.5)]
-        transition-all duration-300 hover:scale-[1.02]
-        focus-visible:ring-4 focus-visible:ring-red-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950
-        ${className}`}
+      className={`min-h-11 rounded-md ${className}`}
       {...props}
     >
       <Trash2 className="mr-2 h-4 w-4" />
@@ -560,14 +513,7 @@ export const PaginationButton = React.forwardRef<HTMLButtonElement, ButtonProps>
       ref={ref}
       variant="outline"
       size="sm"
-      className={`rounded-full bg-neutral-800/80 hover:bg-neutral-700/90 backdrop-blur-sm
-        border-2 border-neutral-600/70 hover:border-neutral-500 
-        text-neutral-200 hover:text-white 
-        hover:shadow-[0_0_15px_rgba(255,255,255,0.1)]
-        transition-all duration-200
-        disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-neutral-800/80
-        focus-visible:ring-2 focus-visible:ring-neutral-500/50
-        ${className}`}
+      className={`min-h-11 rounded-md ${className}`}
       {...props}
     >
       {children}
@@ -588,23 +534,12 @@ export const AddItemButton = React.forwardRef<
   ButtonProps & { sizeVariant?: 'md' | 'lg' }
 >(
   ({ className = '', children, sizeVariant = 'lg', ...props }, ref) => {
-    const sizeClass =
-      sizeVariant === 'lg'
-        ? 'px-4 sm:px-6 md:px-8 lg:px-10 py-2.5 sm:py-3 md:py-4 lg:py-6'
-        : 'h-10 min-h-0 px-4 py-0';
     const buttonSize = sizeVariant === 'lg' ? 'lg' : 'default';
     return (
       <Button
         ref={ref}
         size={buttonSize}
-        className={`rounded-full border-2 border-cyan-400/70 text-white bg-cyan-600/90 backdrop-blur-sm
-        hover:bg-cyan-500 hover:border-cyan-300
-        hover:shadow-[0_0_30px_rgba(6,182,212,0.4),0_0_10px_rgba(6,182,212,0.2)]
-        transition-all duration-300 hover:scale-[1.02]
-        focus-visible:ring-4 focus-visible:ring-cyan-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950
-        font-semibold button-fluid-text leading-tight
-        ${sizeClass}
-        ${className}`}
+        className={`min-h-11 rounded-md px-5 font-semibold whitespace-normal ${className}`}
         {...props}
       >
         {children}

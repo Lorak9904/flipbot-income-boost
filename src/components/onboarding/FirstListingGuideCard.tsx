@@ -105,25 +105,25 @@ export function FirstListingGuideCard({ source, className }: FirstListingGuideCa
   return (
     <section
       className={cn(
-        'rounded-2xl bg-neutral-900/50 p-6 text-left text-white ring-1 ring-cyan-400/20 backdrop-blur-sm',
+        'rounded-lg border border-border bg-card p-6 text-left text-foreground',
         className
       )}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-cyan-300">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-clay/20 bg-clay/10 text-clay">
             {source === 'settings' ? <Compass className="h-5 w-5" /> : <BookOpen className="h-5 w-5" />}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-white">{t.title}</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t.title}</h2>
               {isAuthenticated && (
-                <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-xs text-cyan-200">
+                <span className="rounded-full border border-clay/20 bg-clay/10 px-2 py-0.5 text-xs text-clay">
                   {profileQuery.isLoading ? '...' : statusLabel}
                 </span>
               )}
             </div>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-300">{description}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
           </div>
         </div>
 
@@ -132,7 +132,7 @@ export function FirstListingGuideCard({ source, className }: FirstListingGuideCa
             <>
               <Button
                 type="button"
-                className="rounded-full bg-cyan-500 text-sm font-semibold text-black hover:bg-cyan-400"
+                className="min-h-11 rounded-full text-sm font-semibold"
                 disabled={openMutation.isPending}
                 onClick={() => openGuide(false)}
               >
@@ -142,7 +142,7 @@ export function FirstListingGuideCard({ source, className }: FirstListingGuideCa
               <Button
                 type="button"
                 variant="outline"
-                className="rounded-full border-neutral-700 bg-neutral-900 text-sm text-neutral-100 hover:bg-neutral-800"
+                className="min-h-11 rounded-full text-sm"
                 disabled={openMutation.isPending}
                 onClick={() => openGuide(true)}
               >
@@ -151,7 +151,7 @@ export function FirstListingGuideCard({ source, className }: FirstListingGuideCa
               </Button>
             </>
           ) : (
-            <Button asChild className="rounded-full bg-cyan-500 text-sm font-semibold text-black hover:bg-cyan-400">
+            <Button asChild className="min-h-11 rounded-full text-sm font-semibold">
               <Link to={loginPath}>{t.loginToUseGuide}</Link>
             </Button>
           )}

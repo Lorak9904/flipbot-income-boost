@@ -20,6 +20,7 @@ type HealthPlatformInfo = {
   status?: HealthStatus;
   reason?: string | null;
   invalid_reason?: string | null;
+  action_required?: string | null;
 };
 
 type HealthCheckResponse = {
@@ -98,10 +99,15 @@ export default function SessionHealthCheck() {
       }
 
       if (platform === 'vinted') {
+        const verificationRequired = info.action_required === 'verify_vinted_session';
         toast({
-          title: t.toastVintedReconnectTitle,
-          description: t.toastVintedReconnectDescription,
-          variant: 'destructive',
+          title: verificationRequired
+            ? t.toastVintedVerificationTitle
+            : t.toastVintedReconnectTitle,
+          description: verificationRequired
+            ? t.toastVintedVerificationDescription
+            : t.toastVintedReconnectDescription,
+          variant: verificationRequired ? 'default' : 'destructive',
         });
       }
 

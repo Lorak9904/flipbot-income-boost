@@ -89,7 +89,7 @@ export const syncClientSeo = ({
     const script = document.createElement('script');
     script.type = 'application/ld+json';
     script.dataset.flipitSeo = 'structured-data';
-    script.text = JSON.stringify(data).replaceAll('<', '\\u003c');
+    script.text = JSON.stringify(data).replace(/</g, '\\u003c');
     document.head.appendChild(script);
   });
 };

@@ -1,4 +1,4 @@
-import type { GeneratedItemDataWithVinted, ItemImage, MarketplaceAttributeField, Platform } from '@/types/item';
+import type { GeneratedItemDataWithVinted, ItemImage, MarketplaceAttributeField, Platform, UserItemImage } from '@/types/item';
 import { resolveItemImageUrl } from '@/lib/images';
 import { resolveCurrency } from '@/lib/currency';
 
@@ -17,7 +17,7 @@ interface RawItem {
   catalog_path_detected?: string;
   size?: string;
   gender?: string;
-  images?: unknown[];
+  images?: UserItemImage[];
   analysis?: Record<string, unknown>;
   platform_listing_overrides?: GeneratedItemDataWithVinted['platform_listing_overrides'];
   marketplace_attributes?: GeneratedItemDataWithVinted['marketplace_attributes'];
@@ -26,8 +26,8 @@ interface RawItem {
   platforms?: Platform[];
 }
 
-function toImages(images: unknown[] | undefined, enhancedUrls: Set<string>): ItemImage[] {
-  return (images || []).flatMap((image: unknown, index) => {
+function toImages(images: UserItemImage[] | undefined, enhancedUrls: Set<string>): ItemImage[] {
+  return (images || []).flatMap((image, index) => {
     const url = resolveItemImageUrl(image);
     if (!url) return [];
 

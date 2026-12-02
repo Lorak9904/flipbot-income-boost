@@ -1,3 +1,4 @@
+import { getListingStatusClasses } from '@/lib/listing-status-styles';
 import { useCallback, useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,7 +15,7 @@ import {
   type DuplicateSuggestion,
 } from '@/lib/api/items';
 import { UserItem, ItemStats, Platform, ItemStatus } from '@/types/item';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { NotificationAction } from '@/components/ui/notification-action';
 import { PaginationButton, AddItemButton } from '@/components/ui/button-presets';
@@ -35,7 +36,6 @@ import { getLocalizedPathForCurrentLanguage, getTranslations } from '@/component
 import { userItemsTranslations } from '@/utils/translations/user-items-translations';
 import { StatCard, StatCardSkeleton } from '@/components/my_items/stat-card';
 import { SyncListingsButton } from '@/components/my_items/sync-listings-button';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { PlatformLifecycleChips } from '@/components/my_items/platform-lifecycle-chips';
 import { DuplicateSuggestionsPanel } from '@/components/my_items/duplicate-suggestions-panel';
 import { buildListingEditorUrl } from '@/lib/listing-editor/navigation';
@@ -65,9 +65,9 @@ function ItemThumbnail({
 
   if (!src) {
     return (
-      <div className="w-full h-48 rounded-md mb-4 border border-neutral-800 bg-neutral-950/70 flex flex-col items-center justify-center text-neutral-500">
-        <Package className="h-10 w-10 mb-2" />
-        <span className="text-sm">{imageUrl ? imageUnavailable : noImage}</span>
+      <div className="flex size-14 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
+        <Package className="size-5" aria-hidden="true" />
+        <span className="sr-only">{imageUrl ? imageUnavailable : noImage}</span>
       </div>
     );
   }
@@ -76,21 +76,13 @@ function ItemThumbnail({
     <img
       src={src}
       alt={title}
-      className="w-full h-48 object-cover rounded-md mb-4 border border-neutral-800"
+      className="size-14 rounded-md border border-border object-cover"
       loading="lazy"
       onError={() => setFailed(true)}
     />
   );
 }
 
-const getStatusBadgeClass = (status: ItemStatus) => {
-  if (status === 'active') return 'bg-green-500/20 text-green-400 border-green-500/50';
-  if (status === 'sold') return 'bg-blue-500/20 text-blue-400 border-blue-500/50';
-  if (status === 'draft') return 'bg-neutral-700/50 text-neutral-300 border-neutral-600';
-  if (status === 'blocked') return 'bg-red-500/20 text-red-400 border-red-500/50';
-  if (status === 'removed') return 'bg-neutral-500/20 text-neutral-300 border-neutral-500/50';
-  return 'bg-amber-500/20 text-amber-400 border-amber-500/50';
-};
 
 const UserItemsPage = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -506,8 +498,7 @@ const UserItemsPage = () => {
         title={`${t.pageTitle} - FlipIt`}
         description={t.pageDescription}
       />
-      <div className="relative min-h-screen overflow-hidden text-white">
-        <AnimatedGradientBackground />
+      <div className="min-h-screen bg-background text-foreground">
 
         <div className="relative container mx-auto px-4 py-12 md:py-16">
           <motion.div
@@ -517,29 +508,16 @@ const UserItemsPage = () => {
             className="mb-8"
           >
             <div className="flex flex-col gap-3 mb-3 sm:flex-row sm:items-center sm:justify-between">
-              <h1 className="text-3xl font-bold leading-tight text-white md:text-4xl">
+              <h1 className="text-3xl font-bold leading-tight text-foreground md:text-4xl">
                 {t.pageTitle}
               </h1>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRefreshStatuses}
-                  disabled={loading || refreshingStatuses || items.length === 0}
-                  className="min-h-11 border-neutral-700 bg-neutral-900 text-neutral-100 hover:bg-neutral-800 hover:text-white"
-                >
-                  {refreshingStatuses ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="mr-2 h-4 w-4" />
-                  )}
-                  {refreshingStatuses ? t.actions.refreshingStatuses : t.actions.refreshStatuses}
+              {items.length > 0 && (
+                <Button asChild>
+                  <Link to={getLocalizedPathForCurrentLanguage('/add-item')}>{t.empty.addButton}</Link>
                 </Button>
-                <SyncListingsButton onSyncComplete={handleSyncComplete} />
-              </div>
+              )}
             </div>
-            <p className="text-sm text-neutral-300 md:text-base">
+            <p className="text-sm text-muted-foreground md:text-base">
               {t.pageDescription}
             </p>
           </motion.div>
@@ -562,22 +540,22 @@ const UserItemsPage = () => {
             <StatCard
               label={t.stats.totalItems}
               value={stats.total_items}
-              tint="cyan"
+
             />
             <StatCard
               label={t.stats.published}
               value={stats.published_items}
-              tint="fuchsia"
+
             />
             <StatCard
               label={t.stats.drafts}
               value={stats.draft_items}
-              tint="violet"
+
             />
             <StatCard
               label={t.stats.successRate}
               value={`${(stats.publish_success_rate ?? 0).toFixed(1)}%`}
-              tint="teal"
+
             />
           </motion.div>
         ) : null}
@@ -588,20 +566,20 @@ const UserItemsPage = () => {
           animate="visible"
           variants={fadeUp}
           custom={3}
-          className="mb-6 flex flex-col gap-4 rounded-lg border border-neutral-800 bg-neutral-900/30 p-4 backdrop-blur-sm sm:flex-row sm:flex-wrap sm:items-center"
+          className="mb-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center"
         >
           <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-cyan-400" />
-            <span className="text-sm font-medium text-white">{t.filters.label}</span>
+            <Filter className="h-4 w-4 text-clay" />
+            <span className="text-sm font-medium text-foreground">{t.filters.label}</span>
           </div>
           <Select
             value={statusFilter}
             onValueChange={(value) => handleFilterChange('status', value)}
           >
-            <SelectTrigger className="w-full border-neutral-700 bg-neutral-800/50 text-white sm:w-[150px]">
+            <SelectTrigger className="w-full border-control bg-input text-foreground sm:w-[150px]">
               <SelectValue placeholder={t.filters.allStatuses} />
             </SelectTrigger>
-            <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+            <SelectContent className="border-border bg-popover text-foreground">
               <SelectItem value="all">{t.filters.allStatuses}</SelectItem>
               <SelectItem value="draft">{t.filters.draft}</SelectItem>
               <SelectItem value="active">{t.filters.active}</SelectItem>
@@ -616,10 +594,10 @@ const UserItemsPage = () => {
             value={platformFilter}
             onValueChange={(value) => handleFilterChange('platform', value)}
           >
-            <SelectTrigger className="w-full border-neutral-700 bg-neutral-800/50 text-white sm:w-[150px]">
+            <SelectTrigger className="w-full border-control bg-input text-foreground sm:w-[150px]">
               <SelectValue placeholder={t.filters.allPlatforms} />
             </SelectTrigger>
-            <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+            <SelectContent className="border-border bg-popover text-foreground">
               <SelectItem value="all">{t.filters.allPlatforms}</SelectItem>
               <SelectItem value="facebook">{t.filters.facebook}</SelectItem>
               <SelectItem value="olx">{t.filters.olx}</SelectItem>
@@ -629,6 +607,24 @@ const UserItemsPage = () => {
               <SelectItem value="etsy">{t.filters.etsy}</SelectItem>
             </SelectContent>
           </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRefreshStatuses}
+                  disabled={loading || refreshingStatuses || items.length === 0}
+                  className="min-h-11 border-control bg-input text-foreground hover:bg-muted"
+                >
+                  {refreshingStatuses ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                  )}
+                  {refreshingStatuses ? t.actions.refreshingStatuses : t.actions.refreshStatuses}
+                </Button>
+                <SyncListingsButton onSyncComplete={handleSyncComplete} />
+              </div>
         </motion.div>
 
         {!loadingDuplicateSuggestions && duplicateSuggestions.length > 0 && (
@@ -647,12 +643,12 @@ const UserItemsPage = () => {
         {/* Items List */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+            <Loader2 className="h-8 w-8 animate-spin text-clay" />
           </div>
         ) : error ? (
-          <Card className="p-12 bg-neutral-900/50 backdrop-blur-sm ring-1 ring-neutral-700 border-0">
+          <Card className="p-12 border-border bg-card">
             <div className="text-center">
-              <p className="text-red-400 mb-4">{error}</p>
+              <p className="text-destructive mb-4">{error}</p>
               <AddItemButton 
                 onClick={() => window.location.reload()}
               >
@@ -667,11 +663,11 @@ const UserItemsPage = () => {
             variants={fadeUp}
             custom={3}
           >
-            <Card className="p-12 bg-neutral-900/50 backdrop-blur-sm ring-1 ring-neutral-700 border-0">
+            <Card className="p-12 border-border bg-card">
               <div className="text-center">
                 <Package className="h-16 w-16 mx-auto mb-4 text-neutral-500" />
-                <h3 className="text-xl font-semibold mb-2 text-white">{t.empty.title}</h3>
-                <p className="text-neutral-400 mb-4">
+                <h3 className="text-xl font-semibold mb-2 text-foreground">{t.empty.title}</h3>
+                <p className="text-muted-foreground mb-4">
                   {hasActiveFilters
                     ? t.empty.description.filtered
                     : t.empty.description.noItems}
@@ -691,7 +687,7 @@ const UserItemsPage = () => {
               animate="visible"
               variants={fadeUp}
               custom={3}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"
+              className="mb-6 divide-y divide-border rounded-lg border border-border bg-card"
             >
               {items.map((item) => {
                 const primaryImage = resolveItemImageUrl(item.images?.[0]);
@@ -700,48 +696,24 @@ const UserItemsPage = () => {
                 const openListingLabel = t.item.openListing.replace('{title}', title);
 
                 return (
-                  <article key={item.uuid} className="group">
-                    <Card className="border-0 bg-neutral-900/50 backdrop-blur-sm ring-1 ring-neutral-700 transition-all duration-300 group-hover:-translate-y-1 group-hover:ring-cyan-400/40 group-hover:shadow-xl">
-                      <CardHeader>
-                        <div className="mb-2 flex items-start justify-between gap-3">
-                          <CardTitle className="line-clamp-2 text-lg text-white">
-                            <Link
-                              to={itemUrl}
-                              className="rounded-sm outline-none hover:text-cyan-200 focus-visible:ring-2 focus-visible:ring-cyan-400"
-                            >
-                              {title}
-                            </Link>
-                          </CardTitle>
-                          <Badge className={getStatusBadgeClass(item.status)}>
-                            {t.item.statuses[item.status]}
-                          </Badge>
-                        </div>
-                        <CardDescription className="line-clamp-2 text-neutral-400">
-                          {item.description}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <Link to={itemUrl} aria-label={openListingLabel} className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
-                          <ItemThumbnail
-                            imageUrl={primaryImage}
-                            title={title}
-                            imageUnavailable={t.item.imageUnavailable}
-                            noImage={t.item.noImage}
-                          />
+                  <article key={item.uuid} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 p-4 sm:grid-cols-[auto_minmax(0,1fr)_minmax(8rem,auto)_auto] sm:items-center">
+                    <Link to={itemUrl} aria-label={openListingLabel} className="row-span-2 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:row-span-1">
+                      <ItemThumbnail imageUrl={primaryImage} title={title} imageUnavailable={t.item.imageUnavailable} noImage={t.item.noImage} />
+                    </Link>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-semibold leading-snug">
+                        <Link to={itemUrl} className="break-words rounded-sm hover:text-clay hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                          {title}
                         </Link>
-                        <div className="mb-3 flex items-center justify-between">
-                          <span className="text-2xl font-bold text-white">
-                            {formatMoney(item.price, item.currency)}
-                          </span>
-                        </div>
-                        <PlatformLifecycleChips item={item} copy={t.lifecycle} />
-                        {item.brand && (
-                          <p className="mt-3 text-sm text-neutral-400">
-                            {t.item.brand} {item.brand}
-                          </p>
-                        )}
-                      </CardContent>
-                    </Card>
+                      </h2>
+                      <p className="mt-1 text-sm font-medium tabular-nums">{formatMoney(item.price, item.currency)}</p>
+                    </div>
+                    <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-start-auto">
+                      <PlatformLifecycleChips item={item} copy={t.lifecycle} />
+                    </div>
+                    <Badge className={`col-start-2 w-fit sm:col-start-auto ${getListingStatusClasses(item.status)}`}>
+                      {t.item.statuses[item.status]}
+                    </Badge>
                   </article>
                 );
               })}
@@ -763,7 +735,7 @@ const UserItemsPage = () => {
                   <ChevronLeft className="h-4 w-4" />
                   {t.pagination.previous}
                 </PaginationButton>
-                <span className="text-sm text-neutral-300">
+                <span className="text-sm text-muted-foreground">
                   {t.pagination.pageInfo
                     .replace('{page}', page.toString())
                     .replace('{totalPages}', totalPages.toString())

@@ -23,6 +23,7 @@ const ownedPublicCopyFiles = [
   'src/pages/articles/translations/product-relister-for-vinted.translations.ts',
   'src/pages/articles/translations/sell-on-allegro.translations.ts',
   'src/pages/articles/translations/vinted-relisting-tool.translations.ts',
+  'src/pages/articles/content/customer-problem-articles.content.json',
 ];
 
 const combinedCopy = ownedPublicCopyFiles.map(read).join('\n');
@@ -211,6 +212,54 @@ test('truthful copy is attached to the intended localized public routes', () => 
     metadata.crosslistVintedFacebook.pl.title,
     'Jak ręcznie zrobić crosslisting z Vinted na Facebook Marketplace | FlipIt',
   );
+});
+
+test('customer-problem articles have bilingual routes, metadata, and current product boundaries', () => {
+  const routeConfig = JSON.parse(read('src/lib/localized-routes.json'));
+  const metadata = JSON.parse(read('src/lib/seo-page-metadata.json'));
+  const content = JSON.parse(read('src/pages/articles/content/customer-problem-articles.content.json'));
+  const expectedRoutes = {
+    shopifyToAllegro: {
+      en: '/articles/shopify-to-allegro',
+      pl: '/pl/poradniki/shopify-na-allegro',
+      indexable: true,
+    },
+    bulkMarketplaceListings: {
+      en: '/articles/bulk-marketplace-listings',
+      pl: '/pl/poradniki/masowe-wystawianie-ofert-marketplace',
+      indexable: true,
+    },
+    reuseProductCatalogue: {
+      en: '/articles/reuse-product-catalogue-across-marketplaces',
+      pl: '/pl/poradniki/jeden-katalog-na-wielu-marketplace',
+      indexable: true,
+    },
+    stockSyncAcrossChannels: {
+      en: '/articles/stock-sync-across-marketplaces',
+      pl: '/pl/poradniki/synchronizacja-stanow-magazynowych-marketplace',
+      indexable: true,
+    },
+  };
+
+  for (const [routeKey, route] of Object.entries(expectedRoutes)) {
+    assert.deepEqual(routeConfig.routes[routeKey], route);
+    assert.equal(metadata[routeKey].type, 'article');
+    assert.equal(metadata[routeKey].lastModified, '2026-08-20');
+    assert.ok(content[routeKey].en.sections.length >= 5);
+    assert.ok(content[routeKey].pl.sections.length >= 5);
+    assert.ok(content[routeKey].en.faq.length >= 3);
+    assert.ok(content[routeKey].pl.faq.length >= 3);
+  }
+
+  const combined = JSON.stringify(content);
+  assert.match(combined, /does not currently provide a Shopify catalogue connector/i);
+  assert.match(combined, /nie ma obecnie konektora katalogu Shopify/i);
+  assert.match(combined, /does not yet provide a general CSV, spreadsheet or catalogue batch importer/i);
+  assert.match(combined, /nie ma jeszcze ogólnego importu partii z CSV, arkusza lub katalogu sklepu/i);
+  assert.match(combined, /does not currently provide live inventory and order synchronization/i);
+  assert.match(combined, /nie zapewnia obecnie bieżącej synchronizacji magazynu i zamówień/i);
+  assert.match(combined, /no FlipIt marketplace workflow is production-certified/i);
+  assert.match(combined, /żaden proces marketplace w FlipIt nie ma certyfikacji produkcyjnej/i);
 });
 
 test('the focused public-copy check is available as an npm script', () => {

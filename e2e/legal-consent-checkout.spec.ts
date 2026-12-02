@@ -386,6 +386,7 @@ const pricingCases = [
 for (const pricingCase of pricingCases) {
   test(`${pricingCase.language} pricing shows disclosure in final paid checkout confirmation`, async ({ page }) => {
     await mockAuthenticatedAccount(page);
+    await page.setViewportSize({ width: 390, height: 525 });
     await page.goto(pricingCase.path);
     await expect(page.getByTestId('checkout-disclosure-subscription')).toHaveCount(0);
     await page.getByRole('button', { name: pricingCase.cta }).click();
@@ -394,6 +395,9 @@ for (const pricingCase of pricingCases) {
     await expect(disclosure).toContainText(pricingCase.disclosure);
     await expect(disclosure.getByRole('link', { name: pricingCase.terms })).toBeVisible();
     await expect(disclosure.getByRole('link', { name: pricingCase.privacy })).toBeVisible();
+    const checkout = page.getByRole('alertdialog').getByRole('button').last();
+    await checkout.scrollIntoViewIfNeeded();
+    await expect(checkout).toBeInViewport();
   });
 }
 

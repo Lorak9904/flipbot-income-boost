@@ -23,6 +23,18 @@ export default {
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
+				control: 'hsl(var(--control))',
+				header: 'hsl(var(--header))',
+				preview: 'hsl(var(--preview))',
+				inverse: 'hsl(var(--inverse))',
+				clay: 'hsl(var(--clay))',
+				terracotta: 'hsl(var(--terracotta))',
+				confirmed: 'hsl(var(--confirmed))',
+				'confirmed-surface': 'hsl(var(--confirmed-surface))',
+				attention: 'hsl(var(--attention))',
+				'attention-surface': 'hsl(var(--attention-surface))',
+				'error-surface': 'hsl(var(--error-surface))',
+				'neutral-status': 'hsl(var(--neutral-status))',
 				ring: 'hsl(var(--ring))',
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
@@ -79,7 +91,7 @@ export default {
 			},
 			fontFamily: {
 				sans: ['Inter', 'sans-serif'],
-				heading: ['Poppins', 'sans-serif'],
+				heading: ['Inter', 'sans-serif'],
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

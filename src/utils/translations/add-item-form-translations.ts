@@ -6,6 +6,7 @@ export const addItemFormTranslations = {
       noImagesDesc: "Please add at least one image of your item",
       uploadInProgressTitle: "Upload in progress",
       uploadInProgressDesc: "Please wait until all images finish uploading",
+      retryUploadDesc: "Remove the failed photo and upload it again before continuing.",
       errorTitle: "Error",
       errorDesc: "We couldn't analyze this image right now. Please try again later or contact support if the problem continues.",
       contactSupport: "Contact support",
@@ -35,7 +36,10 @@ export const addItemFormTranslations = {
     // Buttons
     buttons: {
       generating: "Analyzing images with AI...",
+      preparingTitle: "Preparing your draft",
+      preparingDescription: "Reading item details. Your original photos are kept.",
       continue: "Continue",
+
       noImageCredits: "No image credits",
     },
 
@@ -57,6 +61,7 @@ export const addItemFormTranslations = {
       noImagesDesc: "Dodaj co najmniej jedno zdjęcie przedmiotu",
       uploadInProgressTitle: "Trwa przesyłanie",
       uploadInProgressDesc: "Poczekaj, aż wszystkie zdjęcia zostaną przesłane",
+      retryUploadDesc: "Usuń zdjęcie, którego nie udało się przesłać, i dodaj je ponownie.",
       errorTitle: "Błąd",
       errorDesc: "Nie udało się teraz przeanalizować tego zdjęcia. Spróbuj ponownie później lub skontaktuj się ze wsparciem, jeśli problem będzie się powtarzał.",
       contactSupport: "Kontakt ze wsparciem",
@@ -86,7 +91,10 @@ export const addItemFormTranslations = {
     // Przyciski
     buttons: {
       generating: "Analiza zdjęć przez AI...",
+      preparingTitle: "Przygotowujemy szkic",
+      preparingDescription: "Odczytujemy dane przedmiotu. Zachowujemy oryginalne zdjęcia.",
       continue: "Kontynuuj",
+
       noImageCredits: "Brak kredytów na zdjęcia",
     },
 

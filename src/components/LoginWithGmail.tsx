@@ -35,10 +35,10 @@ export default function LoginWithGmail({
     <div ref={frame} className={socialLoginFrame}>
       {width > 0 && (
         <GoogleLogin
-          theme="filled_black"
+          theme="outline"
           size="large"
           text={signupMode ? "signup_with" : "signin_with"}
-          shape="pill"
+          shape="rectangular"
           logo_alignment="left"
           width={width}
           onSuccess={async (credentialResponse) => {

@@ -133,6 +133,9 @@ export function InsufficientCreditsAlert({
  * Hook to extract insufficient credits error from API response
  */
 interface InsufficientCreditsApiError {
+  error?: string;
+  required?: number;
+  available?: number;
   response?: {
     status?: number;
     data?: {
@@ -159,7 +162,7 @@ export function useInsufficientCreditsError(error: InsufficientCreditsApiError |
     };
   }
   
-  if (error?.error === 'insufficient_credits') {
+  if (error?.error === 'insufficient_credits' && typeof error.required === 'number' && typeof error.available === 'number') {
     return {
       required: error.required,
       available: error.available,

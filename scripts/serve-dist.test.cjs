@@ -8,7 +8,6 @@ const { after, before, test } = require('node:test');
 
 const { createDistServer } = require('./serve-dist.cjs');
 const metadata = require('../src/lib/seo-page-metadata.json');
-
 const { routes } = require('../src/lib/localized-routes.json');
 
 const ROOT_DIR = path.resolve(__dirname, '..');

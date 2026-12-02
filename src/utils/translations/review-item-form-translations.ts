@@ -1,6 +1,12 @@
 export const reviewItemFormTranslations = {
   en: {
     // Toast Messages
+    publishConfirmation: {
+      title: "Confirm publishing",
+      description: "Check the listing and destinations before sending it to the selected marketplaces.",
+      destinations: "Marketplaces",
+      confirm: "Confirm and publish",
+    },
     toast: {
       noPlatformsTitle: "No platforms selected",
       noPlatformsDesc: "Please select at least one platform to publish to",
@@ -228,6 +234,12 @@ export const reviewItemFormTranslations = {
   
   pl: {
     // Powiadomienia Toast
+    publishConfirmation: {
+      title: "Potwierdź publikację",
+      description: "Sprawdź ogłoszenie i wybrane platformy przed publikacją.",
+      destinations: "Platformy",
+      confirm: "Potwierdź i opublikuj",
+    },
     toast: {
       noPlatformsTitle: "Nie wybrano platform",
       noPlatformsDesc: "Wybierz przynajmniej jedną platformę do publikacji",

@@ -42,47 +42,47 @@ export const PricingCard = ({
   
   return (
     <article
-      className={`relative flex flex-col rounded-xl border bg-neutral-950/75 p-6 shadow-sm ${
+      className={`relative flex flex-col rounded-lg border bg-card p-5 ${
         featured
-          ? 'border-cyan-400/70 bg-cyan-950/20 shadow-cyan-950/30'
-          : 'border-white/10'
+          ? 'border-clay'
+          : 'border-border'
       }`}
       data-pricing-card-index={index}
     >
       {badge && (
-        <div className="absolute -top-3 left-5 rounded-md border border-cyan-300/40 bg-cyan-400 px-3 py-1 text-xs font-bold uppercase tracking-wide text-neutral-950">
+        <div className="absolute -top-3 left-5 rounded border border-clay/20 bg-background px-2.5 py-1 text-xs font-semibold text-clay">
           {badge}
         </div>
       )}
       
       <div className="flex-grow">
-        <h3 className="mb-2 text-xl font-bold text-white">{name}</h3>
-        <p className="mb-5 min-h-10 text-sm leading-5 text-neutral-400">{description}</p>
+        <h2 className="mb-2 text-xl font-bold">{name}</h2>
+        <p className="mb-5 min-h-10 text-sm leading-5 text-muted-foreground">{description}</p>
         
         <div className="mb-6">
           {isFree ? (
-            <div className="text-4xl font-extrabold tracking-tight text-cyan-300">
+            <div className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
               {price}
             </div>
           ) : (
             <>
-              <div className="text-4xl font-extrabold tracking-tight text-white">
+              <div data-testid="paid-plan-price" className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
                 {displayPrice}
               </div>
-              <p className="mt-1 text-sm text-neutral-300">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {billingLabelOverride || (billingCycle === 'monthly' ? perMonthLabel : perYearLabel)}
               </p>
             </>
           )}
         </div>
         
-        <div className="my-5 border-t border-white/10"></div>
+        <div className="my-5 border-t border-border"></div>
         
         <ul className="mb-7 space-y-3">
           {features.map((feature, idx) => (
             <li key={idx} className="flex items-start gap-3">
-              <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-cyan-400" aria-hidden="true" />
-              <span className="text-sm leading-5 text-neutral-200">{feature}</span>
+              <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-clay" aria-hidden="true" />
+              <span className="text-sm leading-5 text-foreground">{feature}</span>
             </li>
           ))}
         </ul>

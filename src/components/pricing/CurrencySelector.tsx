@@ -9,11 +9,11 @@ interface CurrencySelectorProps {
 
 export const CurrencySelector = ({ currency, onChange, label }: CurrencySelectorProps) => {
   return (
-    <div className="flex flex-col items-center gap-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-400">
+    <div className="flex flex-col items-start gap-2">
+      <span className="text-xs font-medium text-muted-foreground">
         {label}
       </span>
-      <div className="inline-grid grid-cols-3 rounded-lg border border-white/10 bg-neutral-900 p-1">
+      <div className="inline-grid grid-cols-3 rounded-lg border border-control bg-muted p-1">
         {billingCurrencies.map((option) => {
           const active = option === currency;
           return (
@@ -22,10 +22,10 @@ export const CurrencySelector = ({ currency, onChange, label }: CurrencySelector
               type="button"
               onClick={() => onChange(option)}
               aria-pressed={active}
-              className={`min-h-11 min-w-16 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950 ${
+              className={`min-h-11 min-w-16 rounded-md px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                 active
-                  ? 'bg-cyan-500 text-neutral-950'
-                  : 'text-neutral-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-foreground hover:bg-card'
               }`}
             >
               {option.toUpperCase()}

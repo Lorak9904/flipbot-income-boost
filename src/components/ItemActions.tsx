@@ -318,8 +318,8 @@ export function ItemActions({
               <MoreVertical className="h-4 w-4" />
             </GhostIconButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bg-neutral-900 border-neutral-700">
-            <DropdownMenuItem onClick={handleEdit} className="cursor-pointer text-white">
+          <DropdownMenuContent align="end" className="bg-popover border-border">
+            <DropdownMenuItem onClick={handleEdit} className="cursor-pointer text-foreground">
               <Edit className="mr-2 h-4 w-4" />
               {manageActionLabel}
             </DropdownMenuItem>
@@ -327,10 +327,10 @@ export function ItemActions({
             <DropdownMenuItem 
               onClick={handleDuplicate} 
               disabled={isDuplicating}
-              className="cursor-pointer text-white"
+              className="cursor-pointer text-foreground"
             >
               {isDuplicating ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
               ) : (
                 <Copy className="mr-2 h-4 w-4" />
               )}
@@ -339,15 +339,15 @@ export function ItemActions({
             
             {!isDraft && syncablePlatforms.some((platform) => publishedPlatforms.has(platform)) && (
               <>
-                <DropdownMenuSeparator className="bg-neutral-700" />
+                <DropdownMenuSeparator className="bg-border" />
                 {showUpdateAllChanged && (
                   <DropdownMenuItem
                     onClick={handleSyncAll}
                     disabled={isSyncing}
-                    className="cursor-pointer text-white"
+                    className="cursor-pointer text-foreground"
                   >
                     {isSyncing && syncingPlatform === 'all' ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                     ) : (
                       <Upload className="mr-2 h-4 w-4" />
                     )}
@@ -363,16 +363,16 @@ export function ItemActions({
                       key={`compact-sync-${platform}`}
                       onClick={() => handleSyncPlatform(platform)}
                       disabled={isSyncing}
-                      className="cursor-pointer text-white"
+                      className="cursor-pointer text-foreground"
                     >
                       {isSyncingThis ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                       ) : (
                         <Upload className="mr-2 h-4 w-4" />
                       )}
                       {getMarketplaceUpdateLabel(platform)}
                       {isDirty && (
-                        <Badge className="ml-2 bg-amber-500/20 text-amber-400 border-amber-500/50 text-xs">
+                        <Badge className="ml-2 bg-amber-50 text-amber-900 border-amber-200 text-xs">
                           {t.actions.changed}
                         </Badge>
                       )}
@@ -382,29 +382,29 @@ export function ItemActions({
               </>
             )}
             
-            <DropdownMenuSeparator className="bg-neutral-700" />
+            <DropdownMenuSeparator className="bg-border" />
 
             {!isDraft && removableMarketplacePlatforms.length > 0 && (
               <>
                 <DropdownMenuItem
                   onClick={() => setShowRemoveMarketplacesDialog(true)}
                   disabled={isRemovingFromMarketplaces}
-                  className="cursor-pointer text-red-400 focus:text-red-400"
+                  className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   {isRemovingFromMarketplaces ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                   ) : (
                     <Trash2 className="mr-2 h-4 w-4" />
                   )}
                   {t.actions.removeFromMarketplaces}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-neutral-700" />
+                <DropdownMenuSeparator className="bg-border" />
               </>
             )}
             
             <DropdownMenuItem 
               onClick={() => setShowDeleteDialog(true)}
-              className="cursor-pointer text-red-400 focus:text-red-400"
+              className="cursor-pointer text-destructive focus:text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
               {isDraft ? t.actions.deleteDraft : t.actions.delete}
@@ -414,10 +414,10 @@ export function ItemActions({
         
         {/* Delete Confirmation Dialog */}
         <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-          <DialogContent className="bg-neutral-900 border-neutral-700">
+          <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
             <DialogHeader>
-              <DialogTitle className="text-white">{localRemoveTitle}</DialogTitle>
-              <DialogDescription className="text-neutral-400">
+              <DialogTitle className="text-foreground">{localRemoveTitle}</DialogTitle>
+              <DialogDescription className="text-muted-foreground">
                 {localRemoveDescription}
               </DialogDescription>
             </DialogHeader>
@@ -425,11 +425,11 @@ export function ItemActions({
               <SecondaryAction onClick={() => setShowDeleteDialog(false)} className="px-4 py-2">
                 {t.confirmations.deleteCancel}
               </SecondaryAction>
-              <DeleteButton 
+              <DeleteButton
                 onClick={handleDelete}
                 disabled={isDeleting}
               >
-                {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isDeleting && <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />}
                 {localRemoveConfirm}
               </DeleteButton>
             </DialogFooter>
@@ -437,10 +437,10 @@ export function ItemActions({
         </Dialog>
 
         <Dialog open={showRemoveMarketplacesDialog} onOpenChange={setShowRemoveMarketplacesDialog}>
-          <DialogContent className="bg-neutral-900 border-neutral-700">
+          <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
             <DialogHeader>
-              <DialogTitle className="text-white">{t.confirmations.removeMarketplacesTitle}</DialogTitle>
-              <DialogDescription className="space-y-2 text-neutral-400">
+              <DialogTitle className="text-foreground">{t.confirmations.removeMarketplacesTitle}</DialogTitle>
+              <DialogDescription className="space-y-2 text-muted-foreground">
                 <span className="block">
                   {t.confirmations.removeMarketplacesDescription.replace(
                     '{platforms}',
@@ -448,7 +448,7 @@ export function ItemActions({
                   )}
                 </span>
                 {unsupportedPublishedPlatforms.length > 0 && (
-                  <span className="block text-amber-400">
+                  <span className="block text-amber-900">
                     {t.confirmations.removeMarketplacesUnsupported.replace(
                       '{platforms}',
                       unsupportedMarketplaceNames
@@ -468,7 +468,7 @@ export function ItemActions({
                 onClick={handleRemoveFromMarketplaces}
                 disabled={isRemovingFromMarketplaces}
               >
-                {isRemovingFromMarketplaces && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isRemovingFromMarketplaces && <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />}
                 {t.confirmations.removeMarketplacesConfirm}
               </DeleteButton>
             </DialogFooter>
@@ -501,7 +501,7 @@ export function ItemActions({
             className="flex items-center gap-2"
           >
             {isSyncing && syncingPlatform === 'all' ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
             ) : (
               <Upload className="h-4 w-4" />
             )}
@@ -516,14 +516,14 @@ export function ItemActions({
               <MoreVertical className="h-4 w-4" />
             </GhostIconButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bg-neutral-900 border-neutral-700">
+          <DropdownMenuContent align="end" className="bg-popover border-border">
             <DropdownMenuItem 
               onClick={handleDuplicate} 
               disabled={isDuplicating}
-              className="cursor-pointer text-white"
+              className="cursor-pointer text-foreground"
             >
               {isDuplicating ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
               ) : (
                 <Copy className="mr-2 h-4 w-4" />
               )}
@@ -533,7 +533,7 @@ export function ItemActions({
             {/* Publish saved FlipIt changes to live marketplace listings. */}
             {!isDraft && syncablePlatforms.some(p => publishedPlatforms.has(p)) && (
               <>
-                <DropdownMenuSeparator className="bg-neutral-700" />
+                <DropdownMenuSeparator className="bg-border" />
                 {syncablePlatforms.map(platform => {
                   if (!publishedPlatforms.has(platform)) return null;
                   const isDirty = syncStatus[platform]?.dirty;
@@ -543,16 +543,16 @@ export function ItemActions({
                       key={`sync-${platform}`}
                       onClick={() => handleSyncPlatform(platform)}
                       disabled={isSyncing}
-                      className="cursor-pointer text-white"
+                      className="cursor-pointer text-foreground"
                     >
                       {isSyncingThis ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                       ) : (
                         <Upload className="mr-2 h-4 w-4" />
                       )}
                       {getMarketplaceUpdateLabel(platform)}
                       {isDirty && (
-                        <Badge className="ml-2 bg-amber-500/20 text-amber-400 border-amber-500/50 text-xs">
+                        <Badge className="ml-2 bg-amber-50 text-amber-900 border-amber-200 text-xs">
                           {t.actions.changed}
                         </Badge>
                       )}
@@ -562,29 +562,29 @@ export function ItemActions({
               </>
             )}
             
-            <DropdownMenuSeparator className="bg-neutral-700" />
+            <DropdownMenuSeparator className="bg-border" />
 
             {!isDraft && removableMarketplacePlatforms.length > 0 && (
               <>
                 <DropdownMenuItem
                   onClick={() => setShowRemoveMarketplacesDialog(true)}
                   disabled={isRemovingFromMarketplaces}
-                  className="cursor-pointer text-red-400 focus:text-red-400"
+                  className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   {isRemovingFromMarketplaces ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                   ) : (
                     <Trash2 className="mr-2 h-4 w-4" />
                   )}
                   {t.actions.removeFromMarketplaces}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-neutral-700" />
+                <DropdownMenuSeparator className="bg-border" />
               </>
             )}
             
             <DropdownMenuItem 
               onClick={() => setShowDeleteDialog(true)}
-              className="cursor-pointer text-red-400 focus:text-red-400"
+              className="cursor-pointer text-destructive focus:text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
               {isDraft ? t.actions.deleteDraft : t.actions.delete}
@@ -595,10 +595,10 @@ export function ItemActions({
       
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="bg-neutral-900 border-neutral-700">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <DialogHeader>
-            <DialogTitle className="text-white">{localRemoveTitle}</DialogTitle>
-            <DialogDescription className="text-neutral-400">
+            <DialogTitle className="text-foreground">{localRemoveTitle}</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
               {localRemoveDescription}
             </DialogDescription>
           </DialogHeader>
@@ -606,11 +606,11 @@ export function ItemActions({
             <SecondaryAction onClick={() => setShowDeleteDialog(false)}>
               {t.confirmations.deleteCancel}
             </SecondaryAction>
-            <DeleteButton 
+            <DeleteButton
               onClick={handleDelete}
               disabled={isDeleting}
             >
-              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isDeleting && <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />}
               {localRemoveConfirm}
             </DeleteButton>
           </DialogFooter>
@@ -618,10 +618,10 @@ export function ItemActions({
       </Dialog>
 
       <Dialog open={showRemoveMarketplacesDialog} onOpenChange={setShowRemoveMarketplacesDialog}>
-        <DialogContent className="bg-neutral-900 border-neutral-700">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <DialogHeader>
-            <DialogTitle className="text-white">{t.confirmations.removeMarketplacesTitle}</DialogTitle>
-            <DialogDescription className="space-y-2 text-neutral-400">
+            <DialogTitle className="text-foreground">{t.confirmations.removeMarketplacesTitle}</DialogTitle>
+            <DialogDescription className="space-y-2 text-muted-foreground">
               <span className="block">
                 {t.confirmations.removeMarketplacesDescription.replace(
                   '{platforms}',
@@ -629,7 +629,7 @@ export function ItemActions({
                 )}
               </span>
               {unsupportedPublishedPlatforms.length > 0 && (
-                <span className="block text-amber-400">
+                <span className="block text-amber-900">
                   {t.confirmations.removeMarketplacesUnsupported.replace(
                     '{platforms}',
                     unsupportedMarketplaceNames
@@ -646,7 +646,7 @@ export function ItemActions({
               onClick={handleRemoveFromMarketplaces}
               disabled={isRemovingFromMarketplaces}
             >
-              {isRemovingFromMarketplaces && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isRemovingFromMarketplaces && <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />}
               {t.confirmations.removeMarketplacesConfirm}
             </DeleteButton>
           </DialogFooter>

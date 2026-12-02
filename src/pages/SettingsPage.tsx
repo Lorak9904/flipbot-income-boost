@@ -1,6 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
-import { SaveButton, ManageButton, DeleteButton, ChangePasswordButton } from '@/components/ui/button-presets';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -19,24 +18,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import FacebookLoginButton from '@/components/FacebookLoginButton';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Save, Store, Trash2, AlertTriangle, MapPin } from 'lucide-react';
+import { Lock, AlertTriangle, MapPin } from 'lucide-react';
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { settingsTranslations } from './settings-translations';
 import { CreditsBalanceCard } from '@/components/credits/CreditsBalanceCard';
 import { TransactionHistoryModal } from '@/components/credits/TransactionHistoryModal';
 import { PlanManagementDialog } from '@/components/credits/PlanManagementDialog';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { FirstListingGuideCard } from '@/components/onboarding/FirstListingGuideCard';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -99,7 +88,8 @@ const SettingsPage = () => {
     loadProfile();
   }, []);
 
-  const handleSave = async () => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setSaving(true);
     try {
       const token = localStorage.getItem('flipit_token');
@@ -263,99 +253,123 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <SEOHead
         title={t.pageTitle}
         description={t.pageDescription}
         language={getCurrentLanguage()}
         robots="noindex, nofollow"
       />
-      <AnimatedGradientBackground />
 
-      <section className="relative py-28 text-center">
-        <div className="container mx-auto px-4">
-          <motion.h1 initial="hidden" animate="visible" variants={fadeUp} className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-4">
-            {t.pageTitle.split(' ')[0]} <span className="text-cyan-400">{t.pageTitle.split(' ')[1]}</span>
-          </motion.h1>
-          <motion.p custom={2} initial="hidden" animate="visible" variants={fadeUp} className="mx-auto mt-4 max-w-xl text-neutral-300">
+      <section className="py-8 sm:py-12">
+        <div className="container mx-auto max-w-3xl px-4">
+          <h1 className="mb-3 text-[30px] font-bold leading-tight md:text-[38px]">
+            {t.pageTitle}
+          </h1>
+          <p className="max-w-xl text-muted-foreground">
             {t.pageDescription}
-          </motion.p>
+          </p>
         </div>
       </section>
 
-      <section className="relative pb-32">
+      <section className="pb-16">
         <div className="container mx-auto max-w-3xl px-4">
-          {/* Profile */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
-            <h2 className="mb-6 text-xl font-semibold">{t.profileTitle}</h2>
-            <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
-              <div className="space-y-2">
-                <Label htmlFor="name">{t.displayNameLabel}</Label>
-                <Input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="bg-neutral-800" />
+          <form onSubmit={handleSave} noValidate>
+            {/* Profile */}
+            <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+              <h2 className="mb-6 text-xl font-semibold">{t.profileTitle}</h2>
+              <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
+                <div className="space-y-2">
+                  <Label htmlFor="name">{t.displayNameLabel}</Label>
+                  <Input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="bg-input" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">{t.emailLabel}</Label>
+                  <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="bg-input" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">{t.emailLabel}</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="bg-neutral-800" />
+              <FacebookLoginButton mode="link" />
+            </div>
+
+            {/* Default Address */}
+            <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+              <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-clay" />
+                {t.addressTitle}
+              </h2>
+              <p className="text-muted-foreground text-sm mb-6">{t.addressDescription}</p>
+              <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
+                <div className="space-y-2">
+                  <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
+                  <Input
+                    id="addressCity"
+                    value={addressCity}
+                    onChange={(e) => setAddressCity(e.target.value)}
+                    placeholder={t.addressCityPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
+                  <Input
+                    id="addressPostalCode"
+                    value={addressPostalCode}
+                    onChange={(e) => setAddressPostalCode(e.target.value)}
+                    placeholder={t.addressPostalCodePlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
+                  <Input
+                    id="addressCountry"
+                    value={addressCountry}
+                    onChange={(e) => setAddressCountry(e.target.value)}
+                    placeholder={t.addressCountryPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
+                  <Input
+                    id="addressStreet"
+                    value={addressStreet}
+                    onChange={(e) => setAddressStreet(e.target.value)}
+                    placeholder={t.addressStreetPlaceholder}
+                    className="bg-input"
+                  />
+                </div>
               </div>
             </div>
-          </motion.div>
 
-          {/* Default Address */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
-            <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-cyan-400" />
-              {t.addressTitle}
-            </h2>
-            <p className="text-neutral-300 text-sm mb-6">{t.addressDescription}</p>
-            <div className="space-y-6 md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
-              <div className="space-y-2">
-                <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
-                <Input 
-                  id="addressCity" 
-                  value={addressCity} 
-                  onChange={(e) => setAddressCity(e.target.value)} 
-                  placeholder={t.addressCityPlaceholder}
-                  className="bg-neutral-800" 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
-                <Input 
-                  id="addressPostalCode" 
-                  value={addressPostalCode} 
-                  onChange={(e) => setAddressPostalCode(e.target.value)} 
-                  placeholder={t.addressPostalCodePlaceholder}
-                  className="bg-neutral-800" 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
-                <Input 
-                  id="addressCountry" 
-                  value={addressCountry} 
-                  onChange={(e) => setAddressCountry(e.target.value)} 
-                  placeholder={t.addressCountryPlaceholder}
-                  className="bg-neutral-800" 
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
-                <Input 
-                  id="addressStreet" 
-                  value={addressStreet} 
-                  onChange={(e) => setAddressStreet(e.target.value)} 
-                  placeholder={t.addressStreetPlaceholder}
-                  className="bg-neutral-800" 
+            {/* Notifications */}
+            <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+              <h2 className="mb-6 text-xl font-semibold">{t.notificationsTitle}</h2>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="newsletterOptIn" className="text-foreground">
+                  {t.productUpdates}
+                </Label>
+                <Switch
+                  id="newsletterOptIn"
+                  aria-label={t.productUpdates}
+                  checked={newsletter}
+                  disabled={loadingProfile || saving}
+                  onCheckedChange={setNewsletter}
                 />
               </div>
             </div>
-          </motion.div>
 
-          <FacebookLoginButton mode="link" />
+            <div className="mb-6 flex justify-end">
+              <Button type="submit" className="min-h-11" disabled={saving || loadingProfile}>
+                {saving ? t.savingButton : t.saveButton}
+              </Button>
+            </div>
+          </form>
+
           {/* Password Change */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
+          <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
             <h2 className="mb-6 text-xl font-semibold flex items-center gap-2">
-              <Lock className="h-5 w-5 text-cyan-400" />
+              <Lock className="h-5 w-5 text-clay" />
               {t.passwordTitle}
             </h2>
             <form className="space-y-6" onSubmit={handlePasswordChange} noValidate>
@@ -370,7 +384,7 @@ const SettingsPage = () => {
                   placeholder={t.currentPasswordPlaceholder} 
                   value={currentPassword} 
                   onChange={(e) => setCurrentPassword(e.target.value)} 
-                  className="bg-neutral-800" 
+                  className="bg-input"
                 />
               </div>
               <div className="space-y-2">
@@ -385,7 +399,7 @@ const SettingsPage = () => {
                   placeholder={t.newPasswordPlaceholder} 
                   value={newPassword} 
                   onChange={(e) => setNewPassword(e.target.value)} 
-                  className="bg-neutral-800" 
+                  className="bg-input"
                 />
               </div>
               <div className="space-y-2">
@@ -400,112 +414,86 @@ const SettingsPage = () => {
                   placeholder={t.confirmPasswordPlaceholder} 
                   value={confirmPassword} 
                   onChange={(e) => setConfirmPassword(e.target.value)} 
-                  className="bg-neutral-800" 
+                  className="bg-input"
                 />
               </div>
-              <ChangePasswordButton 
+              <Button className="min-h-11"
                 type="submit"
                 disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
               >
                 {changingPassword ? t.changingPasswordButton : t.changePasswordButton}
-              </ChangePasswordButton>
+              </Button>
             </form>
-          </motion.div>
+          </div>
 
           {/* Marketplace Connections - Simplified (Task 3) */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
+          <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
             <h2 className="mb-4 text-xl font-semibold">{t.marketplacesTitle}</h2>
-            <p className="text-neutral-300 text-sm mb-4">
+            <p className="text-muted-foreground text-sm mb-4">
               {t.marketplacesDescription}
             </p>
-            <ManageButton
+            <Button type="button" variant="outline" className="min-h-11"
               onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}
             >
               {t.manageMarketplaces}
-            </ManageButton>
-          </motion.div>
+            </Button>
+          </div>
 
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-12">
+          <div className="mb-5">
             <FirstListingGuideCard source="settings" />
-          </motion.div>
+          </div>
 
           {/* Subscription & Credits - NEW SECTION */}
-          <motion.div 
-            initial="hidden" 
-            whileInView="visible" 
-            viewport={{ once: true }} 
-            variants={fadeUp} 
-            className="mb-12"
+          <div className="mb-5"
           >
             <CreditsBalanceCard
               onManagePlan={() => setShowPlanManagement(true)}
               onViewHistory={() => setShowTransactionHistory(true)}
             />
-          </motion.div>
-
-          {/* Notifications */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mb-16 rounded-2xl bg-neutral-900/50 p-8 backdrop-blur-sm ring-1 ring-cyan-400/20">
-            <h2 className="mb-6 text-xl font-semibold">{t.notificationsTitle}</h2>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="newsletterOptIn" className="text-neutral-200">
-                {t.productUpdates}
-              </Label>
-              <Switch
-                id="newsletterOptIn"
-                aria-label={t.productUpdates}
-                checked={newsletter}
-                disabled={loadingProfile || saving}
-                onCheckedChange={setNewsletter}
-              />
-            </div>
-          </motion.div>
-
-          <div className="text-center mb-12">
-            <SaveButton onClick={handleSave} disabled={saving}>
-              {saving ? t.savingButton : t.saveButton}
-            </SaveButton>
           </div>
 
           {/* Danger Zone */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="rounded-2xl bg-red-950/20 p-8 backdrop-blur-sm ring-1 ring-red-500/30">
-            <h2 className="mb-6 text-xl font-semibold flex items-center gap-2 text-red-400">
+          <div className="rounded-lg border border-destructive/25 bg-error-surface p-5 sm:p-6">
+            <h2 className="mb-6 text-xl font-semibold flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
               {t.dangerZoneTitle}
             </h2>
             <div className="space-y-4">
-              <p className="text-neutral-300 text-sm">
+              <p className="text-muted-foreground text-sm">
                 {t.dangerZoneDescription}
               </p>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <DeleteButton>
+                  <Button type="button" variant="destructive" className="min-h-11">
                     {t.deleteAccountButton}
-                  </DeleteButton>
+                  </Button>
                 </AlertDialogTrigger>
-                <AlertDialogContent className="bg-neutral-900 border-red-500/30">
+                <AlertDialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-destructive/25 bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="text-red-400 flex items-center gap-2">
+                    <AlertDialogTitle className="text-destructive flex items-center gap-2">
                       <AlertTriangle className="h-5 w-5" />
                       {t.deleteDialogTitle}
                     </AlertDialogTitle>
-                    <AlertDialogDescription className="text-neutral-300">
-                      {t.deleteDialogDescription}
-                      <ul className="list-disc list-inside mt-2 space-y-1">
-                        <li>{t.deleteDialogListItem1}</li>
-                        <li>{t.deleteDialogListItem2}</li>
-                        <li>{t.deleteDialogListItem3}</li>
-                        <li>{t.deleteDialogListItem4}</li>
-                      </ul>
+                    <AlertDialogDescription asChild>
+                      <div className="text-sm text-muted-foreground">
+                        <p>{t.deleteDialogDescription}</p>
+                        <ul className="list-disc list-inside mt-2 space-y-1">
+                          <li>{t.deleteDialogListItem1}</li>
+                          <li>{t.deleteDialogListItem2}</li>
+                          <li>{t.deleteDialogListItem3}</li>
+                          <li>{t.deleteDialogListItem4}</li>
+                        </ul>
+                      </div>
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="bg-neutral-800 hover:bg-neutral-700">
+                    <AlertDialogCancel className="border-control bg-input text-foreground hover:bg-muted">
                       {t.deleteDialogCancel}
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleDeleteAccount}
                       disabled={deletingAccount}
-                      className="bg-red-600 hover:bg-red-700"
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
                       {deletingAccount ? t.deletingDialogConfirm : t.deleteDialogConfirm}
                     </AlertDialogAction>
@@ -513,7 +501,7 @@ const SettingsPage = () => {
                 </AlertDialogContent>
               </AlertDialog>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
       

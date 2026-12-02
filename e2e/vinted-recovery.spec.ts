@@ -154,9 +154,10 @@ test('canonical Vinted 403 keeps the modal open, then verified retry returns to 
     '/connect-accounts?reconnect=vinted&reason=verification_required&returnTo=%2Fuser%2Fitems',
   );
   const modal = page.getByRole('dialog');
-  await expect(modal.getByRole('heading', { name: 'Connect your Vinted account' })).toBeVisible();
+  await expect(modal.getByRole('heading', { name: 'Verify your Vinted connection' })).toBeVisible();
+  await expect(modal.getByRole('link', { name: 'Open Vinted' })).toHaveAttribute('href', 'https://www.vinted.pl/');
   await modal.getByPlaceholder('Paste Vinted cookies here...').fill('cookie=value');
-  await modal.getByRole('button', { name: 'Connect Vinted' }).click();
+  await modal.getByRole('button', { name: 'Update connection' }).click();
 
   const warning = page.locator('[data-sonner-toast][data-type="warning"][data-visible="true"]').filter({
     hasText: "Complete Vinted's security check",
@@ -165,7 +166,7 @@ test('canonical Vinted 403 keeps the modal open, then verified retry returns to 
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(/\/connect-accounts/);
 
-  await modal.getByRole('button', { name: 'Connect Vinted' }).click();
+  await modal.getByRole('button', { name: 'Update connection' }).click();
   await expect(page).toHaveURL('/user/items');
   expect(attempts).toBe(2);
 });
@@ -324,9 +325,81 @@ test('all-failure Vinted publish envelope keeps the review form ready to retry',
   const publishButton = page.getByRole('button', { name: 'Publish Item' });
   await expect(publishButton).toBeVisible();
   await publishButton.click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
 
   await expect.poll(() => publishAttempts).toBe(1);
   await expect(page).toHaveURL(new RegExp(`/add-item\\?edit=${TEST_ITEM_UUID}`));
   await expect(page.getByText('Vinted verification required').first()).toBeVisible();
-  await expect(publishButton).toBeEnabled();
+  await expect(page.getByRole('heading', { name: 'Publishing result' })).toBeVisible();
+  await expect(publishButton).toBeDisabled();
+});
+
+test('connected accounts recover from a failed load and show OLX country health independently', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareAuthenticatedPage(page);
+  let available = false;
+  await page.route('**/api/platforms/health-check/**', route => {
+    if (!available) return route.fulfill({ status: 503, json: { detail: 'Unavailable' } });
+    return route.fulfill({ json: { platforms: {
+      olx: { stored: true, status: 'valid', accounts: [
+        { country_code: 'PL', country_name: 'Poland', stored: true, connected: true, valid: true },
+        { country_code: 'RO', country_name: 'Romania', stored: true, connected: false, needs_reconnect: true },
+      ] },
+      vinted: { stored: true, status: 'invalid', invalid_reason: 'verification_required' },
+    } } });
+  });
+
+  await page.goto('/connect-accounts');
+  await expect(page.getByRole('alert')).toHaveText('Could not load marketplace connections.');
+  await expect(page.getByRole('button', { name: 'First steps 0/4' })).toHaveAttribute('aria-expanded', 'false');
+  available = true;
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByText('Poland (PL) · Connected')).toBeVisible();
+  await expect(page.getByText('Romania (RO) · Reconnect')).toBeVisible();
+  await expect(page.getByText('Verification required', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review verification' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('OLX handoff confirms the country and offers a return only after the account is connected', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareAuthenticatedPage(page);
+  let connected = false;
+  const country = { country_code: 'PL', country_name: 'Poland', currency: 'PLN', base_url: 'https://www.olx.pl' };
+  await page.route('**/api/platforms/health-check/**', route =>
+    route.fulfill({ json: { platforms: { olx: {
+      stored: connected,
+      status: connected ? 'valid' : null,
+      countries: [country],
+      accounts: connected ? [{ ...country, connected: true, stored: true, status: 'valid' }] : [],
+    } } } }),
+  );
+  await page.route('**/api/platforms/capabilities/**', route => route.fulfill({ json: {
+    marketplaces: Object.fromEntries(['olx', 'ebay', 'allegro', 'etsy', 'vinted', 'facebook'].map(provider => [provider, {
+      integration_method: 'official_api',
+      overall_status: 'experimental',
+      capabilities: { connection: { available: provider === 'olx', status: 'experimental', reason_code: null } },
+    }])),
+  } }));
+  let providerRequests = 0;
+  await page.route('**/api/olx/connect/?country=PL', route => {
+    providerRequests += 1;
+    return route.fulfill({ json: { auth_url: new URL('/test-olx-handoff', route.request().url()).href } });
+  });
+  await page.route('**/test-olx-handoff', route => {
+    connected = true;
+    return route.fulfill({ status: 302, headers: { location: '/connect-accounts?platform=olx&status=connected&country=PL' } });
+  });
+
+  await page.goto('/connect-accounts?returnTo=%2Fuser%2Fitems');
+  await page.getByRole('main').getByRole('button', { name: 'Connect', exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /Connect: Poland/ }).click();
+  await expect(page.getByRole('heading', { name: 'Continue with OLX: Poland (PL)' })).toBeVisible();
+  expect(providerRequests).toBe(0);
+  await page.getByRole('button', { name: 'Continue to OLX' }).click();
+  const confirmed = page.getByRole('region', { name: 'OLX connection confirmed' });
+  await expect(confirmed.getByRole('heading')).toHaveText('Connected to OLX · Poland (PL)');
+  await confirmed.getByRole('link', { name: 'Return to listing' }).click();
+  await expect(page).toHaveURL('/user/items');
+  expect(providerRequests).toBe(1);
 });

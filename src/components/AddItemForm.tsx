@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useToast } from '@/hooks/use-toast';
-import { AddItemButton } from '@/components/ui/button-presets';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -121,6 +121,7 @@ const AddItemForm = ({
     },
   });
   const selectedCurrency = watch('currency') || defaultCurrency;
+  const hasPendingImages = images.some(image => !image.isUploaded || image.isUploading || image.isCompressing);
 
   useEffect(() => {
     if (initialSnapshot) {
@@ -337,8 +338,8 @@ const AddItemForm = ({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       {/* Images - REQUIRED */}
       <div>
-        <h3 className="text-lg font-medium mb-4 text-neutral-300">
-          {t.sections.uploadImages} <span className="text-red-500">*</span>
+        <h3 className="text-lg font-medium mb-4 text-foreground">
+          {t.sections.uploadImages} <span className="text-destructive">*</span>
         </h3>
         <ImageUploader
           images={images}
@@ -346,22 +347,22 @@ const AddItemForm = ({
           isDisabled={isSubmitting}
           language={language || user?.language}
         />
-        <p className="text-sm text-slate-400 mt-2">
+        {images.length === 0 && <p className="text-sm text-muted-foreground mt-2">
           {t.toast.noImagesDesc}
-        </p>
+        </p>}
       </div>
 
       {/* Optional user inputs - title and expected price only */}
       <div className="space-y-4">
-        <h3 className="text-lg font-medium text-neutral-300">{t.sections.optionalDetails}</h3>
-        <p className="text-sm text-slate-400">
+        <h3 className="text-lg font-medium text-foreground">{t.sections.optionalDetails}</h3>
+        <p className="text-sm text-muted-foreground">
           {t.sections.helperText}
         </p>
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="title" className="text-neutral-300">
-              {t.labels.title} <span className="text-slate-500 text-xs">({t.labels.optional})</span>
+            <Label htmlFor="title" className="text-foreground">
+              {t.labels.title} <span className="text-muted-foreground text-xs">({t.labels.optional})</span>
             </Label>
             <Input 
               id="title" 
@@ -373,8 +374,8 @@ const AddItemForm = ({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_160px]">
             <div>
-              <Label htmlFor="expected_price" className="text-neutral-300">
-                {t.labels.expectedPrice} <span className="text-slate-500 text-xs">({t.labels.optional})</span>
+              <Label htmlFor="expected_price" className="text-foreground">
+                {t.labels.expectedPrice} <span className="text-muted-foreground text-xs">({t.labels.optional})</span>
               </Label>
               <Input
                 id="expected_price"
@@ -388,7 +389,7 @@ const AddItemForm = ({
             </div>
 
             <div>
-              <Label htmlFor="currency" className="text-neutral-300">
+              <Label htmlFor="currency" className="text-foreground">
                 {t.labels.currency}
               </Label>
               <Select
@@ -396,10 +397,10 @@ const AddItemForm = ({
                 onValueChange={(value) => setValue('currency', value)}
                 disabled={isSubmitting}
               >
-                <SelectTrigger id="currency" className="bg-neutral-950/60 border-neutral-700 text-white">
+                <SelectTrigger id="currency" className="bg-input border-control text-foreground">
                   <SelectValue placeholder={defaultCurrency} />
                 </SelectTrigger>
-                <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                <SelectContent className="bg-popover border-border text-foreground">
                   {SUPPORTED_CURRENCIES.map((currency) => (
                     <SelectItem key={currency} value={currency}>
                       {currency}
@@ -412,14 +413,14 @@ const AddItemForm = ({
 
           <div className="flex items-center justify-between p-4 bg-slate-800/50 rounded-lg border border-slate-700">
             <div className="flex-1">
-              <Label htmlFor="enhance-toggle" className="text-neutral-300 cursor-pointer flex items-center gap-2">
+              <Label htmlFor="enhance-toggle" className="text-foreground cursor-pointer flex items-center gap-2">
                 {t.imageEnhancement.label}
-                <span className="text-xs font-normal text-cyan-400 flex items-center gap-1">
+                <span className="text-xs font-normal text-clay flex items-center gap-1">
                   <CreditCard className="h-3 w-3" />
                   {generateEnhancedImage ? t.imageEnhancement.oneCredit : t.imageEnhancement.free}
                 </span>
               </Label>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t.imageEnhancement.description}
               </p>
             </div>
@@ -439,11 +440,11 @@ const AddItemForm = ({
           
           {/* Credits warning */}
           {credits && credits.image_remaining !== null && credits.image_remaining < 1 && (
-            <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-              <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 p-3 bg-error-surface border border-destructive/40 rounded-lg">
+              <AlertCircle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
               <div className="text-sm">
-                <p className="text-red-400 font-medium">{t.imageEnhancement.unavailableTitle}</p>
-                <p className="text-neutral-300 text-xs mt-1">
+                <p className="text-destructive font-medium">{t.imageEnhancement.unavailableTitle}</p>
+                <p className="text-foreground text-xs mt-1">
                   {t.imageEnhancement.unavailableDescription(credits.image_remaining)}
                 </p>
               </div>
@@ -452,28 +453,45 @@ const AddItemForm = ({
         </div>
       </div>
 
-      <AddItemButton
-        type="submit" 
-        disabled={
-          isSubmitting || 
-          images.length === 0 || 
-          (generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1)
-        }
-        sizeVariant="md"
-        className="w-full"
-      >
-        {isSubmitting ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t.buttons.generating}
-          </>
-        ) : generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1 ? (
-          <>
-            <CreditCard className="mr-2 h-4 w-4" /> {t.buttons.noImageCredits}
-          </>
-        ) : (
-          t.buttons.continue
-        )}
-      </AddItemButton>
+      {isSubmitting && (
+        <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4">
+          <Loader2 className="mt-0.5 size-5 shrink-0 text-clay motion-safe:animate-spin" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold">{t.buttons.preparingTitle}</p>
+            <p className="text-sm text-muted-foreground">{t.buttons.preparingDescription}</p>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row">
+
+        <Button
+          type="submit"
+          disabled={
+            isSubmitting ||
+            images.length === 0 ||
+            hasPendingImages ||
+            (generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1)
+          }
+          className="min-h-11 w-full sm:flex-1"
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> {t.buttons.generating}
+            </>
+          ) : generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1 ? (
+            <>
+              <CreditCard className="mr-2 h-4 w-4" /> {t.buttons.noImageCredits}
+            </>
+          ) : (
+            t.buttons.continue
+          )}
+        </Button>
+      </div>
+      {hasPendingImages && <p role="status" className="text-sm text-muted-foreground">{
+        images.some(image => image.isUploading || image.isCompressing)
+          ? t.toast.uploadInProgressDesc
+          : t.toast.retryUploadDesc
+      }</p>}
       
       {/* Insufficient Credits Dialog */}
       <InsufficientCreditsAlert

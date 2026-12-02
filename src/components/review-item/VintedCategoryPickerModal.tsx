@@ -147,21 +147,21 @@ export default function VintedCategoryPickerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1rem)] h-[calc(100dvh-1rem)] max-w-none border-neutral-800 bg-neutral-950 p-0 text-white overflow-hidden sm:rounded-xl sm:w-[clamp(560px,50vw,840px)] sm:max-w-[clamp(560px,50vw,840px)] sm:h-[clamp(520px,72dvh,820px)] grid grid-rows-[auto_1fr_auto] gap-0">
-        <DialogHeader className="border-b border-neutral-800 px-5 py-3">
-          <DialogTitle className="text-lg sm:text-xl font-semibold tracking-tight text-neutral-100">
+      <DialogContent className="w-[calc(100vw-1rem)] h-[calc(100dvh-1rem)] max-w-none border-border bg-card p-0 text-foreground overflow-hidden sm:rounded-xl sm:w-[clamp(560px,50vw,840px)] sm:max-w-[clamp(560px,50vw,840px)] sm:h-[clamp(520px,72dvh,820px)] grid grid-rows-[auto_1fr_auto] gap-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-t-xl">
+        <DialogHeader className="border-b border-border px-5 py-3">
+          <DialogTitle className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
             {copy.choose('Vinted')}
           </DialogTitle>
         </DialogHeader>
 
         <div className="min-h-0 px-5 py-4 flex flex-col gap-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={copy.search}
-              className="border-neutral-700 bg-neutral-900 pl-12 text-neutral-100 placeholder:text-neutral-500"
+              className="border-control bg-popover pl-12 text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
@@ -174,7 +174,7 @@ export default function VintedCategoryPickerModal({
               }}
               title={copy.allCategories}
               aria-label={copy.allCategories}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-neutral-700 bg-neutral-800/60 text-neutral-200 hover:bg-neutral-800 hover:text-white"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-control bg-input text-foreground hover:bg-muted hover:text-foreground"
             >
               <House className="h-3.5 w-3.5" />
             </button>
@@ -184,7 +184,7 @@ export default function VintedCategoryPickerModal({
                 type="button"
                 onClick={() => handleJumpToPath(index)}
                 title={graph.nodesById.get(id)?.title || copy.category}
-                className="inline-flex max-w-full min-w-0 items-center rounded-full border border-cyan-500/45 bg-cyan-500/10 px-3 py-1 text-xs text-cyan-100 hover:bg-cyan-500/20"
+                className="inline-flex max-w-full min-w-0 items-center rounded-full border border-clay/30 bg-clay/10 px-3 py-1 text-xs text-clay hover:bg-clay/10"
               >
                 <span className="truncate">{graph.nodesById.get(id)?.title || copy.category}</span>
               </button>
@@ -193,19 +193,19 @@ export default function VintedCategoryPickerModal({
 
           <div className="flex-1 min-h-0">
             {showLoadingState && (
-              <div className="rounded-md border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-sm text-neutral-400">
+              <div className="rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
                 {copy.loading}
               </div>
             )}
 
             {error && (
-              <div className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+              <div className="rounded-md border border-destructive/25 bg-error-surface px-4 py-3 text-sm text-destructive">
                 {error}
               </div>
             )}
 
             {!error && hasNodes && (
-              <div className="h-full rounded-lg border border-neutral-800 bg-neutral-900/60">
+              <div className="h-full rounded-lg border border-border bg-card">
                 <div className="h-full overflow-y-auto p-3">
                   {!isSearching && !hasShortSearchQuery && (
                     <div className="space-y-2">
@@ -213,10 +213,10 @@ export default function VintedCategoryPickerModal({
                         const hasChildren = (graph.childrenByParentId.get(node.id) || []).length > 0;
                         const isSelectedLeaf = pendingCatalogId === node.id && !hasChildren;
                         const baseClass =
-                          'flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400';
+                          'flex w-full items-center justify-between gap-3 min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
                         const activeClass = isSelectedLeaf
-                          ? 'border-cyan-500/60 bg-cyan-500/10 text-cyan-50'
-                          : 'border-neutral-700 bg-neutral-800/60 text-neutral-200 hover:border-cyan-500/35 hover:bg-neutral-800 hover:text-white';
+                          ? 'border-clay/30 bg-clay/10 text-clay'
+                          : 'border-control bg-input text-foreground hover:border-clay/30 hover:bg-muted hover:text-foreground';
 
                         return (
                           <button
@@ -227,10 +227,10 @@ export default function VintedCategoryPickerModal({
                           >
                             <span className="truncate text-left">{node.title}</span>
                             {hasChildren && (
-                              <ChevronRight className="h-4 w-4 shrink-0 text-neutral-500" />
+                              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                             )}
                             {!hasChildren && isSelectedLeaf && (
-                              <span className="shrink-0 text-xs font-medium text-cyan-100">
+                              <span className="shrink-0 text-xs font-medium text-clay">
                                 {copy.selected}
                               </span>
                             )}
@@ -241,7 +241,7 @@ export default function VintedCategoryPickerModal({
                   )}
 
                   {hasShortSearchQuery && (
-                    <div className="rounded-md border border-neutral-800 bg-neutral-950/30 px-3 py-2 text-sm text-neutral-400">
+                    <div className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground">
                       {copy.typeAtLeastTwo}
                     </div>
                   )}
@@ -249,7 +249,7 @@ export default function VintedCategoryPickerModal({
                   {isSearching && (
                     <div className="space-y-2">
                       {searchResults.length === 0 && (
-                        <div className="rounded-md border border-neutral-800 bg-neutral-950/30 px-3 py-2 text-sm text-neutral-400">
+                        <div className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground">
                           {copy.noSearchResults}
                         </div>
                       )}
@@ -258,10 +258,10 @@ export default function VintedCategoryPickerModal({
                         const isLeaf = result.isLeaf;
                         const isSelected = pendingCatalogId === result.node.id && isLeaf;
                         const baseClass =
-                          'flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400';
+                          'flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
                         const activeClass = isSelected
-                          ? 'border-cyan-500/60 bg-cyan-500/10 text-cyan-50'
-                          : 'border-neutral-700 bg-neutral-800/60 text-neutral-200 hover:border-cyan-500/35 hover:bg-neutral-800 hover:text-white';
+                          ? 'border-clay/30 bg-clay/10 text-clay'
+                          : 'border-control bg-input text-foreground hover:border-clay/30 hover:bg-muted hover:text-foreground';
 
                         return (
                           <button
@@ -272,7 +272,7 @@ export default function VintedCategoryPickerModal({
                           >
                             <div className="min-w-0 flex-1">
                               <p className="truncate">{result.node.title}</p>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-neutral-400">
+                              <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                                 {result.pathText}
                               </p>
                             </div>
@@ -286,18 +286,18 @@ export default function VintedCategoryPickerModal({
             )}
 
             {showEmptyState && (
-              <div className="rounded-md border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-sm text-neutral-400">
+              <div className="rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
                 {copy.noCategories}
               </div>
             )}
           </div>
         </div>
 
-        <div className="sticky bottom-0 flex flex-col gap-3 border-t border-neutral-800 bg-neutral-950/95 px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+        <div className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-popover px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             {pendingCatalogId !== null ? (
-              <div className="rounded-md border border-cyan-500/25 bg-cyan-500/10 px-3 py-2">
-                <p className="text-sm font-medium text-cyan-50 whitespace-normal break-words">
+              <div className="rounded-md border border-clay/30 bg-clay/10 px-3 py-2">
+                <p className="text-sm font-medium text-clay whitespace-normal break-words">
                   {pendingPath}
                 </p>
               </div>
@@ -315,7 +315,7 @@ export default function VintedCategoryPickerModal({
               onOpenChange(false);
             }}
             disabled={pendingCatalogId === null}
-            className="w-full bg-cyan-500 text-black hover:bg-cyan-400 disabled:bg-neutral-700 disabled:text-neutral-400 sm:w-auto"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground sm:w-auto"
           >
             {copy.useCategory}
           </Button>

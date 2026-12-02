@@ -7,7 +7,6 @@ import { PricingToggle } from '@/components/pricing/PricingToggle';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { PricingFAQ } from '@/components/pricing/PricingFAQ';
 import { CurrencySelector } from '@/components/pricing/CurrencySelector';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { createCheckoutSession } from '@/lib/api/billing';
@@ -33,16 +32,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { CheckoutDisclosure } from '@/components/billing/CheckoutDisclosure';
 import { HeroCTA, SecondaryAction } from '@/components/ui/button-presets';
-
-declare global {
-  interface Window {
-    Tawk_API?: {
-      hideWidget?: () => void;
-      showWidget?: () => void;
-      onLoad?: () => void;
-    };
-  }
-}
 
 const PricingPage = () => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
@@ -285,7 +274,7 @@ const PricingPage = () => {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-x-clip text-white">
+    <div className="relative min-h-screen bg-background text-foreground">
       <SEOHead
         title={pageTitle}
         description={pageDescription}
@@ -294,20 +283,18 @@ const PricingPage = () => {
         language={language}
       />
       
-      <AnimatedGradientBackground />
-
-      <section className="relative isolate flex items-center justify-center border-b border-white/5 py-14 sm:py-16 lg:py-20">
+      <section className="border-b border-border py-8 sm:py-12">
         <div className="container mx-auto px-4 sm:px-6">
-          <div className="mx-auto flex w-full max-w-3xl flex-col items-center text-center">
+          <div className="w-full max-w-3xl">
             <div className="space-y-5">
-              <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
                 {t.heroTitle}
               </h1>
-              <p className="mx-auto max-w-2xl text-base leading-7 text-neutral-300 sm:text-lg">
+              <p className="max-w-2xl text-base leading-7 text-muted-foreground">
                 {t.heroDescription}
               </p>
               
-              <div className="flex flex-col items-center gap-4 pt-3">
+              <div className="flex flex-wrap items-start gap-4 pt-2">
                 <PricingToggle
                   billingCycle={billingCycle}
                   onChange={setBillingCycle}
@@ -327,7 +314,7 @@ const PricingPage = () => {
       </section>
 
       {/* Pricing Cards Section */}
-      <section className="relative py-16 md:py-20">
+      <section className="py-9 sm:py-12">
         <div className="container relative z-10 mx-auto px-4 sm:px-6">
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {pricingPlans.map((plan, index) => (
@@ -347,12 +334,12 @@ const PricingPage = () => {
       {/* FAQ Section */}
       <PricingFAQ title={t.faqTitle} faqs={faqs} />
 
-      <section className="relative border-t border-white/5 py-16 md:py-20">
+      <section className="border-t border-border py-9 sm:py-12">
         <div className="container mx-auto max-w-5xl px-4 sm:px-6">
           <h2 className="text-center text-2xl font-bold md:text-3xl">{t.trustTitle}</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[t.trustPoint1, t.trustPoint2, t.trustPoint3].map((point) => (
-              <div key={point} className="rounded-lg border border-white/10 bg-neutral-950/70 p-5 text-sm leading-6 text-neutral-200">
+              <div key={point} className="rounded-lg border border-border bg-card p-5 text-sm leading-6">
                 {point}
               </div>
             ))}
@@ -361,7 +348,7 @@ const PricingPage = () => {
       </section>
 
       {/* Final CTA Section */}
-      <section className="relative py-16 md:py-20">
+      <section className="py-9 sm:py-12">
         <div className="container relative z-10 mx-auto flex flex-col items-center justify-center px-4 sm:px-6">
           <div className="w-full">
             <MarketingCtaBanner
@@ -379,9 +366,9 @@ const PricingPage = () => {
       </section>
 
       <AlertDialog open={Boolean(pendingCheckout)} onOpenChange={(open) => !open && setPendingCheckout(null)}>
-        <AlertDialogContent className="border-neutral-800 bg-neutral-900">
+        <AlertDialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">{t.confirmCheckoutTitle}</AlertDialogTitle>
+            <AlertDialogTitle className="text-foreground">{t.confirmCheckoutTitle}</AlertDialogTitle>
             {pendingCheckout && (
               <CheckoutDisclosure
                 variant="subscription"

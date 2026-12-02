@@ -148,7 +148,7 @@ export function MarketplaceStatisticsSection({ itemId, platforms, language }: Ma
                     </div>
                   </div>
                   <Badge className={statusStyles[platformPayload.status] || statusStyles.no_data}>
-                    {(t.statuses as Record<string, string>)[platformPayload.status] || platformPayload.status.replaceAll('_', ' ')}
+                    {(t.statuses as Record<string, string>)[platformPayload.status] || platformPayload.status.replace(/_/g, ' ')}
                   </Badge>
                 </div>
 

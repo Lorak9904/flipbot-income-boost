@@ -96,7 +96,7 @@ export const creditsTranslations = {
     
     // Confirmation dialogs
     confirmUpgrade: "Upgrade to {plan}?",
-    confirmUpgradeMessage: "Stripe Checkout shows the final amount and timing before you confirm. This plan includes {credits} credits/month.",
+    confirmUpgradeMessage: "Stripe Checkout shows the final amount and timing before you confirm. {allowance}",
     confirmDowngrade: "Downgrade to {plan}?",
     confirmDowngradeMessage: "Stripe Billing Portal shows the available change options and their timing, which may vary.",
     confirmCancel: "Cancel Subscription?",
@@ -241,7 +241,7 @@ export const creditsTranslations = {
     
     // Confirmation dialogs
     confirmUpgrade: "Ulepszyć do {plan}?",
-    confirmUpgradeMessage: "Stripe Checkout pokaże ostateczną kwotę i termin przed potwierdzeniem. Ten plan obejmuje {credits} kredytów/miesiąc.",
+    confirmUpgradeMessage: "Stripe Checkout pokaże ostateczną kwotę i termin przed potwierdzeniem. {allowance}",
     confirmDowngrade: "Obniżyć do {plan}?",
     confirmDowngradeMessage: "Stripe Billing Portal pokazuje dostępne opcje zmiany i ich terminy, które mogą się różnić.",
     confirmCancel: "Anulować subskrypcję?",
@@ -282,6 +282,8 @@ export const creditsTranslations = {
     currencyLabel: "Waluta",
     startedLabel: "Rozpoczęto",
     nextBillingLabel: "Następna płatność",
+    activeUntilLabel: "Aktywna do",
+    cancelScheduled: "Termin zakończenia subskrypcji znajdziesz w portalu rozliczeniowym Stripe",
     listingsRemaining: "Pozostałe ogłoszenia",
     imageEnhancements: "Ulepszenia zdjęć AI",
     includedImageEnhancements: "Wliczone ulepszenia zdjęć AI",

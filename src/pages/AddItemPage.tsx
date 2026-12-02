@@ -7,7 +7,6 @@ import { Loader2 } from 'lucide-react';
 import { SEOHead } from '@/components/SEOHead';
 import { getTranslations, getCurrentLanguage, getLocalizedPathForCurrentLanguage } from '@/components/language-utils';
 import { addItemTranslations } from '@/utils/translations/add-item-translations';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { fetchItemDetail } from '@/lib/api/items';
 import {
   fetchPlatformHealth,
@@ -239,17 +238,16 @@ const AddItemPage = () => {
   
   if (isLoading || isLoadingItem) {
     return (
-      <div className="relative min-h-screen text-white overflow-hidden">
+      <div className="min-h-screen bg-background text-foreground">
         <SEOHead
           title={`${t.pageTitle} | FlipIt`}
           description={t.addCard.description}
           robots="noindex, nofollow"
         />
-        <AnimatedGradientBackground />
 
         <div className="container mx-auto py-12">
           <div className="flex justify-center items-center min-h-[50vh]">
-            <Loader2 className="h-12 w-12 animate-spin text-cyan-400" />
+            <Loader2 className="h-12 w-12 animate-spin text-clay" />
           </div>
         </div>
       </div>
@@ -286,13 +284,12 @@ const AddItemPage = () => {
   );
 
   return (
-    <div className="relative min-h-screen text-white overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground">
       <SEOHead
         title={`${step === 'add' ? t.pageTitle : t.reviewTitle} | FlipIt`}
         description={step === 'add' ? t.addCard.description : t.reviewCard.description}
         robots="noindex, nofollow"
       />
-      <AnimatedGradientBackground />
       {editorContent}
     </div>
   );

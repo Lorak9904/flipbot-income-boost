@@ -2,12 +2,6 @@ import { useState, useEffect } from 'react';
 import { GhostIconButton, SecondaryAction } from '@/components/ui/button-presets';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -22,7 +16,6 @@ import {
 } from '@/components/ui/dialog';
 import {
   Check,
-  AlertCircle,
   Circle,
   Clock,
   XCircle,
@@ -33,7 +26,6 @@ import {
   Loader2,
   RefreshCw,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { notify } from '@/lib/notifications';
 import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
@@ -46,6 +38,7 @@ import { getEtsyConnectUrl } from '@/lib/api/etsy';
 import type { OlxCountry, OlxMarketplaceAccount } from '@/lib/api/olx';
 import { formatCountryLabel } from '@/lib/country-label';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { MarketplaceCapabilitySet } from '@/lib/api/platform-capabilities';
 import { isVintedVerificationRequired } from '@/lib/vinted-publish-result';
 import {
@@ -71,6 +64,8 @@ interface ConnectAccountCardProps {
   capabilitySet?: MarketplaceCapabilitySet;
   capabilitiesFailed?: boolean;
   openConnectOnMount?: boolean;
+  verificationOnOpen?: boolean;
+  onOlxProviderHandoff?: (countryCode: string) => void;
 }
 
 type ConnectionStatus = 'connected' | 'not-connected' | 'expired' | 'invalid' | 'pending';
@@ -97,33 +92,33 @@ const statusConfig: Record<
 > = {
   connected: {
     icon: Check,
-    colorClass: 'text-emerald-400',
-    bgClass: 'bg-emerald-500/20',
-    borderClass: 'border-emerald-500/30',
+    colorClass: 'text-confirmed',
+    bgClass: 'bg-confirmed-surface',
+    borderClass: 'border-transparent',
   },
   'not-connected': {
     icon: Circle,
-    colorClass: 'text-slate-400',
-    bgClass: 'bg-slate-500/20',
-    borderClass: 'border-slate-500/30',
+    colorClass: 'text-muted-foreground',
+    bgClass: 'bg-muted',
+    borderClass: 'border-transparent',
   },
   expired: {
     icon: Clock,
-    colorClass: 'text-amber-400',
-    bgClass: 'bg-amber-500/20',
-    borderClass: 'border-amber-500/30',
+    colorClass: 'text-attention',
+    bgClass: 'bg-attention-surface',
+    borderClass: 'border-transparent',
   },
   invalid: {
     icon: XCircle,
-    colorClass: 'text-red-400',
-    bgClass: 'bg-red-500/20',
-    borderClass: 'border-red-500/30',
+    colorClass: 'text-destructive',
+    bgClass: 'bg-error-surface',
+    borderClass: 'border-transparent',
   },
   pending: {
     icon: Clock,
-    colorClass: 'text-amber-300',
-    bgClass: 'bg-amber-500/15',
-    borderClass: 'border-amber-500/30',
+    colorClass: 'text-attention',
+    bgClass: 'bg-attention-surface',
+    borderClass: 'border-transparent',
   },
 };
 
@@ -143,12 +138,15 @@ const ConnectAccountCard = ({
   capabilitySet,
   capabilitiesFailed = false,
   openConnectOnMount = false,
+  verificationOnOpen = false,
+  onOlxProviderHandoff,
 }: ConnectAccountCardProps) => {
   const [isConnected, setIsConnected] = useState(initialConnected);
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [isConnectingOauth, setIsConnectingOauth] = useState(false);
   const [isRefreshingVinted, setIsRefreshingVinted] = useState(false);
   const [showOlxCountryDialog, setShowOlxCountryDialog] = useState(false);
+  const [selectedOlxCountryCode, setSelectedOlxCountryCode] = useState<string | null>(null);
   const t = getTranslations(connectCardTranslations);
   const language = getCurrentLanguage();
   const navigate = useNavigate();
@@ -186,20 +184,27 @@ const ConnectAccountCard = ({
   const connectionStatus = integrationPending
     ? 'pending'
     : getConnectionStatus(isConnected, sessionStatus);
-  const config = statusConfig[connectionStatus];
-  const StatusIcon = config.icon;
   const showVintedRefresh =
     platform === 'vinted' && isConnected && (sessionStatus === 'expired' || sessionStatus === 'invalid');
+  const requiresReconnect = connectionStatus === 'expired' || connectionStatus === 'invalid';
+  const reviewVerification = platform === 'vinted' && (invalidReason === 'verification_required' || isVintedVerificationRequired({ error_code: invalidReason }));
+  const config = statusConfig[reviewVerification ? 'pending' : connectionStatus];
+  const StatusIcon = config.icon;
+  const connectionLabel = reviewVerification ? t.statusVerificationRequired
+    : requiresReconnect ? t.reconnectButton
+    : connectionStatus === 'pending' ? t.integrationPendingButton
+    : connectionStatus === 'connected' ? t.statusConnected
+    : t.statusNotConnected;
   const connectedOlxAccounts = platform === 'olx'
     ? olxAccounts.filter((account) => account.connected || account.stored)
     : [];
   const olxCountryOptions = olxCountries.length > 0
     ? olxCountries
     : [{ country_code: 'PL', country_name: 'Poland', base_url: 'https://www.olx.pl', currency: 'PLN' }];
-  const olxAccountSummary = connectedOlxAccounts
-    .map((account) => formatCountryLabel(account, language, 'OLX'))
-    .filter(Boolean)
-    .join(', ');
+  const selectedOlxCountry = olxCountryOptions.find(country => country.country_code === selectedOlxCountryCode);
+  const selectedOlxCountryLabel = selectedOlxCountry && formatCountryLabel(selectedOlxCountry, language, 'OLX');
+  const reconnectingOlxCountry = connectedOlxAccounts.some(account => account.country_code === selectedOlxCountryCode);
+  const polish = language === 'pl';
 
   // Handle eBay OAuth connection
   const handleEbayConnect = async () => {
@@ -232,6 +237,7 @@ const ConnectAccountCard = ({
     try {
       const { getOlxConnectUrl } = await import('@/lib/api/olx');
       const data = await getOlxConnectUrl(countryCode);
+      onOlxProviderHandoff?.(countryCode);
       window.location.href = data.auth_url;
     } catch (error) {
       console.error('Failed to get OLX connect URL:', error);
@@ -422,9 +428,9 @@ const ConnectAccountCard = ({
   // Require authentication
   if (!user) {
     return (
-        <Card className="h-[168px] border border-slate-700/80 bg-slate-800/60">
+        <Card className="h-[168px] border border-border bg-card">
         <CardContent className="p-4 h-full flex items-center justify-center">
-          <p className="text-sm text-red-400 text-center">
+          <p className="text-sm text-destructive text-center">
             {tr('authRequiredMessage', { platform: platformName })}
           </p>
         </CardContent>
@@ -434,15 +440,10 @@ const ConnectAccountCard = ({
 
   return (
     <>
-      <motion.div
-        whileHover={{ y: -3, scale: 1.01 }}
-        transition={{ type: 'spring', stiffness: 300 }}
-        className="w-full"
-      >
-        <Card className="h-[168px] overflow-hidden border border-slate-700/80 bg-slate-800/60 hover:border-slate-600/80 transition-colors">
-          <CardContent className="p-4 h-full flex flex-col">
+      <Card className="rounded-none border-0 bg-transparent shadow-none">
+          <CardContent className="flex flex-col gap-3 p-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             {/* Top Row: Logo, Name, Status */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-4">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <div className="h-10 w-10 flex items-center justify-center flex-shrink-0">
                   <img
@@ -452,58 +453,56 @@ const ConnectAccountCard = ({
                   />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-base text-white truncate">
+                  <h3 className="font-semibold text-base text-foreground truncate">
                     {platformName}
                   </h3>
                   {capabilitySet && (
                     <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                      <Badge className="border-slate-600 bg-slate-800 px-1.5 py-0 text-[10px] text-slate-300">
+                      <Badge className="border-border bg-popover px-1.5 py-0 text-[10px] text-muted-foreground">
                         {capabilityStatusLabel(language, capabilitySet.overall_status)}
                       </Badge>
-                      <span className="truncate text-[10px] text-slate-400">
+                      <span className="truncate text-[10px] text-muted-foreground">
                         {integrationMethodLabel(language, capabilitySet.integration_method)}
                       </span>
                     </div>
                   )}
-                  {platform === 'olx' && olxAccountSummary && (
-                    <p className="text-xs text-slate-400 truncate">
-                      {olxAccountSummary}
-                    </p>
+                  {connectedOlxAccounts.length > 0 && (
+                    <ul className="mt-1 flex flex-wrap gap-1">
+                      {connectedOlxAccounts.map(account => {
+                        const needsReconnect = account.needs_reconnect || !account.connected || account.valid === false;
+                        return (
+                          <li key={account.country_code}>
+                            <Badge className={needsReconnect ? 'bg-attention-surface text-attention' : 'bg-confirmed-surface text-confirmed'}>
+                              {formatCountryLabel(account, language, 'OLX')} · {needsReconnect ? t.reconnectButton : t.statusConnected}
+                            </Badge>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
                   {!canConnect && capabilityReason && (
-                    <p className="mt-1 truncate text-[10px] text-amber-300" title={capabilityReason}>
+                    <p className="mt-1 truncate text-[10px] text-attention" title={capabilityReason}>
                       {capabilityReason}
                     </p>
                   )}
                 </div>
               </div>
 
-              <TooltipProvider delayDuration={100}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div
-                      className={`flex items-center justify-center w-8 h-8 rounded-full ${config.bgClass} ${config.borderClass} border cursor-help flex-shrink-0`}
-                    >
-                      <StatusIcon className={`w-4 h-4 ${config.colorClass}`} />
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="bottom"
-                    className="bg-slate-800 border-slate-700 text-slate-200 max-w-xs"
-                  >
-                    <p className="text-sm">{getTooltipText()}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <Badge title={getTooltipText()} className={`gap-1.5 whitespace-normal ${config.bgClass} ${config.borderClass} ${config.colorClass}`}>
+                <StatusIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                {connectionLabel}
+              </Badge>
             </div>
 
-            {/* Spacer */}
-            <div className="flex-1" />
 
             {/* Bottom Row: Actions */}
             <div className="flex items-center justify-between gap-2">
               {/* Primary Action */}
-              {isConnected ? (
+              {reviewVerification ? (
+                <SecondaryAction size="sm" className="min-h-11 px-3 py-2 text-xs" onClick={handleConnect} disabled={!canConnect}>
+                  {t.reviewVerificationButton}
+                </SecondaryAction>
+              ) : (isConnected && !requiresReconnect) || showVintedRefresh ? (
                 showVintedRefresh ? (
                   <SecondaryAction
                     size="sm"
@@ -531,7 +530,7 @@ const ConnectAccountCard = ({
               ) : (
                 <SecondaryAction
                   size="sm"
-                  className="min-h-11 px-3 py-2 text-xs text-teal-200"
+                  className="min-h-11 px-3 py-2 text-xs text-foreground"
                   onClick={handleConnect}
                   disabled={!canConnect || (isConnectingOauth && OAUTH_PLATFORMS.includes(platform))}
                   title={!canConnect ? capabilityReason || capabilityCopy.unavailable : undefined}
@@ -545,7 +544,7 @@ const ConnectAccountCard = ({
                     ? t.connectingButton
                     : integrationPending
                       ? t.integrationPendingButton
-                      : t.connectButton}
+                      : requiresReconnect ? t.reconnectButton : t.connectButton}
                 </SecondaryAction>
               )}
 
@@ -554,7 +553,7 @@ const ConnectAccountCard = ({
                 <DropdownMenuTrigger asChild>
                   <GhostIconButton
                     sizeVariant="lg"
-                    className="p-0"
+                    className="border-control bg-input p-0 text-foreground hover:bg-muted hover:text-foreground"
                     aria-label={t.actionsMenu(platformName)}
                   >
                     <MoreVertical className="w-4 h-4" />
@@ -562,19 +561,19 @@ const ConnectAccountCard = ({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="bg-slate-800 border-slate-700"
+                  className="bg-popover border-border"
                 >
                   {isConnected ? (
                     <>
                       <DropdownMenuItem
-                        className="min-h-11 text-slate-200 hover:text-white hover:bg-slate-700 cursor-pointer"
+                        className="min-h-11 text-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                         onClick={() => navigate(getLocalizedPathForCurrentLanguage(`/platform-settings/${platform}`))}
                       >
                         <Settings className="w-4 h-4 mr-2" />
                         {t.settingsButton}
                       </DropdownMenuItem>
                       <DropdownMenuItem
-                        className="min-h-11 text-slate-200 hover:text-white hover:bg-slate-700 cursor-pointer"
+                        className="min-h-11 text-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                         onClick={handleConnect}
                         disabled={!canConnect || (isConnectingOauth && OAUTH_PLATFORMS.includes(platform))}
                       >
@@ -583,7 +582,7 @@ const ConnectAccountCard = ({
                       </DropdownMenuItem>
                       {platform !== 'olx' && (
                         <DropdownMenuItem
-                          className="min-h-11 text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                          className="min-h-11 text-destructive hover:text-destructive hover:bg-error-surface cursor-pointer"
                           onClick={() => handleDisconnect()}
                         >
                           <LogOut className="w-4 h-4 mr-2" />
@@ -592,7 +591,7 @@ const ConnectAccountCard = ({
                       )}
                       {platform === 'olx' && connectedOlxAccounts.length > 1 && (
                         <DropdownMenuItem
-                          className="min-h-11 text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                          className="min-h-11 text-destructive hover:text-destructive hover:bg-error-surface cursor-pointer"
                           onClick={() => handleDisconnect()}
                         >
                           <LogOut className="w-4 h-4 mr-2" />
@@ -601,7 +600,7 @@ const ConnectAccountCard = ({
                       )}
                       {platform === 'olx' && connectedOlxAccounts.length === 0 && (
                         <DropdownMenuItem
-                          className="min-h-11 text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                          className="min-h-11 text-destructive hover:text-destructive hover:bg-error-surface cursor-pointer"
                           onClick={() => handleDisconnect()}
                         >
                           <LogOut className="w-4 h-4 mr-2" />
@@ -611,7 +610,7 @@ const ConnectAccountCard = ({
                       {platform === 'olx' && connectedOlxAccounts.map((account) => (
                         <DropdownMenuItem
                           key={`disconnect-olx-${account.country_code}`}
-                          className="min-h-11 text-red-400 hover:text-red-300 hover:bg-red-500/10 cursor-pointer"
+                          className="min-h-11 text-destructive hover:text-destructive hover:bg-error-surface cursor-pointer"
                           onClick={() => handleDisconnect(account.country_code)}
                         >
                           <LogOut className="w-4 h-4 mr-2" />
@@ -621,7 +620,7 @@ const ConnectAccountCard = ({
                     </>
                   ) : (
                     <DropdownMenuItem
-                      className="min-h-11 text-teal-400 hover:text-teal-300 hover:bg-teal-500/10 cursor-pointer"
+                      className="min-h-11 text-clay hover:text-clay hover:bg-muted cursor-pointer"
                       onClick={handleConnect}
                       disabled={!canConnect || (isConnectingOauth && OAUTH_PLATFORMS.includes(platform))}
                     >
@@ -634,7 +633,6 @@ const ConnectAccountCard = ({
             </div>
           </CardContent>
         </Card>
-      </motion.div>
 
       {/* Connect Modal - Only for cookie-based platforms (Facebook, Vinted) */}
       {(platform === 'facebook' || platform === 'vinted') && (
@@ -642,46 +640,68 @@ const ConnectAccountCard = ({
           platform={platform}
           platformName={platformName}
           isOpen={showConnectModal}
+          verificationRequired={reviewVerification || verificationOnOpen}
           onClose={() => setShowConnectModal(false)}
           onSuccess={handleConnectionSuccess}
         />
       )}
 
       {platform === 'olx' && (
-        <Dialog open={showOlxCountryDialog} onOpenChange={setShowOlxCountryDialog}>
-          <DialogContent className="bg-slate-900 border-slate-700 text-white">
+        <Dialog open={showOlxCountryDialog} onOpenChange={(open) => {
+          if (isConnectingOauth) return;
+          setShowOlxCountryDialog(open);
+          if (!open) setSelectedOlxCountryCode(null);
+        }}>
+          <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto border-border bg-card text-foreground max-sm:bottom-0 max-sm:top-auto max-sm:translate-y-0 max-sm:rounded-t-xl">
             <DialogHeader>
-              <DialogTitle>{t.olxCountryDialogTitle}</DialogTitle>
-              <DialogDescription className="text-slate-400">
-                {t.olxCountryDialogDescription}
+              <DialogTitle>{
+                selectedOlxCountryLabel
+                  ? reconnectingOlxCountry
+                    ? (polish ? `Połącz ponownie OLX: ${selectedOlxCountryLabel}` : `Reconnect OLX: ${selectedOlxCountryLabel}`)
+                    : (polish ? `Przejdź do OLX: ${selectedOlxCountryLabel}` : `Continue with OLX: ${selectedOlxCountryLabel}`)
+                  : t.olxCountryDialogTitle
+              }</DialogTitle>
+              <DialogDescription className="text-muted-foreground">
+                {selectedOlxCountryLabel
+                  ? (polish ? 'Potwierdź dostęp na stronie OLX. Po autoryzacji wrócisz do FlipIt.' : 'Authorize the connection on OLX. You’ll return to FlipIt afterwards.')
+                  : t.olxCountryDialogDescription}
               </DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {selectedOlxCountry ? (
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" className="min-h-11" disabled={isConnectingOauth} onClick={() => setSelectedOlxCountryCode(null)}>
+                  {polish ? 'Zmień kraj' : 'Change country'}
+                </Button>
+                <Button type="button" className="min-h-11" disabled={isConnectingOauth} onClick={() => void handleOlxConnect(selectedOlxCountry.country_code)}>
+                  {isConnectingOauth && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />}
+                  {polish ? 'Przejdź do OLX' : 'Continue to OLX'}
+                </Button>
+              </div>
+            ) : <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {olxCountryOptions.map((country) => {
-                const connected = connectedOlxAccounts.some(
-                  (account) => account.country_code === country.country_code
-                );
+                const account = connectedOlxAccounts.find(entry => entry.country_code === country.country_code);
+                const connected = account?.connected && account.valid !== false && !account.needs_reconnect;
                 const countryLabel = formatCountryLabel(country, language, 'OLX');
                 return (
                   <SecondaryAction
                     key={country.country_code}
                     type="button"
                     className="justify-between px-3 py-2"
-                    onClick={() => handleOlxConnect(country.country_code)}
+                    onClick={() => setSelectedOlxCountryCode(country.country_code)}
                     disabled={isConnectingOauth}
                   >
                     <span>
-                      {connected
+                      {account
                         ? `${t.reconnectButton}: ${countryLabel}`
                         : `${t.connectButton}: ${countryLabel}`}
                     </span>
-                    <span className="text-xs text-slate-400">
-                      {connected ? t.olxCountryConnected : country.currency || country.country_code}
+                    <span className="text-xs text-muted-foreground">
+                      {connected ? t.olxCountryConnected : account ? t.reconnectButton : country.currency || country.country_code}
                     </span>
                   </SecondaryAction>
                 );
               })}
-            </div>
+            </div>}
           </DialogContent>
         </Dialog>
       )}

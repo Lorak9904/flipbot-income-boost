@@ -1,0 +1,698 @@
+{
+  "shopifyToAllegro": {
+    "en": {
+      "pageTitle": "Shopify to Allegro: Move Products Without Re-entering Data | FlipIt",
+      "pageDescription": "Learn how to move selected Shopify or WooCommerce products to Allegro without rebuilding every offer, and where review and stock sync still matter.",
+      "cardTitle": "Shopify or WooCommerce to Allegro",
+      "cardDescription": "A practical path from an existing shop catalogue to reviewed Allegro drafts, without copying every product by hand.",
+      "cardBadge": "Shop expansion",
+      "heroLabel": "Catalogue expansion",
+      "heroTitle": "Shopify to Allegro",
+      "heroTitleHighlight": "without rebuilding every offer",
+      "heroSubtitle": "Keep your shop as the product source, choose a small batch, adapt the missing Allegro fields, and review each offer before it goes anywhere.",
+      "heroBadges": ["One source catalogue", "Selected products", "Review before publishing"],
+      "highlightsTitle": "A sensible first move",
+      "highlights": [
+        "Keep Shopify or WooCommerce as the source of product facts.",
+        "Start with ten products and one destination, not the whole catalogue.",
+        "Treat marketplace fields as a conversion task, not a simple copy."
+      ],
+      "sections": [
+        {
+          "heading": "This is expansion, not a database migration",
+          "bodyParagraphs": [
+            "A shop that already has titles, prices, images and SKUs should not enter the same information again. The practical goal is to reuse selected catalogue records and prepare destination-specific offers.",
+            "Shopify or WooCommerce can remain the source of truth. Allegro then receives a reviewed offer built from that source, while shop data stays under the seller's control."
+          ]
+        },
+        {
+          "heading": "What can usually be reused",
+          "bodyParagraphs": [
+            "The useful starting set is the product title, description, price, SKU, photos, brand, variants and available quantity. A clean export is often enough for a first test; direct database access is not required.",
+            "Before processing, check that image links still work, SKUs are unique and variant rows clearly belong to the right product. A small error here spreads across every destination draft."
+          ]
+        },
+        {
+          "heading": "What Allegro still needs",
+          "bodyParagraphs": [
+            "Shop categories do not map neatly to Allegro categories. Required parameters, condition values, delivery settings and sales policies also depend on the selected category and seller account.",
+            "Software may suggest a category or parameter, but unknown facts should stay visible. An ISBN, EAN, brand or device specification must not be invented just to complete a required field."
+          ]
+        },
+        {
+          "heading": "Test ten products before moving hundreds",
+          "bodyParagraphs": [
+            "Choose one product group with similar data, such as ten lamps, jackets or refurbished phones. Prepare drafts, note missing fields and measure how much review each item needs.",
+            "This test shows whether the catalogue is ready, which mappings repeat and whether the process saves enough work to justify a connector. It also avoids turning one unusual product into a general rule."
+          ]
+        },
+        {
+          "heading": "Add eBay or Etsy as separate destinations",
+          "bodyParagraphs": [
+            "The same source catalogue may support eBay or Etsy, but each destination has its own categories, policies and required product details. Prepare a separate destination draft rather than forcing one offer into every marketplace.",
+            "A successful Allegro pilot does not prove that the same mapping works elsewhere. Add the next channel only after the first set can be reviewed reliably."
+          ]
+        },
+        {
+          "heading": "What FlipIt can do today",
+          "bodyParagraphs": [
+            "FlipIt prepares marketplace listing drafts and keeps the seller in control of review. Connected Allegro actions use an official API beta workflow, but no FlipIt marketplace workflow is production-certified.",
+            "FlipIt does not currently import a Shopify or WooCommerce catalogue or keep shop stock synchronized. For now, use this guide to structure a small catalogue sample and validate the workflow before requesting a dedicated connector."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Can FlipIt connect directly to Shopify today?", "a": "Not yet. FlipIt does not currently provide a Shopify catalogue connector. A small export or manually supplied product sample is the safer way to test the workflow." },
+        { "q": "Should every shop product be sent to Allegro?", "a": "No. Start with products that fit the destination, have complete facts and are worth the review effort. Selection is usually more useful than copying the full catalogue." },
+        { "q": "Will stock stay synchronized automatically?", "a": "No. FlipIt does not currently provide live Shopify-to-Allegro stock synchronization. Keep one clear stock authority and use a manual control process during a pilot." },
+        { "q": "Can the same data also be used for eBay or Etsy?", "a": "The source data can be reused, but each marketplace needs its own category, attributes, policies and final review." }
+      ],
+      "relatedLinksTitle": "Continue with these guides",
+      "relatedLinks": [
+        { "routeKey": "bulkMarketplaceListings", "text": "How to prepare marketplace listings in batches" },
+        { "routeKey": "reuseProductCatalogue", "text": "How to reuse one product catalogue across marketplaces" },
+        { "routeKey": "sellOnAllegro", "text": "How to prepare an Allegro offer" }
+      ],
+      "sourcesTitle": "Official documentation",
+      "sources": [
+        { "text": "Shopify product model", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "WooCommerce REST API documentation", "href": "https://woocommerce.github.io/woocommerce-rest-api-docs/" },
+        { "text": "Allegro API documentation", "href": "https://developer.allegro.pl/documentation/" }
+      ],
+      "ctaTitle": "Start with one real product",
+      "ctaDescription": "Prepare a first draft in FlipIt and see which product facts still need confirmation before you plan a larger catalogue move.",
+      "ctaButtonText": "Prepare a listing",
+      "ctaFooterText": "Already use FlipIt?",
+      "ctaFooterLinkText": "Open your account",
+      "keywords": ["Shopify to Allegro", "WooCommerce to Allegro", "move products to Allegro", "Allegro product import", "Shopify marketplace expansion"]
+    },
+    "pl": {
+      "pageTitle": "Shopify i WooCommerce na Allegro: jak przenieść produkty | FlipIt",
+      "pageDescription": "Jak przenieść wybrane produkty z Shopify lub WooCommerce na Allegro bez przepisywania ofert oraz gdzie nadal potrzebna jest kontrola danych i stanów.",
+      "cardTitle": "Z Shopify lub WooCommerce na Allegro",
+      "cardDescription": "Praktyczny sposób na przygotowanie ofert Allegro z istniejącego katalogu sklepu, bez ręcznego kopiowania każdego produktu.",
+      "cardBadge": "Rozwój sklepu",
+      "heroLabel": "Rozszerzenie sprzedaży",
+      "heroTitle": "Z Shopify na Allegro",
+      "heroTitleHighlight": "bez pisania ofert od zera",
+      "heroSubtitle": "Sklep pozostaje źródłem danych. Wybierasz małą partię produktów, uzupełniasz pola wymagane przez Allegro i sprawdzasz każdą ofertę przed publikacją.",
+      "heroBadges": ["Jeden katalog źródłowy", "Wybrane produkty", "Kontrola przed publikacją"],
+      "highlightsTitle": "Dobry plan na początek",
+      "highlights": [
+        "Dane produktu nadal pochodzą z Shopify lub WooCommerce.",
+        "Najpierw sprawdzasz dziesięć produktów i jeden kanał sprzedaży.",
+        "Pola Allegro traktujesz jak mapowanie danych, a nie zwykłe kopiowanie."
+      ],
+      "sections": [
+        {
+          "heading": "To rozszerzenie sprzedaży, nie migracja bazy",
+          "bodyParagraphs": [
+            "Jeśli sklep ma już tytuły, ceny, zdjęcia i SKU, nie ma sensu wpisywać ich ponownie. Chodzi o wykorzystanie wybranych produktów i przygotowanie na ich podstawie ofert zgodnych z wymaganiami Allegro.",
+            "Shopify albo WooCommerce może pozostać głównym miejscem przechowywania danych. Allegro dostaje sprawdzoną ofertę, a katalog sklepu nadal jest pod kontrolą sprzedawcy."
+          ]
+        },
+        {
+          "heading": "Jakie dane można wykorzystać ponownie",
+          "bodyParagraphs": [
+            "Na start przydają się nazwa produktu, opis, cena, SKU, zdjęcia, marka, warianty i dostępna liczba sztuk. Do pierwszego testu często wystarczy poprawny eksport; bezpośredni dostęp do bazy nie jest potrzebny.",
+            "Przed rozpoczęciem warto sprawdzić linki do zdjęć, unikalność SKU i powiązanie wariantów z produktami. Błąd w danych źródłowych trafi później do każdej przygotowanej oferty."
+          ]
+        },
+        {
+          "heading": "Czego nadal wymaga Allegro",
+          "bodyParagraphs": [
+            "Kategorie sklepu nie odpowiadają kategoriom Allegro jeden do jednego. Wymagane parametry, stan produktu, dostawa i warunki sprzedaży zależą od kategorii oraz ustawień konta.",
+            "Narzędzie może podpowiedzieć kategorię lub parametr, ale brakujące fakty muszą pozostać widoczne. Nie wolno zgadywać ISBN, EAN, marki ani pamięci telefonu tylko po to, żeby wypełnić wymagane pole."
+          ]
+        },
+        {
+          "heading": "Najpierw dziesięć produktów, nie cały katalog",
+          "bodyParagraphs": [
+            "Wybierz jedną podobną grupę, na przykład dziesięć lamp, kurtek albo odnowionych telefonów. Przygotuj szkice, zapisz brakujące pola i sprawdź, ile poprawek wymaga każdy produkt.",
+            "Taki test pokazuje jakość katalogu, powtarzalne mapowania oraz realną ilość pracy. Nie zamienia też jednego nietypowego produktu w regułę dla setek ofert."
+          ]
+        },
+        {
+          "heading": "eBay i Etsy jako osobne kierunki",
+          "bodyParagraphs": [
+            "Ten sam katalog może później posłużyć do przygotowania ofert eBay lub Etsy. Każdy serwis ma jednak własne kategorie, zasady i wymagane dane, dlatego potrzebuje osobnego szkicu.",
+            "Udany test Allegro nie oznacza, że identyczne mapowanie zadziała wszędzie. Kolejny kanał warto dodać dopiero wtedy, gdy pierwszy proces daje przewidywalne wyniki."
+          ]
+        },
+        {
+          "heading": "Co FlipIt potrafi obecnie",
+          "bodyParagraphs": [
+            "FlipIt przygotowuje szkice ofert i zostawia decyzję o publikacji sprzedawcy. Operacje na połączonym koncie Allegro korzystają z oficjalnego API w wersji beta, ale żaden proces marketplace w FlipIt nie ma certyfikacji produkcyjnej.",
+            "FlipIt nie importuje obecnie katalogu Shopify ani WooCommerce i nie synchronizuje stanów sklepu. Ten poradnik pomaga przygotować małą próbkę danych i sprawdzić proces przed zamówieniem dedykowanego połączenia."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Czy FlipIt łączy się dziś bezpośrednio z Shopify?", "a": "Jeszcze nie. FlipIt nie ma obecnie konektora katalogu Shopify. Do sprawdzenia procesu lepiej użyć małego eksportu lub przekazanej próbki produktów." },
+        { "q": "Czy trzeba przenosić na Allegro cały katalog?", "a": "Nie. Zacznij od produktów pasujących do Allegro, z kompletnymi danymi i sensowną marżą. Wybrana partia jest zwykle lepsza niż ślepe kopiowanie wszystkiego." },
+        { "q": "Czy stany magazynowe będą aktualizowane automatycznie?", "a": "Nie. FlipIt nie zapewnia obecnie bieżącej synchronizacji stanów Shopify z Allegro. W pilocie trzeba wskazać jedno źródło stanu i stosować prostą kontrolę ręczną." },
+        { "q": "Czy te same dane można wykorzystać na eBay lub Etsy?", "a": "Dane źródłowe mogą być wspólne, ale każdy marketplace wymaga własnej kategorii, parametrów, zasad i końcowej kontroli." }
+      ],
+      "relatedLinksTitle": "Czytaj dalej",
+      "relatedLinks": [
+        { "routeKey": "bulkMarketplaceListings", "text": "Jak przygotowywać oferty marketplace partiami" },
+        { "routeKey": "reuseProductCatalogue", "text": "Jak wykorzystać jeden katalog na kilku marketplace'ach" },
+        { "routeKey": "sellOnAllegro", "text": "Jak przygotować ofertę Allegro" }
+      ],
+      "sourcesTitle": "Dokumentacja oficjalna",
+      "sources": [
+        { "text": "Model produktów Shopify", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "Dokumentacja REST API WooCommerce", "href": "https://woocommerce.github.io/woocommerce-rest-api-docs/" },
+        { "text": "Dokumentacja API Allegro", "href": "https://developer.allegro.pl/documentation/" }
+      ],
+      "ctaTitle": "Zacznij od jednego prawdziwego produktu",
+      "ctaDescription": "Przygotuj pierwszy szkic w FlipIt i sprawdź, których danych brakuje, zanim zaplanujesz przeniesienie większej części katalogu.",
+      "ctaButtonText": "Przygotuj ofertę",
+      "ctaFooterText": "Masz już konto?",
+      "ctaFooterLinkText": "Przejdź do FlipIt",
+      "keywords": ["Shopify Allegro", "WooCommerce Allegro", "jak przenieść produkty na Allegro", "import produktów Allegro", "integracja Shopify Allegro"]
+    }
+  },
+  "bulkMarketplaceListings": {
+    "en": {
+      "pageTitle": "Bulk Marketplace Listings Without Copying Every Product | FlipIt",
+      "pageDescription": "A practical bulk listing workflow using selected products, stable SKUs, validation and per-item review instead of copying every marketplace offer manually.",
+      "cardTitle": "Prepare marketplace listings in batches",
+      "cardDescription": "Choose a useful product set, validate the source data, and review each destination draft without losing track of failures.",
+      "cardBadge": "Batch workflow",
+      "heroLabel": "Batch listing guide",
+      "heroTitle": "Bulk marketplace listings",
+      "heroTitleHighlight": "without losing control",
+      "heroSubtitle": "A useful batch process does not hide missing data. It groups repeated work while keeping every product, error and approval visible.",
+      "heroBadges": ["Selected batch", "Per-item status", "Reviewable gaps"],
+      "highlightsTitle": "What makes a batch safe",
+      "highlights": [
+        "Select eligible products instead of processing everything by default.",
+        "Use a stable SKU to keep products, photos and marketplace results together.",
+        "Let successful items continue when another item needs correction."
+      ],
+      "sections": [
+        {
+          "heading": "Start with a snapshot, not a live integration",
+          "bodyParagraphs": [
+            "A CSV or XLSX export, a photo folder named by SKU, or a small set of authorised product links is enough to test batch preparation. This keeps the first run understandable and reversible.",
+            "Do not begin by sharing direct database credentials. First learn which fields are present, how images are matched and which system owns the final product facts."
+          ]
+        },
+        {
+          "heading": "Choose the batch deliberately",
+          "bodyParagraphs": [
+            "A seller may select ten products, one category or all eligible items, but selecting all should be explicit. Products with missing photos, unclear ownership or unstable identifiers should wait.",
+            "Similar products make a better first batch because category and attribute rules repeat. Mixed books, clothing and electronics produce different questions and are harder to evaluate."
+          ]
+        },
+        {
+          "heading": "Validate before generating drafts",
+          "bodyParagraphs": [
+            "Check SKU uniqueness, image access, title, price, condition and source category before transformation. Report problems in a preview rather than discovering them halfway through publishing.",
+            "Required facts should be separated from optional improvements. A weak description can be rewritten; a missing brand, ISBN or storage capacity may need a person to confirm it."
+          ]
+        },
+        {
+          "heading": "Map categories and attributes with confidence",
+          "bodyParagraphs": [
+            "Marketplace categories have different depths and names. Deterministic mappings should be reused where they are known, while uncertain suggestions need a confidence signal and an editable choice.",
+            "AI is useful for proposing a destination category or normalising units. It should not turn a probable value into a confirmed product fact."
+          ]
+        },
+        {
+          "heading": "Keep partial failures visible",
+          "bodyParagraphs": [
+            "One invalid item should not erase the results for nineteen valid items. Each product needs its own status: ready for review, missing data, failed, approved or completed.",
+            "Retries should target only the failed step. This matters when image upload, category validation or provider access fails for one product but not the rest."
+          ]
+        },
+        {
+          "heading": "Current FlipIt boundary",
+          "bodyParagraphs": [
+            "FlipIt currently supports preparing and reviewing individual listing drafts. It does not yet provide a general CSV, spreadsheet or catalogue batch importer.",
+            "Use a small manual sample to confirm the repeated workflow first. A batch feature is worth building when several real products follow the same input and destination rules."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "How many products should be in the first batch?", "a": "Five to ten similar products are enough to expose missing fields and repeated mapping rules without creating a large cleanup job." },
+        { "q": "Should the user select all listings by default?", "a": "No. Processing all products should require an explicit choice. A selected batch is easier to review and safer to retry." },
+        { "q": "Can AI fill every missing marketplace field?", "a": "No. It may suggest categories, wording or normalised values, but required facts that cannot be verified must be confirmed by the seller." },
+        { "q": "Does FlipIt already support bulk catalogue import?", "a": "Not yet. FlipIt currently focuses on individual listing drafts and marketplace-dependent actions." }
+      ],
+      "relatedLinksTitle": "Related workflows",
+      "relatedLinks": [
+        { "routeKey": "shopifyToAllegro", "text": "Move selected Shopify products to Allegro" },
+        { "routeKey": "reuseProductCatalogue", "text": "Reuse one product catalogue across marketplaces" },
+        { "routeKey": "stockSyncAcrossChannels", "text": "Plan stock and sold-item updates across channels" }
+      ],
+      "sourcesTitle": "Official documentation",
+      "sources": [
+        { "text": "Shopify product model", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "eBay Inventory API overview", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" },
+        { "text": "Etsy Open API v3", "href": "https://developers.etsy.com/documentation/" }
+      ],
+      "ctaTitle": "Check the workflow on one listing",
+      "ctaDescription": "Prepare a real listing draft and note the fields that would repeat across a future batch.",
+      "ctaButtonText": "Create a draft",
+      "ctaFooterText": "Already have an account?",
+      "ctaFooterLinkText": "Log in",
+      "keywords": ["bulk marketplace listings", "bulk product listing", "batch listing tool", "marketplace bulk upload", "create listings in bulk"]
+    },
+    "pl": {
+      "pageTitle": "Masowe wystawianie ofert na marketplace | FlipIt",
+      "pageDescription": "Jak przygotować oferty partiami: wybór produktów, stabilne SKU, kontrola danych, mapowanie kategorii i osobny wynik dla każdego produktu.",
+      "cardTitle": "Przygotowanie ofert marketplace partiami",
+      "cardDescription": "Wybierz produkty, sprawdź dane źródłowe i kontroluj każdy szkic osobno, także wtedy, gdy część pozycji wymaga poprawy.",
+      "cardBadge": "Praca partiami",
+      "heroLabel": "Poradnik pracy partiami",
+      "heroTitle": "Masowe wystawianie ofert",
+      "heroTitleHighlight": "bez utraty kontroli",
+      "heroSubtitle": "Dobry proces grupuje powtarzalną pracę, ale nie ukrywa brakujących danych. Każdy produkt, błąd i wynik nadal można sprawdzić osobno.",
+      "heroBadges": ["Wybrana partia", "Status każdego produktu", "Widoczne braki"],
+      "highlightsTitle": "Co zabezpiecza pracę partiami",
+      "highlights": [
+        "Przetwarzasz wybrane produkty, zamiast domyślnie brać cały katalog.",
+        "Stabilne SKU łączy produkt, zdjęcia i wyniki z platform.",
+        "Poprawne pozycje nie czekają, gdy jeden produkt wymaga uzupełnienia."
+      ],
+      "sections": [
+        {
+          "heading": "Na początek wystarczy kopia danych",
+          "bodyParagraphs": [
+            "Eksport CSV lub XLSX, folder zdjęć nazwanych według SKU albo mały zestaw zaakceptowanych linków wystarczy do sprawdzenia procesu. Pierwsza próba pozostaje wtedy czytelna i łatwa do wycofania.",
+            "Nie zaczynaj od przekazywania dostępu do bazy danych. Najpierw ustal dostępne pola, sposób łączenia zdjęć i system, który jest źródłem informacji o produkcie."
+          ]
+        },
+        {
+          "heading": "Partię trzeba wybrać świadomie",
+          "bodyParagraphs": [
+            "Sprzedawca może zaznaczyć dziesięć produktów, jedną kategorię albo wszystkie pasujące pozycje, ale wybór całości powinien być wyraźną decyzją. Produkty bez zdjęć lub stabilnych identyfikatorów lepiej odłożyć.",
+            "Podobne produkty tworzą lepszą próbkę, bo wymagania kategorii i parametrów się powtarzają. Mieszanka książek, odzieży i elektroniki generuje zupełnie różne braki."
+          ]
+        },
+        {
+          "heading": "Kontrola przed tworzeniem szkiców",
+          "bodyParagraphs": [
+            "Najpierw sprawdź unikalność SKU, dostęp do zdjęć, tytuł, cenę, stan i kategorię źródłową. Problemy powinny być widoczne na podglądzie, a nie dopiero w połowie publikacji.",
+            "Oddziel brakujące fakty od opcjonalnych ulepszeń. Słaby opis można poprawić, ale brak marki, ISBN czy pojemności pamięci często wymaga potwierdzenia przez człowieka."
+          ]
+        },
+        {
+          "heading": "Kategorie i parametry z oceną pewności",
+          "bodyParagraphs": [
+            "Marketplace'y mają różne drzewa kategorii i nazwy pól. Sprawdzone mapowania warto wykorzystywać ponownie, a niepewne propozycje pokazywać jako wybór do zatwierdzenia.",
+            "AI może podpowiedzieć kategorię lub ujednolicić jednostki. Nie powinno jednak zmieniać prawdopodobnej wartości w potwierdzony fakt o produkcie."
+          ]
+        },
+        {
+          "heading": "Błąd jednej pozycji nie zatrzymuje całej partii",
+          "bodyParagraphs": [
+            "Niepoprawny produkt nie powinien usuwać wyników dla pozostałych. Każda pozycja potrzebuje własnego statusu: gotowa do kontroli, brak danych, błąd, zaakceptowana albo zakończona.",
+            "Ponowienie powinno dotyczyć tylko nieudanego kroku. To ważne, gdy zdjęcie, kategoria lub dostęp do platformy zawiedzie dla jednego produktu."
+          ]
+        },
+        {
+          "heading": "Obecny zakres FlipIt",
+          "bodyParagraphs": [
+            "FlipIt pozwala obecnie przygotowywać i sprawdzać pojedyncze szkice ofert. Nie ma jeszcze ogólnego importu partii z CSV, arkusza lub katalogu sklepu.",
+            "Najpierw sprawdź powtarzalny proces na małej próbce. Funkcja pracy partiami ma sens, gdy kilka prawdziwych produktów korzysta z tych samych danych i reguł platformy docelowej."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Ile produktów powinna mieć pierwsza partia?", "a": "Pięć do dziesięciu podobnych produktów wystarczy, aby znaleźć braki i powtarzalne reguły bez tworzenia dużego zadania naprawczego." },
+        { "q": "Czy domyślnie zaznaczać wszystkie oferty?", "a": "Nie. Przetworzenie całości powinno wymagać wyraźnego wyboru. Mniejszą partię łatwiej sprawdzić i ponowić." },
+        { "q": "Czy AI może wypełnić wszystkie brakujące pola?", "a": "Nie. Może podpowiadać kategorię, treść lub ujednoliconą wartość, ale brakujące fakty wymagane przez platformę musi potwierdzić sprzedawca." },
+        { "q": "Czy FlipIt obsługuje już masowy import katalogu?", "a": "Jeszcze nie. Obecny proces skupia się na pojedynczych szkicach i operacjach zależnych od konkretnego marketplace'u." }
+      ],
+      "relatedLinksTitle": "Powiązane procesy",
+      "relatedLinks": [
+        { "routeKey": "shopifyToAllegro", "text": "Przenieś wybrane produkty z Shopify na Allegro" },
+        { "routeKey": "reuseProductCatalogue", "text": "Wykorzystaj jeden katalog na kilku marketplace'ach" },
+        { "routeKey": "stockSyncAcrossChannels", "text": "Zaplanuj aktualizację stanów i sprzedanych produktów" }
+      ],
+      "sourcesTitle": "Dokumentacja oficjalna",
+      "sources": [
+        { "text": "Model produktów Shopify", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "Opis Inventory API eBay", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" },
+        { "text": "Etsy Open API v3", "href": "https://developers.etsy.com/documentation/" }
+      ],
+      "ctaTitle": "Sprawdź proces na jednej ofercie",
+      "ctaDescription": "Przygotuj prawdziwy szkic i zapisz pola, które później będą powtarzać się w całej partii.",
+      "ctaButtonText": "Utwórz szkic",
+      "ctaFooterText": "Masz już konto?",
+      "ctaFooterLinkText": "Zaloguj się",
+      "keywords": ["masowe wystawianie ofert", "wystawianie ofert partiami", "masowe dodawanie produktów Allegro", "import ofert marketplace", "hurtowe wystawianie ogłoszeń"]
+    }
+  },
+  "reuseProductCatalogue": {
+    "en": {
+      "pageTitle": "Reuse One Product Catalogue Across Marketplaces | FlipIt",
+      "pageDescription": "Learn how to separate shared product facts from marketplace categories, attributes and policies so one catalogue can support several reviewed listing drafts.",
+      "cardTitle": "Reuse one catalogue across marketplaces",
+      "cardDescription": "Keep shared product facts in one place, then add the category, attributes and policies required by each destination.",
+      "cardBadge": "Data mapping",
+      "heroLabel": "Catalogue mapping guide",
+      "heroTitle": "One product catalogue",
+      "heroTitleHighlight": "several marketplace drafts",
+      "heroSubtitle": "Reuse the facts that stay true everywhere. Keep categories, required fields, language and seller policies separate for each destination.",
+      "heroBadges": ["Shared product facts", "Destination fields", "No invented data"],
+      "highlightsTitle": "The useful split",
+      "highlights": [
+        "Store stable facts once: SKU, images, brand, model and condition notes.",
+        "Keep category, attributes, delivery and price rules per marketplace.",
+        "Show missing facts to the seller instead of filling them with guesses."
+      ],
+      "sections": [
+        {
+          "heading": "Build a small shared product record",
+          "bodyParagraphs": [
+            "The shared record should contain facts that remain true whichever channel is used: internal SKU, source images, brand, model, dimensions, condition notes and identifiers that are actually known.",
+            "A marketplace title or category is not always a universal fact. Keep the shared record factual and let each destination add its own selling format."
+          ]
+        },
+        {
+          "heading": "Treat each destination as an overlay",
+          "bodyParagraphs": [
+            "An Allegro offer may need category parameters and sales settings. eBay separates inventory items from offers and requires marketplace, category, price and business policies. Etsy uses its own taxonomy and shop settings.",
+            "These destination fields belong beside the shared product, not inside one overloaded description. This makes corrections easier and prevents a Facebook or Vinted phrase from leaking into an eBay offer."
+          ]
+        },
+        {
+          "heading": "Category mapping is a search problem",
+          "bodyParagraphs": [
+            "A source category may be broad while the destination expects a deeper path. Use the source category, title and known attributes to search for likely matches, then show the path for review.",
+            "Save confirmed mappings for repeated product types. Do not force a universal mapping when the correct category depends on material, age, intended use or another missing fact."
+          ]
+        },
+        {
+          "heading": "Required attributes need provenance",
+          "bodyParagraphs": [
+            "Every value should have a clear origin: source catalogue, seller input, provider metadata or an unconfirmed suggestion. That distinction matters for ISBN, EAN, brand, RAM, storage, screen size and safety information.",
+            "Image analysis may suggest a visible brand or product type. It cannot reliably confirm hidden hardware, an exact screen size or a product identifier. Ask when accuracy matters."
+          ]
+        },
+        {
+          "heading": "Write for the marketplace and language",
+          "bodyParagraphs": [
+            "A translated title is not automatically a good destination title. Length limits, buyer vocabulary, condition wording and important search terms differ by marketplace and country.",
+            "Start from the same product facts, then write a natural draft for the destination. Keep the original facts available so the seller can compare what changed."
+          ]
+        },
+        {
+          "heading": "Current FlipIt boundary",
+          "bodyParagraphs": [
+            "FlipIt uses a shared item and marketplace-specific draft workflow, but its providers have different maturity and available actions. Allegro, eBay and Etsy use official API beta paths; OLX is experimental; Vinted and Facebook rely on limited session-based workflows.",
+            "No marketplace workflow is production-certified, and FlipIt does not yet provide a general external catalogue connector. Review the available action for the chosen provider before treating a draft as publishable."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Can one title be used on every marketplace?", "a": "It can be a starting point, but destination length, vocabulary and category context often require a separate title." },
+        { "q": "How should missing attributes be handled?", "a": "Show them clearly, propose a value only when there is evidence, and ask the seller to confirm required facts that remain uncertain." },
+        { "q": "Can an image provide an ISBN or exact phone specification?", "a": "Not reliably. Images may support recognition, but hidden specifications and identifiers should come from trusted product data or seller confirmation." },
+        { "q": "Does FlipIt connect to an external product catalogue today?", "a": "Not generally. FlipIt currently works with its own item records and provider-specific listing workflows." }
+      ],
+      "relatedLinksTitle": "Related guides",
+      "relatedLinks": [
+        { "routeKey": "shopifyToAllegro", "text": "Use a shop catalogue to prepare Allegro offers" },
+        { "routeKey": "bulkMarketplaceListings", "text": "Prepare selected products in batches" },
+        { "routeKey": "etsyListingTool", "text": "Understand the current Etsy draft workflow" }
+      ],
+      "sourcesTitle": "Official documentation",
+      "sources": [
+        { "text": "Shopify product model", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "eBay Inventory API overview", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" },
+        { "text": "Etsy Open API v3", "href": "https://developers.etsy.com/documentation/" }
+      ],
+      "ctaTitle": "Prepare one product for review",
+      "ctaDescription": "Add the known facts once, then check how the draft changes for the marketplace you choose.",
+      "ctaButtonText": "Add a product",
+      "ctaFooterText": "Already have an account?",
+      "ctaFooterLinkText": "Log in",
+      "keywords": ["product catalogue marketplaces", "reuse product data", "marketplace category mapping", "cross marketplace catalogue", "marketplace attribute mapping"]
+    },
+    "pl": {
+      "pageTitle": "Jeden katalog produktów na wielu marketplace'ach | FlipIt",
+      "pageDescription": "Jak oddzielić wspólne dane produktu od kategorii, parametrów i zasad platformy, aby jeden katalog wspierał kilka sprawdzanych szkiców ofert.",
+      "cardTitle": "Jeden katalog na kilku marketplace'ach",
+      "cardDescription": "Wspólne fakty o produkcie trzymaj w jednym miejscu, a kategorię, parametry i zasady dodawaj osobno dla każdej platformy.",
+      "cardBadge": "Mapowanie danych",
+      "heroLabel": "Poradnik mapowania katalogu",
+      "heroTitle": "Jeden katalog produktów",
+      "heroTitleHighlight": "kilka różnych ofert",
+      "heroSubtitle": "Wykorzystaj ponownie dane, które są prawdziwe wszędzie. Kategorie, wymagane pola, język i zasady sprzedaży dopasuj osobno do każdego marketplace'u.",
+      "heroBadges": ["Wspólne fakty", "Pola platformy", "Bez zgadywania danych"],
+      "highlightsTitle": "Praktyczny podział danych",
+      "highlights": [
+        "Raz zapisujesz SKU, zdjęcia, markę, model i opis stanu.",
+        "Kategorię, parametry, dostawę i reguły ceny trzymasz osobno dla platformy.",
+        "Brakujące fakty pokazujesz sprzedawcy, zamiast wpisywać przypadkową wartość."
+      ],
+      "sections": [
+        {
+          "heading": "Wspólny rekord produktu powinien być prosty",
+          "bodyParagraphs": [
+            "Zapisz w nim fakty, które nie zmieniają się wraz z kanałem sprzedaży: wewnętrzne SKU, zdjęcia źródłowe, markę, model, wymiary, opis stanu oraz naprawdę znane identyfikatory.",
+            "Tytuł oferty lub kategoria nie zawsze jest faktem uniwersalnym. Rekord źródłowy powinien pozostać rzeczowy, a sposób sprzedaży może być dopasowany osobno."
+          ]
+        },
+        {
+          "heading": "Każdy marketplace dodaje własną warstwę",
+          "bodyParagraphs": [
+            "Oferta Allegro może wymagać parametrów kategorii i ustawień sprzedaży. eBay rozdziela produkt magazynowy od oferty i wymaga między innymi rynku, kategorii, ceny oraz zasad konta. Etsy ma własną taksonomię i ustawienia sklepu.",
+            "Takie pola powinny znajdować się obok wspólnych danych, a nie w jednym przeładowanym opisie. Dzięki temu fragment przeznaczony dla Vinted lub Facebooka nie trafia przypadkiem do oferty eBay."
+          ]
+        },
+        {
+          "heading": "Mapowanie kategorii przypomina wyszukiwanie",
+          "bodyParagraphs": [
+            "Kategoria źródłowa może być ogólna, a platforma docelowa oczekuje głębszej ścieżki. Tytuł, znane parametry i poprzednia kategoria pomagają znaleźć możliwe dopasowania, które potem trzeba pokazać do kontroli.",
+            "Potwierdzone mapowania warto zapisywać dla powtarzalnych produktów. Nie należy wymuszać jednej reguły, gdy poprawna kategoria zależy od materiału, wieku, zastosowania albo innego brakującego faktu."
+          ]
+        },
+        {
+          "heading": "Wiadomo, skąd pochodzi każdy parametr",
+          "bodyParagraphs": [
+            "Przy każdej wartości warto rozróżnić źródło: katalog, dane sprzedawcy, metadane platformy albo niepotwierdzona sugestia. To szczególnie ważne dla ISBN, EAN, marki, RAM, pamięci, rozmiaru ekranu i danych bezpieczeństwa.",
+            "Analiza zdjęcia może podpowiedzieć widoczną markę lub typ produktu. Nie potwierdzi ukrytych podzespołów, dokładnego rozmiaru ekranu ani identyfikatora produktu. W takim miejscu trzeba zapytać."
+          ]
+        },
+        {
+          "heading": "Opis dopasowany do języka i miejsca sprzedaży",
+          "bodyParagraphs": [
+            "Przetłumaczony tytuł nie zawsze jest dobrym tytułem oferty. Limity długości, słownictwo kupujących, opis stanu i ważne frazy różnią się między krajami oraz platformami.",
+            "Punktem wyjścia są te same fakty, ale szkic powinien brzmieć naturalnie dla miejsca sprzedaży. Dane źródłowe pozostają widoczne, aby sprzedawca mógł sprawdzić zmiany."
+          ]
+        },
+        {
+          "heading": "Obecny zakres FlipIt",
+          "bodyParagraphs": [
+            "FlipIt korzysta ze wspólnego produktu i szkiców dopasowanych do platform, ale dostawcy mają różny poziom gotowości. Allegro, eBay i Etsy korzystają z oficjalnych ścieżek API w wersji beta, OLX jest eksperymentalny, a Vinted i Facebook mają ograniczone procesy sesyjne.",
+            "Żaden proces nie ma certyfikacji produkcyjnej, a FlipIt nie oferuje jeszcze ogólnego połączenia z zewnętrznym katalogiem. Przed publikacją trzeba sprawdzić operacje dostępne dla wybranego dostawcy."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Czy jeden tytuł pasuje do każdego marketplace'u?", "a": "Może być punktem wyjścia, ale limit długości, słownictwo i kontekst kategorii często wymagają osobnej wersji." },
+        { "q": "Co zrobić z brakującymi parametrami?", "a": "Pokaż je jasno, podpowiadaj tylko na podstawie dowodów, a wymagane fakty pozostaw do potwierdzenia sprzedawcy." },
+        { "q": "Czy zdjęcie wystarczy do ustalenia ISBN albo dokładnej pamięci telefonu?", "a": "Nie. Zdjęcie pomaga rozpoznać przedmiot, ale ukryte parametry i identyfikatory muszą pochodzić z wiarygodnych danych lub od sprzedawcy." },
+        { "q": "Czy FlipIt łączy się dziś z zewnętrznym katalogiem?", "a": "Nie w sposób ogólny. FlipIt pracuje obecnie na własnych rekordach produktów i procesach ofert zależnych od dostawcy." }
+      ],
+      "relatedLinksTitle": "Powiązane poradniki",
+      "relatedLinks": [
+        { "routeKey": "shopifyToAllegro", "text": "Wykorzystaj katalog sklepu do ofert Allegro" },
+        { "routeKey": "bulkMarketplaceListings", "text": "Przygotuj wybrane produkty partiami" },
+        { "routeKey": "etsyListingTool", "text": "Sprawdź obecny proces szkicu Etsy" }
+      ],
+      "sourcesTitle": "Dokumentacja oficjalna",
+      "sources": [
+        { "text": "Model produktów Shopify", "href": "https://shopify.dev/docs/api/admin-graphql/latest/objects/Product" },
+        { "text": "Opis Inventory API eBay", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" },
+        { "text": "Etsy Open API v3", "href": "https://developers.etsy.com/documentation/" }
+      ],
+      "ctaTitle": "Przygotuj jeden produkt do kontroli",
+      "ctaDescription": "Dodaj znane fakty raz, a potem sprawdź, jak zmienia się szkic dla wybranego marketplace'u.",
+      "ctaButtonText": "Dodaj produkt",
+      "ctaFooterText": "Masz już konto?",
+      "ctaFooterLinkText": "Zaloguj się",
+      "keywords": ["katalog produktów marketplace", "jeden katalog wiele platform", "mapowanie kategorii marketplace", "mapowanie parametrów Allegro", "dane produktów crosslisting"]
+    }
+  },
+  "stockSyncAcrossChannels": {
+    "en": {
+      "pageTitle": "Stock Sync Across Marketplaces: Avoid Overselling | FlipIt",
+      "pageDescription": "Learn how a clear stock authority, stable SKUs, webhooks, polling and sold-state rules reduce overselling across shops and marketplaces.",
+      "cardTitle": "Stock and sold-item updates across channels",
+      "cardDescription": "Choose one stock authority, define what happens after a sale, and understand where webhooks, polling and manual checks fit.",
+      "cardBadge": "Inventory safety",
+      "heroLabel": "Inventory workflow guide",
+      "heroTitle": "Stock sync across marketplaces",
+      "heroTitleHighlight": "starts with one source of truth",
+      "heroSubtitle": "Before connecting databases and APIs, decide which system owns stock, how products are identified and what must happen when one item is sold.",
+      "heroBadges": ["One stock authority", "Stable SKU", "Sold stays sold"],
+      "highlightsTitle": "Three rules before automation",
+      "highlights": [
+        "One system decides the available quantity.",
+        "Every channel listing links back to a stable internal product or SKU.",
+        "A sold item cannot become active again because of an old refresh."
+      ],
+      "sections": [
+        {
+          "heading": "Choose the stock authority first",
+          "bodyParagraphs": [
+            "The source of truth may be Shopify, WooCommerce, an ERP, Base, a warehouse system or a simple spreadsheet. Name one authority before deciding which connector to build.",
+            "Other channels may report orders and listing status, but conflicting quantities need one written rule. Without it, two correct API responses can still produce the wrong business result."
+          ]
+        },
+        {
+          "heading": "Link every offer to a stable product",
+          "bodyParagraphs": [
+            "Use an internal product ID or SKU that does not change when a title, price or marketplace category changes. Store each provider listing ID as a link to that product, not as the product itself.",
+            "Unique items usually have quantity one. Variants and multi-quantity products need an additional mapping for size, colour or warehouse location. Do not combine these cases silently."
+          ]
+        },
+        {
+          "heading": "Sold should be an absorbing state",
+          "bodyParagraphs": [
+            "When an item is confirmed sold, an older provider refresh must not turn it active again. Publishing and updating should stop before any remote call unless an authorised user explicitly reopens the item.",
+            "Removing one marketplace listing should not erase the sold state. If other channels still contain the item, their withdrawal can continue as a separate operation with visible results."
+          ]
+        },
+        {
+          "heading": "Webhooks, polling and manual checks have different jobs",
+          "bodyParagraphs": [
+            "A signed webhook can report a supported event soon after it happens. Polling checks the provider on a schedule when no suitable event exists. A manual refresh is the honest fallback for providers with limited access.",
+            "Every incoming event or poll result should be idempotent, which means processing it twice must not sell, reopen or withdraw the item twice. Delays and partial failures should be visible to the seller."
+          ]
+        },
+        {
+          "heading": "A safe first version can remain manual",
+          "bodyParagraphs": [
+            "A pilot does not need full two-way synchronization. Keep stock in the existing shop, mark selected products as reserved during the test and use a written same-day sold checklist.",
+            "Build a live connector only after paying customers name the same stock system and the required update time. Read-only import should come before write-back."
+          ]
+        },
+        {
+          "heading": "Current FlipIt boundary",
+          "bodyParagraphs": [
+            "FlipIt does not currently provide live inventory and order synchronization across marketplaces. eBay and Etsy have beta status polling through import, while Allegro, OLX, Vinted and Facebook do not provide a certified sold-state workflow in FlipIt.",
+            "Use FlipIt for listing preparation and provider-dependent actions, not as the stock authority. Keep the existing inventory system responsible for quantity until a specific connector has been built and tested."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Do I need stock synchronization before testing FlipIt?", "a": "No. A small listing-preparation pilot can use selected or reserved products and a manual sold checklist. Do not promise automatic stock control during that test." },
+        { "q": "Which system should be the source of truth?", "a": "Usually the system that already owns quantity and fulfils orders, such as the shop, ERP or warehouse tool. Decide this with the customer rather than assuming FlipIt should take over." },
+        { "q": "Are webhooks always better than polling?", "a": "No. Webhooks are useful only for events the provider actually sends. Polling and manual checks remain necessary when event coverage is incomplete." },
+        { "q": "Does FlipIt prevent overselling today?", "a": "No. FlipIt does not currently offer complete cross-channel stock synchronization or a guarantee against overselling." }
+      ],
+      "relatedLinksTitle": "Plan the surrounding workflow",
+      "relatedLinks": [
+        { "routeKey": "reuseProductCatalogue", "text": "Separate shared product facts from destination data" },
+        { "routeKey": "bulkMarketplaceListings", "text": "Prepare a controlled product batch" },
+        { "routeKey": "shopifyToAllegro", "text": "Test Shopify-to-Allegro catalogue expansion" }
+      ],
+      "sourcesTitle": "Official documentation",
+      "sources": [
+        { "text": "Shopify webhooks", "href": "https://shopify.dev/docs/api/webhooks/latest" },
+        { "text": "WooCommerce webhooks", "href": "https://developer.woocommerce.com/docs/apis/rest-api/v2/webhooks" },
+        { "text": "eBay Inventory API overview", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" }
+      ],
+      "ctaTitle": "Prepare listings without changing your stock system",
+      "ctaDescription": "Use FlipIt for a reviewed listing draft while your existing shop or inventory tool remains the stock authority.",
+      "ctaButtonText": "Prepare a draft",
+      "ctaFooterText": "Already use FlipIt?",
+      "ctaFooterLinkText": "Open your account",
+      "keywords": ["stock sync marketplaces", "inventory sync ecommerce", "avoid overselling marketplaces", "sold item synchronization", "Shopify marketplace inventory sync"]
+    },
+    "pl": {
+      "pageTitle": "Synchronizacja stanów między marketplace'ami | FlipIt",
+      "pageDescription": "Jak ograniczyć podwójną sprzedaż dzięki jednemu źródłu stanu, stabilnym SKU, webhookom, odpytywaniu API i jasnym regułom dla sprzedanych produktów.",
+      "cardTitle": "Stany magazynowe i sprzedane produkty",
+      "cardDescription": "Wskaż główne źródło stanu, ustal reakcję na sprzedaż i dobierz webhooki, odpytywanie albo kontrolę ręczną.",
+      "cardBadge": "Bezpieczeństwo stanów",
+      "heroLabel": "Poradnik obsługi stanów",
+      "heroTitle": "Synchronizacja stanów marketplace",
+      "heroTitleHighlight": "zaczyna się od jednego źródła",
+      "heroSubtitle": "Zanim połączysz bazy i API, ustal system odpowiedzialny za stan, sposób identyfikacji produktów i reakcję po sprzedaży jednej sztuki.",
+      "heroBadges": ["Jedno źródło stanu", "Stabilne SKU", "Sprzedane pozostaje sprzedane"],
+      "highlightsTitle": "Trzy zasady przed automatyzacją",
+      "highlights": [
+        "Jeden system decyduje o dostępnej liczbie sztuk.",
+        "Każda oferta na platformie wskazuje ten sam wewnętrzny produkt lub SKU.",
+        "Stare odświeżenie nie może ponownie aktywować sprzedanego produktu."
+      ],
+      "sections": [
+        {
+          "heading": "Najpierw wskaż system odpowiedzialny za stan",
+          "bodyParagraphs": [
+            "Źródłem może być Shopify, WooCommerce, ERP, Base, system magazynowy albo zwykły arkusz. Trzeba je wskazać przed wyborem pierwszego konektora.",
+            "Pozostałe kanały przekazują zamówienia i statusy ofert, ale konflikt liczby sztuk wymaga jednej zapisanej reguły. Dwie poprawne odpowiedzi API mogą nadal prowadzić do złej decyzji biznesowej."
+          ]
+        },
+        {
+          "heading": "Każda oferta musi wskazywać stabilny produkt",
+          "bodyParagraphs": [
+            "Użyj wewnętrznego identyfikatora lub SKU, które nie zmienia się wraz z tytułem, ceną czy kategorią. Identyfikator oferty dostawcy jest powiązaniem z produktem, a nie samym produktem.",
+            "Unikalny przedmiot ma zwykle jedną sztukę. Warianty i większa liczba sztuk wymagają dodatkowego mapowania rozmiaru, koloru lub magazynu. Tych przypadków nie należy łączyć po cichu."
+          ]
+        },
+        {
+          "heading": "Status sprzedany nie znika po odświeżeniu",
+          "bodyParagraphs": [
+            "Po potwierdzeniu sprzedaży starsza odpowiedź platformy nie może ponownie aktywować produktu. Publikację i aktualizację należy zatrzymać przed wywołaniem zewnętrznym, chyba że uprawniona osoba wyraźnie otworzy produkt ponownie.",
+            "Usunięcie jednej oferty z marketplace'u nie może wymazać statusu sprzedaży. Wycofanie pozostałych ofert może działać osobno, z widocznym wynikiem dla każdego kanału."
+          ]
+        },
+        {
+          "heading": "Webhook, odpytywanie i kontrola ręczna pełnią różne role",
+          "bodyParagraphs": [
+            "Podpisany webhook może szybko przekazać obsługiwane zdarzenie. Odpytywanie okresowo sprawdza stan, gdy dostawca nie wysyła potrzebnego zdarzenia. Ręczne odświeżenie jest uczciwym wyjściem dla platform z ograniczonym dostępem.",
+            "Każde zdarzenie lub wynik odpytywania powinien być idempotentny: dwukrotne przetworzenie nie może dwa razy sprzedać, otworzyć ani wycofać produktu. Opóźnienia i częściowe błędy muszą być widoczne."
+          ]
+        },
+        {
+          "heading": "Pierwszy test może pozostać ręczny",
+          "bodyParagraphs": [
+            "Pilot nie wymaga od razu dwukierunkowej synchronizacji. Stan nadal prowadzi obecny sklep, wybrane produkty można oznaczyć jako zarezerwowane, a sprzedaż sprawdzać według prostej listy tego samego dnia.",
+            "Konektor czasu rzeczywistego ma sens, gdy płacący klienci wskazują ten sam system oraz wymagany czas aktualizacji. Najpierw warto wdrożyć odczyt, a dopiero później zapis zwrotny."
+          ]
+        },
+        {
+          "heading": "Obecny zakres FlipIt",
+          "bodyParagraphs": [
+            "FlipIt nie zapewnia obecnie bieżącej synchronizacji magazynu i zamówień między marketplace'ami. eBay i Etsy mają w FlipIt odpytywanie statusu w wersji beta przez import, natomiast Allegro, OLX, Vinted i Facebook nie mają certyfikowanego procesu stanu sprzedaży.",
+            "FlipIt służy do przygotowania ofert i operacji zależnych od dostawcy, a nie jako główne źródło stanu. Za liczbę sztuk powinien odpowiadać dotychczasowy system, dopóki konkretny konektor nie zostanie zbudowany i przetestowany."
+          ]
+        }
+      ],
+      "faq": [
+        { "q": "Czy trzeba mieć synchronizację stanów przed testem FlipIt?", "a": "Nie. Mały pilot przygotowania ofert może korzystać z wybranych lub zarezerwowanych produktów oraz ręcznej listy sprzedaży. Nie należy wtedy obiecywać automatycznej kontroli stanów." },
+        { "q": "Który system powinien być źródłem stanu?", "a": "Zwykle ten, który już przechowuje liczbę sztuk i obsługuje zamówienia: sklep, ERP albo magazyn. Trzeba to ustalić z klientem, zamiast z góry przenosić tę rolę do FlipIt." },
+        { "q": "Czy webhook jest zawsze lepszy od odpytywania?", "a": "Nie. Webhook pomaga tylko dla zdarzeń faktycznie wysyłanych przez dostawcę. Przy niepełnej obsłudze nadal potrzebne jest odpytywanie albo kontrola ręczna." },
+        { "q": "Czy FlipIt chroni dziś przed podwójną sprzedażą?", "a": "Nie. FlipIt nie oferuje obecnie pełnej synchronizacji stanów między kanałami ani gwarancji ochrony przed podwójną sprzedażą." }
+      ],
+      "relatedLinksTitle": "Zaplanuj cały proces",
+      "relatedLinks": [
+        { "routeKey": "reuseProductCatalogue", "text": "Oddziel wspólne dane produktu od pól platformy" },
+        { "routeKey": "bulkMarketplaceListings", "text": "Przygotuj kontrolowaną partię produktów" },
+        { "routeKey": "shopifyToAllegro", "text": "Sprawdź rozszerzenie Shopify na Allegro" }
+      ],
+      "sourcesTitle": "Dokumentacja oficjalna",
+      "sources": [
+        { "text": "Webhooki Shopify", "href": "https://shopify.dev/docs/api/webhooks/latest" },
+        { "text": "Webhooki WooCommerce", "href": "https://developer.woocommerce.com/docs/apis/rest-api/v2/webhooks" },
+        { "text": "Opis Inventory API eBay", "href": "https://developer.ebay.com/api-docs/sell/inventory/static/overview.html" }
+      ],
+      "ctaTitle": "Przygotuj oferty bez zmiany systemu magazynowego",
+      "ctaDescription": "Użyj FlipIt do przygotowania szkicu, a dotychczasowy sklep lub system magazynowy pozostaw jako źródło liczby sztuk.",
+      "ctaButtonText": "Przygotuj szkic",
+      "ctaFooterText": "Korzystasz już z FlipIt?",
+      "ctaFooterLinkText": "Przejdź do konta",
+      "keywords": ["synchronizacja stanów magazynowych", "synchronizacja marketplace", "jak uniknąć podwójnej sprzedaży", "stany Shopify Allegro", "synchronizacja ofert Allegro"]
+    }
+  }
+}

@@ -473,8 +473,20 @@ test('OLX city, district, and delivery reach publish payload and reset with city
   await districtSelect.click();
   await page.getByRole('option', { name: 'Old Town' }).click();
 
-  await page.getByRole('button', { name: 'Publish Item' }).click();
+  const publishButton = page.getByRole('button', { name: 'Publish Item' });
+  await publishButton.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Confirm publishing' });
+  await expect(confirmation).toContainText('OLX');
+  expect(publishPayloads).toHaveLength(0);
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toBeHidden();
+  expect(publishPayloads).toHaveLength(0);
+  await publishButton.click();
+  await confirmation.getByRole('button', { name: 'Confirm and publish' }).click();
   await expect.poll(() => publishPayloads.length).toBe(1);
+  const outcome = page.getByRole('region', { name: 'Publishing result' });
+  await expect(outcome).toContainText('Failed');
+  await expect(outcome.getByRole('button', { name: 'Retry' })).toBeVisible();
   expect(publishPayloads[0]).toMatchObject({
     platforms: ['olx'],
     platform_listing_overrides: {
@@ -504,6 +516,7 @@ test('OLX city, district, and delivery reach publish payload and reset with city
 
   await page.getByRole('checkbox', { name: 'Parcel locker' }).click();
   await page.getByRole('button', { name: 'Publish Item' }).click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
   await expect.poll(() => publishPayloads.length).toBe(2);
   expect(publishPayloads[1]).toMatchObject({
     platform_listing_overrides: {
@@ -551,6 +564,7 @@ test('OLX city, district, and delivery reach publish payload and reset with city
   await expect(districtSelect).toHaveAttribute('aria-required', 'false');
   await expect(page.getByRole('button', { name: /OLX Ready/ })).toBeVisible();
   await page.getByRole('button', { name: 'Publish Item' }).click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
   await expect.poll(() => publishPayloads.length).toBe(3);
   expect(publishPayloads[2]).toMatchObject({
     platform_listing_overrides: {

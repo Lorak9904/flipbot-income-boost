@@ -55,7 +55,7 @@ export function SEOHead({
       '@type': 'Organization',
       name: 'FlipIt',
       url: SITE_URL,
-      logo: `${SITE_URL}/favicon.ico`,
+      logo: `${SITE_URL}/brand/flipit-icon.svg`,
     };
 
     return Array.isArray(structuredData)

@@ -34,27 +34,23 @@ export const MarketingCtaBanner = ({
 }: MarketingCtaBannerProps) => {
   return (
     <div
-      className={`relative mx-auto w-full ${maxWidthClassName} overflow-hidden rounded-xl border border-white/10 bg-neutral-950/90 p-6 text-center shadow-lg md:p-8 md:text-left ${className}`}
+      className={`mx-auto w-full ${maxWidthClassName} rounded-xl border border-border bg-card p-5 text-foreground sm:p-6 ${className}`}
     >
-      <div
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/55 to-transparent"
-        aria-hidden="true"
-      />
-      <div className="relative grid gap-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div>
           {eyebrow && (
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-cyan-200">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-clay/20 bg-clay/10 px-3 py-1 text-xs font-semibold text-clay">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {eyebrow}
             </span>
           )}
 
-          <h2 className="text-3xl font-extrabold leading-tight text-white md:text-4xl">
+          <h2 className="text-3xl font-extrabold leading-tight text-foreground md:text-4xl">
             {title}
           </h2>
 
           {description && (
-            <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-300 md:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
               {description}
             </p>
           )}
@@ -64,19 +60,19 @@ export const MarketingCtaBanner = ({
               {proofPoints.map((point) => (
                 <span
                   key={point}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-neutral-200"
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1.5 text-sm text-foreground"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-300" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-clay" aria-hidden="true" />
                   {point}
                 </span>
               ))}
             </div>
           )}
 
-          {footer && <div className="mt-5 text-sm leading-6 text-neutral-400">{footer}</div>}
+          {footer && <div className="mt-5 text-sm leading-6 text-muted-foreground">{footer}</div>}
         </div>
 
-        <div className="flex w-full flex-col items-stretch gap-3 md:w-[15rem]">
+        <div className="flex w-full flex-col items-stretch gap-3 lg:w-[12rem]">
           <HeroCTA asChild className="w-full justify-center">
             <Link to={primaryAction.href} onClick={primaryAction.onClick}>
               {primaryAction.text}

@@ -21,20 +21,20 @@ export function CookieConsentManager() {
   }, []);
 
   return (
-    <section className="mt-6 rounded-2xl border border-white/10 bg-neutral-950/85 p-6" aria-labelledby="cookie-preferences-title">
-      <h2 id="cookie-preferences-title" className="text-xl font-semibold text-white">
+    <section id="cookie-preferences" className="mt-8 scroll-mt-24 rounded-lg border border-border bg-muted p-5" aria-labelledby="cookie-preferences-title">
+      <h2 id="cookie-preferences-title" className="text-xl font-semibold">
         {language === 'pl' ? 'Ustawienia opcjonalnych technologii' : 'Optional technology settings'}
       </h2>
-      <p className="mt-3 text-sm leading-6 text-neutral-300">
+      <p className="mt-3 text-sm leading-6 text-muted-foreground" aria-live="polite">
         {language === 'pl'
           ? `Opcjonalna analityka, nagrania sesji i czat są obecnie ${optionalEnabled ? 'włączone' : 'wyłączone'}. Zmiana działa od razu.`
           : `Optional analytics, session replay, and chat are currently ${optionalEnabled ? 'enabled' : 'disabled'}. Changes take effect immediately.`}
       </p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <Button type="button" onClick={() => persistCookieConsentChoice('accepted')} disabled={optionalEnabled}>
+        <Button type="button" className="min-h-11" onClick={() => persistCookieConsentChoice('accepted')} disabled={optionalEnabled}>
           {language === 'pl' ? 'Włącz opcjonalne' : 'Allow optional'}
         </Button>
-        <Button type="button" variant="outline" onClick={() => persistCookieConsentChoice('essential')} disabled={!optionalEnabled}>
+        <Button type="button" variant="outline" className="min-h-11" onClick={() => persistCookieConsentChoice('essential')} disabled={!optionalEnabled}>
           {language === 'pl' ? 'Wycofaj zgodę opcjonalną' : 'Withdraw optional consent'}
         </Button>
       </div>

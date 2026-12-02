@@ -1,3 +1,4 @@
+import { getListingStatusClasses } from '@/lib/listing-status-styles';
 import {
   useState,
   useEffect,
@@ -22,7 +23,10 @@ import { Card } from '@/components/ui/card';
 import { BackButtonGradient, BackButtonGhost } from '@/components/ui/button-presets';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Check, Loader2, Pencil, X } from 'lucide-react';
@@ -32,7 +36,6 @@ import { resolveItemImageUrl } from '@/lib/images';
 import { ImagePreview } from '@/components/ImagePreview';
 import { ItemActions } from '@/components/ItemActions';
 import { useQuery } from '@tanstack/react-query';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { itemDetailTranslations } from '@/utils/translations/item-detail-translations';
 import { fetchPlatformHealth, toPlatformConnectedMap } from '@/lib/api/platform-health';
@@ -98,6 +101,8 @@ const ItemDetailPage = () => {
   const [previewIndex, setPreviewIndex] = useState(0);
   const [deletePlatform, setDeletePlatform] = useState<Platform | null>(null);
   const [isDeletingPlatform, setIsDeletingPlatform] = useState(false);
+  const removeTriggerRef = useRef<HTMLButtonElement>(null);
+  const listingTitleRef = useRef<HTMLHeadingElement>(null);
   const loginRedirect = `${getLocalizedPathForCurrentLanguage('/login')}?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`;
 
   // Fetch connected platforms for action buttons
@@ -200,14 +205,7 @@ const ItemDetailPage = () => {
     }
   };
 
-  const getStatusBadgeClass = (statusValue: string) => {
-    if (statusValue === 'active') return 'bg-green-500/20 text-green-400 border-green-500/50';
-    if (statusValue === 'sold') return 'bg-blue-500/20 text-blue-400 border-blue-500/50';
-    if (statusValue === 'draft') return 'bg-neutral-700/50 text-neutral-300 border-neutral-600';
-    if (statusValue === 'blocked') return 'bg-red-500/20 text-red-400 border-red-500/50';
-    if (statusValue === 'removed') return 'bg-neutral-500/20 text-neutral-300 border-neutral-500/50';
-    return 'bg-amber-500/20 text-amber-400 border-amber-500/50';
-  };
+
 
   const aiFieldLabels: Record<RegeneratableItemField, string> = {
     title: reviewT.labels.title,
@@ -341,7 +339,7 @@ const ItemDetailPage = () => {
 
     if (isEditing) {
       const sharedClassName =
-        'border-cyan-400/50 bg-neutral-950/80 text-white shadow-none focus-visible:ring-cyan-400';
+        'border-control bg-input text-foreground shadow-none focus-visible:ring-ring';
       const editor = isTitle ? (
         <Input
           value={fieldDrafts.title}
@@ -378,7 +376,7 @@ const ItemDetailPage = () => {
               disabled={isSaving}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => void saveInlineField(field)}
-              className="h-11 w-11 border border-emerald-400/20 bg-emerald-400/5 text-emerald-300 hover:bg-emerald-400/10 hover:text-emerald-100"
+              className="h-11 w-11 border border-confirmed/30 bg-confirmed-surface text-confirmed hover:bg-muted"
             >
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             </Button>
@@ -390,7 +388,7 @@ const ItemDetailPage = () => {
               disabled={isSaving}
               onMouseDown={(event) => event.preventDefault()}
               onClick={cancelInlineEdit}
-              className="h-11 w-11 border border-neutral-700 bg-neutral-900/60 text-neutral-300 hover:bg-neutral-800 hover:text-white"
+              className="h-11 w-11 border border-control bg-input text-foreground hover:bg-muted"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -403,13 +401,15 @@ const ItemDetailPage = () => {
       <div className={isTitle ? 'flex items-start gap-3' : 'mt-4 flex items-start gap-3'}>
         {isTitle ? (
           <h1
-            className={`min-w-0 flex-1 break-words text-3xl font-extrabold leading-tight text-white md:text-4xl ${isRegenerating ? 'opacity-60' : ''}`}
+            ref={listingTitleRef}
+            tabIndex={-1}
+            className={`min-w-0 flex-1 break-words text-3xl font-extrabold leading-tight text-foreground md:text-4xl ${isRegenerating ? 'opacity-60' : ''}`}
           >
             {value || t.inlineEdit.untitled}
           </h1>
         ) : (
           <p
-            className={`max-w-3xl flex-1 whitespace-pre-wrap text-sm leading-6 text-neutral-300 md:text-base ${isRegenerating ? 'opacity-60' : ''}`}
+            className={`max-w-3xl flex-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground md:text-base ${isRegenerating ? 'opacity-60' : ''}`}
           >
             {value || t.inlineEdit.noDescription}
           </p>
@@ -422,7 +422,7 @@ const ItemDetailPage = () => {
             aria-label={t.inlineEdit.edit(label)}
             disabled={isDeletingPlatform || !!editingField || !!savingField}
             onClick={() => startInlineEdit(field, value)}
-            className="h-11 w-11 border border-neutral-700 bg-neutral-900/60 text-neutral-300 hover:bg-neutral-800 hover:text-white"
+            className="h-11 w-11 border border-control bg-input text-foreground hover:bg-muted"
           >
             <Pencil className="h-4 w-4" />
           </Button>
@@ -524,19 +524,19 @@ const ItemDetailPage = () => {
 
   if (authLoading || loading) {
     return (
-      <div className="relative min-h-screen bg-neutral-950 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+      <div className="relative min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-clay" />
       </div>
     );
   }
 
   if (error || !item) {
     return (
-      <div className="relative min-h-screen bg-neutral-950 text-white">
+      <div className="relative min-h-screen bg-background text-foreground">
         <div className="container mx-auto px-4 py-8 max-w-4xl">
-          <Card className="p-12 bg-neutral-900/50 border-neutral-800 backdrop-blur-sm">
+          <Card className="p-8 bg-card border-border">
             <div className="text-center">
-              <p className="text-red-400 mb-4">{error || t.listingNotFound}</p>
+              <p className="text-destructive mb-4">{error || t.listingNotFound}</p>
               <BackButtonGradient 
                 onClick={() => navigate(getLocalizedPathForCurrentLanguage('/user/items'))}
               >
@@ -556,8 +556,7 @@ const ItemDetailPage = () => {
         description={item.description}
         language={language}
       />
-      <div className="relative min-h-screen overflow-hidden bg-neutral-950 text-white">
-        <AnimatedGradientBackground />
+      <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
 
         <div className="relative container mx-auto max-w-7xl px-4 py-8">
           <motion.div
@@ -581,15 +580,15 @@ const ItemDetailPage = () => {
             custom={1}
             className="space-y-6"
           >
-            <section className="rounded-2xl border border-neutral-800 bg-neutral-950/50 p-5 shadow-2xl shadow-cyan-950/10 backdrop-blur md:p-6">
+            <section className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="mb-3 flex flex-wrap gap-2">
-                    <Badge className={getStatusBadgeClass(item.status)}>
+                    <Badge className={getListingStatusClasses(item.status)}>
                       {(t.status as Record<string, string>)[item.status] || t.status.unknown}
                     </Badge>
                     {dirtySyncPlatforms.length > 0 && (
-                      <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/50">
+                      <Badge className="bg-attention-surface text-attention border-transparent">
                         {t.sections.pendingActions(dirtySyncPlatforms.length)}
                       </Badge>
                     )}
@@ -629,7 +628,7 @@ const ItemDetailPage = () => {
               <div className="space-y-6">
                 <ListingOverviewGrid
                   item={item}
-                  statusBadgeClass={getStatusBadgeClass}
+                  statusBadgeClass={getListingStatusClasses}
                   formatPlatformLabel={formatPlatformLabel}
                   t={t}
                   language={language}
@@ -638,7 +637,10 @@ const ItemDetailPage = () => {
                 <PublishingStatusPanel
                   item={item}
                   t={t}
-                  onRemovePlatform={setDeletePlatform}
+                  onRemovePlatform={(platform, trigger) => {
+                    removeTriggerRef.current = trigger;
+                    setDeletePlatform(platform);
+                  }}
                   formatPlatformLabel={formatPlatformLabel}
                   language={language}
                 />
@@ -663,7 +665,7 @@ const ItemDetailPage = () => {
 
                 <ListingActionPanel
                   item={item}
-                  statusBadgeClass={getStatusBadgeClass}
+                  statusBadgeClass={getListingStatusClasses}
                   dirtySyncCount={dirtySyncPlatforms.length}
                   formatPlatformLabel={formatPlatformLabel}
                   t={t}
@@ -686,28 +688,41 @@ const ItemDetailPage = () => {
         </div>
       </div>
 
-      {/* Image Preview Modal */}
-      <Dialog open={!!deletePlatform} onOpenChange={(open) => !open && setDeletePlatform(null)}>
-        <DialogContent className="bg-neutral-900 border-neutral-700">
-          <DialogHeader>
-            <DialogTitle className="text-white">{t.confirmations.deletePlatformTitle}</DialogTitle>
-            <DialogDescription className="text-neutral-400">
+      <AlertDialog open={!!deletePlatform} onOpenChange={(open) => !open && !isDeletingPlatform && setDeletePlatform(null)}>
+        <AlertDialogContent
+          className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const trigger = removeTriggerRef.current;
+            (trigger?.isConnected ? trigger : listingTitleRef.current)?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground">{t.confirmations.deletePlatformTitle.replace('{platform}', deletePlatform ? formatPlatformLabel(deletePlatform) : '')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
               {deletePlatform
                 ? t.confirmations.deletePlatformDescription.replace('{platform}', formatPlatformLabel(deletePlatform))
                 : t.confirmations.deletePlatformDescription.replace('{platform}', '')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setDeletePlatform(null)} disabled={isDeletingPlatform}>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="min-h-11" disabled={isDeletingPlatform}>
               {t.confirmations.deleteCancel}
-            </Button>
-            <Button variant="destructive" onClick={handleDeletePlatform} disabled={isDeletingPlatform}>
-              {isDeletingPlatform && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {t.confirmations.deletePlatformConfirm}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDeletePlatform();
+              }}
+              disabled={isDeletingPlatform}
+            >
+              {isDeletingPlatform && <Loader2 className="mr-2 size-4 motion-safe:animate-spin" aria-hidden="true" />}
+              {t.confirmations.deletePlatformConfirm.replace('{platform}', deletePlatform ? formatPlatformLabel(deletePlatform) : '')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {item?.images && item.images.length > 0 && (
         <ImagePreview

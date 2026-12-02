@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ImageUp, Info, Loader2, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { PriceCheckResults, type PriceCheckResultCopy } from '@/components/price-checker/PriceCheckResults';
 import { SEOHead } from '@/components/SEOHead';
@@ -201,7 +200,7 @@ export default function PriceCheckerPage() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-white">
+    <div className="min-h-screen bg-background text-foreground">
       <SEOHead
         title={t.pageTitle}
         description={t.pageDescription}
@@ -212,66 +211,111 @@ export default function PriceCheckerPage() {
         structuredData={structuredData}
         language={language}
       />
-      <AnimatedGradientBackground />
-
-      <main className="relative mx-auto max-w-6xl px-4 pb-24 pt-12 sm:px-6 lg:px-8 lg:pt-16">
-        <header className="max-w-3xl">
-          <div className="text-sm font-semibold text-cyan-300">{t.eyebrow}</div>
-          <h1 className="mt-3 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">{t.title}</h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-300 sm:text-lg">{t.subtitle}</p>
+      <div className="container max-w-6xl py-8 sm:py-12">
+        <header className="mb-7 max-w-3xl space-y-3">
+          <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.title}</h1>
+          <p className="max-w-2xl leading-relaxed text-muted-foreground">{t.subtitle}</p>
         </header>
 
-        <section className="mt-8 rounded-lg border border-white/10 bg-neutral-950/80 p-4 shadow-2xl backdrop-blur-xl sm:p-6 lg:p-8">
-          <form onSubmit={submit} className="space-y-6">
-            <div className="inline-flex w-full rounded-md border border-neutral-800 bg-neutral-900 p-1 sm:w-auto" aria-label={t.eyebrow}>
-              <ModeButton active={mode === 'keyword'} onClick={() => switchMode('keyword')} icon={<Search className="h-4 w-4" />}>
-                {t.keywordMode}
-              </ModeButton>
-              <ModeButton active={mode === 'image'} onClick={() => switchMode('image')} icon={<Camera className="h-4 w-4" />}>
-                {t.imageMode}
-              </ModeButton>
-            </div>
+        <section>
+          <form onSubmit={submit} className="grid items-start gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <section className="min-w-0 space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+              <h2 className="text-lg font-semibold">{t.detailsTitle}</h2>
+              {mode === 'keyword' ? (
+                <div className="space-y-2">
+                  <Label htmlFor="price-check-query">{t.keywordLabel}</Label>
+                  <Input
+                    id="price-check-query"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t.keywordPlaceholder}
+                    maxLength={100}
+                    className="min-h-11 text-base"
+                  />
+                  <p className="text-sm leading-6 text-muted-foreground">{t.keywordHint}</p>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" className="min-h-11" disabled={isSubmitting} onClick={() => switchMode('keyword')}>
+                  <Search className="size-4" aria-hidden="true" />
+                  {t.keywordMode}
+                </Button>
+              )}
 
-            {mode === 'keyword' ? (
-              <div className="space-y-2">
-                <Label htmlFor="price-check-query">{t.keywordLabel}</Label>
-                <Input
-                  id="price-check-query"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t.keywordPlaceholder}
-                  maxLength={100}
-                  className="min-h-12 border-neutral-700 bg-white text-base text-neutral-950 placeholder:text-neutral-500"
-                />
-                <p className="text-sm leading-6 text-neutral-400">{t.keywordHint}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="price-check-market">{t.marketLabel}</Label>
+                  <Select disabled={isSubmitting} value={marketplace} onValueChange={(value) => {
+                    if (!value) return;
+                    temporaryPhotoFallbackRef.current = false;
+                    setMarketplace(value);
+                  }}>
+                    <SelectTrigger id="price-check-market" className="min-h-11 border-control bg-input text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableMarkets.map((market) => (
+                        <SelectItem key={market.id} value={market.id}>
+                          {market[language]} · {market.currency}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="price-check-condition">{t.conditionLabel}</Label>
+                  <Select disabled={isSubmitting} value={condition} onValueChange={setCondition}>
+                    <SelectTrigger id="price-check-condition" className="min-h-11 border-control bg-input text-foreground">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ANY">{t.anyCondition}</SelectItem>
+                      <SelectItem value="USED">{t.usedCondition}</SelectItem>
+                      <SelectItem value="NEW">{t.newCondition}</SelectItem>
+                      <SelectItem value="UNSPECIFIED">{t.unspecifiedCondition}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <Label>{t.imageLabel}</Label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (inputRef.current) {
-                      inputRef.current.value = '';
-                      inputRef.current.click();
-                    }
-                  }}
-                  className="flex min-h-48 w-full items-center justify-center overflow-hidden rounded-md border border-dashed border-neutral-600 bg-neutral-900/70 text-left transition-colors hover:border-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                >
-                  {previewUrl ? (
-                    <div className="grid w-full gap-4 p-4 sm:grid-cols-[12rem_1fr] sm:items-center">
-                      <img src={previewUrl} alt="" className="h-44 w-full rounded object-contain bg-neutral-950" />
-                      <div>
-                        <ImageUp className="h-5 w-5 text-cyan-300" aria-hidden="true" />
-                        <div className="mt-2 font-medium text-white">{t.imageReplace}</div>
-                        <div className="mt-1 text-sm text-neutral-400">{image?.name}</div>
+
+              {mode === 'keyword' && (
+                <Button type="submit" disabled={isSubmitting} className="min-h-11 px-5">
+                  {isSubmitting ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" /> : <Search className="size-4" aria-hidden="true" />}
+                  {isSubmitting ? t.submitting : t.submit}
+                </Button>
+              )}
+              <p className="text-xs leading-relaxed text-muted-foreground">{t.activeOnly}</p>
+            </section>
+
+            <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
+              <h2 className="text-lg font-semibold">{t.photoTitle}</h2>
+              {mode === 'image' ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">{t.privacyNote}</p>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      if (inputRef.current) {
+                        inputRef.current.value = '';
+                        inputRef.current.click();
+                      }
+                    }}
+                    className="flex min-h-48 w-full items-center justify-center overflow-hidden rounded-md border border-dashed border-control bg-background text-left transition-colors hover:border-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {previewUrl ? (
+                      <div className="grid w-full gap-4 p-4 sm:grid-cols-[12rem_1fr] sm:items-center">
+                        <img src={previewUrl} alt="" className="h-44 w-full rounded object-contain bg-header" />
+                        <div>
+                          <ImageUp className="h-5 w-5 text-clay" aria-hidden="true" />
+                          <div className="mt-2 font-medium text-foreground">{t.imageReplace}</div>
+                          <div className="mt-1 break-all text-sm text-muted-foreground">{image?.name}</div>
+                        </div>
                       </div>
-                    </div>
                   ) : (
                     <div className="p-6 text-center">
-                      <ImageUp className="mx-auto h-8 w-8 text-cyan-300" aria-hidden="true" />
-                      <div className="mt-3 font-medium text-white">{t.imageDrop}</div>
-                      <div className="mt-2 text-sm text-neutral-400">{t.imageHint}</div>
+                      <ImageUp className="mx-auto h-8 w-8 text-clay" aria-hidden="true" />
+                      <div className="mt-3 font-medium text-foreground">{t.imageDrop}</div>
+                      <div className="mt-2 text-sm text-muted-foreground">{t.imageHint}</div>
                     </div>
                   )}
                 </button>
@@ -281,79 +325,48 @@ export default function PriceCheckerPage() {
                   aria-label={t.imageDrop}
                   accept="image/jpeg,image/png,image/webp"
                   className="sr-only"
+                  tabIndex={-1}
+                  disabled={isSubmitting}
                   onChange={(event) => {
                     const file = event.target.files?.[0] || null;
                     event.target.value = '';
                     chooseImage(file);
                   }}
                 />
-                <div className="flex items-start gap-2 text-sm leading-6 text-neutral-400">
-                  <Info className="mt-1 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                <div className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                  <Info className="mt-1 h-4 w-4 shrink-0 text-clay" aria-hidden="true" />
                   <span>{t.photoMarketNote}</span>
                 </div>
               </div>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="price-check-market">{t.marketLabel}</Label>
-                <Select value={marketplace} onValueChange={(value) => {
-                  if (!value) return;
-                  temporaryPhotoFallbackRef.current = false;
-                  setMarketplace(value);
-                }}>
-                  <SelectTrigger id="price-check-market" className="min-h-12 border-neutral-700 bg-neutral-900 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableMarkets.map((market) => (
-                      <SelectItem key={market.id} value={market.id}>
-                        {market[language]} · {market.currency}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="price-check-condition">{t.conditionLabel}</Label>
-                <Select value={condition} onValueChange={setCondition}>
-                  <SelectTrigger id="price-check-condition" className="min-h-12 border-neutral-700 bg-neutral-900 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ANY">{t.anyCondition}</SelectItem>
-                    <SelectItem value="USED">{t.usedCondition}</SelectItem>
-                    <SelectItem value="NEW">{t.newCondition}</SelectItem>
-                    <SelectItem value="UNSPECIFIED">{t.unspecifiedCondition}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {error && (
-              <div role="alert" className="rounded-md border border-red-400/30 bg-red-400/10 px-4 py-3">
-                <div className="font-medium text-red-100">{t.errorTitle}</div>
-                <div className="mt-1 text-sm text-red-100/80">{error || t.genericError}</div>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-4 border-t border-neutral-800 pt-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-2xl text-xs leading-5 text-neutral-400">
-                <p>{t.activeOnly}</p>
-                <p>{t.privacyNote}</p>
-              </div>
-              {mode === 'keyword' ? (
-                <Button type="submit" disabled={isSubmitting} className="min-h-12 shrink-0 px-6">
-                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Search className="mr-2 h-4 w-4" aria-hidden="true" />}
-                  {isSubmitting ? t.submitting : t.submit}
-                </Button>
-              ) : isSubmitting ? (
-                <div role="status" className="inline-flex min-h-12 shrink-0 items-center text-sm text-neutral-300">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <>
+                  <img src="/homepage/womens-brown-leather-bag-original-amateur.webp" alt="" className="aspect-[3/2] w-full rounded-md object-cover" />
+                  <p className="text-sm leading-relaxed text-muted-foreground">{t.privacyNote}</p>
+                  <Button type="button" variant="outline" className="min-h-11" disabled={isSubmitting} onClick={() => switchMode('image')}>
+                    <Camera className="size-4" aria-hidden="true" />
+                    {t.imageMode}
+                  </Button>
+                </>
+              )}
+              {mode === 'image' && isSubmitting && (
+                <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
                   {t.submitting}
                 </div>
-              ) : null}
-            </div>
+              )}
+              {mode === 'image' && image && !isSubmitting && (
+                <Button type="submit" className="min-h-11">
+                  {error ? t.retryPhoto : t.recheckPhoto}
+                </Button>
+              )}
+            </section>
+
+            {error && (
+              <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/10 p-4 text-destructive md:col-span-2">
+                <p className="font-semibold">{t.errorTitle}</p>
+                <p className="mt-1 text-sm">{error}</p>
+              </div>
+            )}
           </form>
 
           {result?.status === 'completed' && result.sampled_items.length > 0 && (
@@ -365,10 +378,10 @@ export default function PriceCheckerPage() {
               onToggle={(item) => toggleComparable(item.provider_item_id)}
             />
           )}
-          {result?.status === 'no_results' && (
-            <div className="mt-8 rounded-md border border-neutral-700 bg-neutral-900/80 p-5">
-              <h2 className="font-semibold text-white">{t.noResultsTitle}</h2>
-              <p className="mt-2 text-sm text-neutral-300">{t.noResultsBody}</p>
+          {result && (result.status === 'no_results' || (result.status === 'completed' && result.sampled_items.length === 0)) && (
+            <div role="status" className="mt-8 rounded-md border border-border bg-card p-5">
+              <h2 className="font-semibold text-foreground">{t.noResultsTitle}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{t.noResultsBody}</p>
             </div>
           )}
         </section>
@@ -379,54 +392,28 @@ export default function PriceCheckerPage() {
             [t.itemsTitle, t.itemsBody],
             [t.limitsTitle, t.limitsBody],
           ].map(([heading, body]) => (
-            <div key={heading} className="border-t border-neutral-700 pt-5">
-              <h2 className="text-xl font-semibold text-white">{heading}</h2>
-              <p className="mt-3 text-sm leading-7 text-neutral-300">{body}</p>
+            <div key={heading} className="border-t border-border pt-5">
+              <h2 className="text-xl font-semibold text-foreground">{heading}</h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">{body}</p>
             </div>
           ))}
         </section>
 
         <section className="mt-16 max-w-4xl">
-          <h2 className="text-2xl font-semibold text-white">{t.questionsTitle}</h2>
-          <div className="mt-6 divide-y divide-neutral-800 border-y border-neutral-800">
+          <h2 className="text-2xl font-semibold text-foreground">{t.questionsTitle}</h2>
+          <div className="mt-6 divide-y divide-border border-y border-border">
             {faq.map(([question, answer]) => (
               <article key={question} className="py-5">
-                <h3 className="font-medium text-white">{question}</h3>
-                <p className="mt-2 text-sm leading-7 text-neutral-300">{answer}</p>
+                <h3 className="font-medium text-foreground">{question}</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">{answer}</p>
               </article>
             ))}
           </div>
-          <Link to={getRoutePath('priceForEbay', language)} className="mt-6 inline-flex min-h-11 items-center text-cyan-300 underline hover:text-cyan-200">
+          <Link to={getRoutePath('priceForEbay', language)} className="mt-6 inline-flex min-h-11 items-center text-clay underline hover:text-foreground">
             {t.guideCta}
           </Link>
         </section>
-      </main>
+      </div>
     </div>
-  );
-}
-
-function ModeButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded px-4 text-sm font-medium transition-colors sm:flex-none ${
-        active ? 'bg-cyan-400 text-neutral-950' : 'text-neutral-300 hover:bg-neutral-800 hover:text-white'
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }
