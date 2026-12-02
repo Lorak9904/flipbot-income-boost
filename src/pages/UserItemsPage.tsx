@@ -546,7 +546,7 @@ const UserItemsPage = () => {
 
         {/* Statistics Cards */}
         {statsLoading ? (
-          <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5">
             {[...Array(4)].map((_, i) => (
               <StatCardSkeleton key={i} />
             ))}
@@ -557,7 +557,7 @@ const UserItemsPage = () => {
             animate="visible"
             variants={fadeUp}
             custom={1}
-            className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4"
+            className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5"
           >
             <StatCard
               label={t.stats.totalItems}
