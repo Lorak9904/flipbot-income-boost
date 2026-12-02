@@ -2,6 +2,7 @@ import type { Translations } from './language-utils';
 
 export const userMenuTranslations: Translations = {
   en: {
+    accountMenu: 'Account menu',
     loggedOutTitle: 'You are logged out',
     loggedOutDescription: 'You have been signed out of your account.',
     login: 'Log in',
@@ -15,6 +16,7 @@ export const userMenuTranslations: Translations = {
     logout: 'Log out',
   },
   pl: {
+    accountMenu: 'Menu konta',
     loggedOutTitle: 'Wylogowano',
     loggedOutDescription: 'Wylogowaliśmy Cię z konta.',
     login: 'Zaloguj się',

@@ -80,9 +80,9 @@ export const itemDetailTranslations = {
       removeMarketplacesDescription: "FlipIt will remove this listing from: {platforms}. The listing record stays in FlipIt for history and retry visibility.",
       removeMarketplacesUnsupported: "Manual removal is still required on: {platforms}.",
       removeMarketplacesConfirm: "Remove from marketplaces",
-      deletePlatformTitle: "Remove from marketplace",
-      deletePlatformDescription: "Remove this listing from {platform}? The listing stays in FlipIt.",
-      deletePlatformConfirm: "Remove",
+      deletePlatformTitle: "Remove the {platform} listing?",
+      deletePlatformDescription: "Remove this item from {platform}. The FlipIt listing and its other marketplace listings stay available.",
+      deletePlatformConfirm: "Remove from {platform}",
     },
     
     // Platform picker
@@ -285,9 +285,9 @@ export const itemDetailTranslations = {
       removeMarketplacesDescription: "FlipIt spróbuje usunąć ofertę z: {platforms}. Ogłoszenie pozostanie w FlipIt wraz z historią działań.",
       removeMarketplacesUnsupported: "Na tych platformach ofertę nadal trzeba usunąć ręcznie: {platforms}.",
       removeMarketplacesConfirm: "Usuń z platform",
-      deletePlatformTitle: "Usuń z platformy",
-      deletePlatformDescription: "Usunąć to ogłoszenie z {platform}? Ogłoszenie zostaje w FlipIt.",
-      deletePlatformConfirm: "Usuń",
+      deletePlatformTitle: "Usunąć ogłoszenie z {platform}?",
+      deletePlatformDescription: "Usuń ten przedmiot z {platform}. Ogłoszenie w FlipIt i jego publikacje na innych platformach pozostaną dostępne.",
+      deletePlatformConfirm: "Usuń z {platform}",
     },
     
     // Platform picker

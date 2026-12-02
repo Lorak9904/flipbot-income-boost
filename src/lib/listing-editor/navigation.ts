@@ -15,7 +15,7 @@ interface BuildListingEditorUrlInput {
  * - Republish mode is explicit because it may target all available unpublished platforms.
  */
 export function isSafeReturnPath(path: string | null | undefined): path is string {
-  return Boolean(path && path.startsWith('/'));
+  return Boolean(path && path.startsWith('/') && !path.startsWith('//') && !/[\\\s]/.test(path));
 }
 
 export function buildListingEditorUrl({

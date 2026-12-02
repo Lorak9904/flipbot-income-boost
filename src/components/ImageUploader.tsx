@@ -22,6 +22,7 @@ interface ImageUploaderProps {
   onChange: (images: ItemImage[]) => void;
   isDisabled?: boolean;
   language?: string;
+  compactGallery?: boolean;
   onEnhanceImage?: (image: ItemImage) => void;
   enhancingImageId?: string | null;
 }
@@ -39,6 +40,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   onChange,
   isDisabled = false,
   language = 'en',
+  compactGallery = false,
   onEnhanceImage,
   enhancingImageId = null,
 }) => {
@@ -51,6 +53,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
   const imagesRef = useRef<ItemImage[]>(images);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     imagesRef.current = images;
@@ -137,7 +140,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   // Clean up temporary URLs on unmount
   useEffect(() => {
     return () => {
-      images.forEach((img) => {
+      imagesRef.current.forEach((img) => {
         try {
           if (img.preview && img.preview.startsWith('blob:')) {
             URL.revokeObjectURL(img.preview);
@@ -150,7 +153,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         }
       });
     };
-  }, [images]);
+  }, []);
 
   // ────────────────────────────────────────────────────────────────────────────
   // File → ItemImage[] helper (validation + preparation + compression)
@@ -482,9 +485,11 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
     setDragOverIndex(null);
   };
 
+  const showCover = compactGallery && images.length === 1;
+
   return (
     <div className="w-full space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className={compactGallery ? (images.length > 1 ? "grid grid-cols-2 gap-3" : "grid gap-3") : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"}>
         {images.map((image, index) => (
           <div 
             key={image.id} 
@@ -495,29 +500,31 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             onDragEnd={handleDragEnd}
             onDrop={(e) => handleDrop(e, index)}
           >
-            <AspectRatio 
-              ratio={1} 
-              className="bg-slate-100 rounded-lg overflow-hidden group-hover:ring-2 group-hover:ring-blue-400 group-hover:opacity-90 transition-all cursor-pointer"
-              onClick={(e) => {
-                // Only open preview if not dragging and not clicking delete button
-                if (!image.isCompressing && !image.isUploading && !draggedImageId) {
-                  e.stopPropagation();
-                  console.log('Opening preview for index:', index, 'Image:', image.url || image.preview);
+            <AspectRatio ratio={showCover ? 1.8 : 1} className="overflow-hidden rounded-lg bg-muted">
+              <button
+                type="button"
+                data-photo-id={image.id}
+                aria-label={copy.photoAlt(index + 1)}
+                className="size-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-terracotta disabled:cursor-default"
+                disabled={!image.url && !image.preview || image.isCompressing || image.isUploading}
+                onClick={event => {
+                  if (draggedImageId) return;
+                  event.stopPropagation();
                   setPreviewIndex(index);
                   setPreviewOpen(true);
-                }
-              }}
-            >
+                }}
+              >
               {(image.url || image.preview) ? (
                 <img
                   src={image.url || image.preview}
                   alt={copy.photoAlt(index + 1)}
-                  className="w-full h-full object-cover pointer-events-none"
+                  className={showCover ? "size-full bg-header object-contain pointer-events-none" : "size-full object-cover pointer-events-none"}
                   onError={() => console.error(`Failed to load image: ${image.url || image.preview}`)}
                 />
               ) : (
-                <div className="w-full h-full bg-slate-200" />
+                <div className="size-full bg-muted" />
               )}
+              </button>
               {(image.isCompressing || image.isUploading || enhancingImageId === image.id) && (
                 <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                   <div className="text-white text-center">
@@ -537,13 +544,13 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
               )}
               {/* Enhanced image badge */}
               {image.enhanced && (
-                <div className="absolute top-2 left-2 bg-purple-600/90 text-white text-xs px-2 py-1 rounded">
+                <div className="absolute top-2 left-2 bg-preview text-inverse text-xs px-2 py-1 rounded">
                   {copy.enhanced}
                 </div>
               )}
               {/* Image position indicator */}
               <div className="absolute bottom-2 left-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-                #{index + 1}
+                {index === 0 ? copy.cover : `#${index + 1}`}
               </div>
             </AspectRatio>
             {!isDisabled && !image.isCompressing && !image.isUploading && (
@@ -555,7 +562,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                         type="button"
                         variant="secondary"
                         size="icon"
-                        className="absolute bottom-2 right-2 h-11 w-11 border border-cyan-400/40 bg-neutral-950/90 text-cyan-200 opacity-100 transition-opacity hover:bg-cyan-500/20 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                        className="absolute bottom-2 right-2 h-11 w-11 border border-inverse/40 bg-preview text-inverse opacity-100 transition-opacity hover:bg-header hover:text-inverse md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                         aria-label={copy.enhancePhoto}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -589,38 +596,43 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         ))}
 
         {images.length < 10 && !isDisabled && (
-          <div
-            className={`border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-4 h-full min-h-[150px] transition-colors cursor-pointer ${
-              isDragging
-                ? "border-primary bg-primary/10"
-                : "border-slate-300 hover:border-primary hover:bg-slate-50"
-            }`}
-            onDragOver={handleFileDragOver}
-            onDragLeave={handleFileDragLeave}
-            onDrop={handleFileDrop}
-            onClick={() => document.getElementById("image-upload")?.click()}
-          >
+          <div className="h-full">
             <input
+              ref={fileInputRef}
               type="file"
-              id="image-upload"
+              aria-label={copy.upload}
               multiple
               accept="image/*"
               className="hidden"
               onChange={handleFileChange}
               disabled={isDisabled || uploading}
             />
-            <Upload className="h-8 w-8 text-slate-400 mb-2" />
-            <p className="text-sm text-slate-600">
-              {uploading ? copy.uploading : copy.upload}
-            </p>
-            <p className="text-xs text-slate-400 mt-1">
-              {copy.limit}
-            </p>
+            <button
+              type="button"
+              className={`border-2 border-dashed rounded-lg flex items-center justify-center w-full h-full ${showCover ? "min-h-11 gap-2 px-3 py-2" : "min-h-[150px] flex-col p-4"} bg-input text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                isDragging
+                  ? "border-primary bg-primary/10"
+                  : "border-control hover:border-primary hover:bg-muted"
+              }`}
+              onDragOver={handleFileDragOver}
+              onDragLeave={handleFileDragLeave}
+              onDrop={handleFileDrop}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isDisabled || uploading}
+            >
+              <Upload className={showCover ? "size-4 text-muted-foreground" : "mb-2 size-8 text-muted-foreground"} />
+              <span className="text-sm text-foreground">
+                {uploading ? copy.uploading : showCover ? copy.addMore : copy.upload}
+              </span>
+              <span className={showCover ? "sr-only" : "text-xs text-muted-foreground mt-1"}>
+                {copy.limit}
+              </span>
+            </button>
           </div>
         )}
       </div>
 
-      <div className="text-xs text-slate-500 flex items-center gap-1">
+      <div className="flex items-center text-xs opacity-85 gap-1">
         <Image className="h-3 w-4" />
         {copy.count(images.length)}
       </div>

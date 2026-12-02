@@ -206,10 +206,12 @@ export type ItemStatus = 'draft' | 'active' | 'inactive' | 'sold' | 'expired' | 
 export type ItemStatusGroup = 'live' | 'drafts' | 'needs_attention' | 'sold_ended';
 
 export interface PublishRecoveryResult {
+  code?: string;
   reason?: string;
   detail?: string;
   error_code?: string;
   action_required?: string;
+  action_key?: string;
 }
 
 export interface PlatformPublishResult extends PublishRecoveryResult {

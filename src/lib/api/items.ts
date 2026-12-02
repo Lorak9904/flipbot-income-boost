@@ -752,6 +752,7 @@ export async function enhanceItemImages(
   uuid: string,
   imageUrls?: string[],
   sourceImageUrl?: string,
+  options?: { previewOnly?: boolean },
 ): Promise<{
   enhanced_images: string[];
   all_images: string[];
@@ -772,6 +773,7 @@ export async function enhanceItemImages(
     body: JSON.stringify({
       image_urls: imageUrls,
       source_image_url: sourceImageUrl,
+      preview_only: options?.previewOnly,
     }),
   });
 

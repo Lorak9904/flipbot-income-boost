@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { verifySocialSessionAndLogout } from './social-session';
 import { buildGoogleLoginPayload } from '../src/lib/legal-acceptance';
 
 const TERMS_VERSION = '2026-06-28';
@@ -25,7 +26,7 @@ const registrationCases = [
     termsPath: '/terms',
     privacyPath: '/privacy',
     errorCode: 'legal_acceptance_required',
-    errorText: 'Accept the Terms and acknowledge the Privacy Policy',
+    errorText: 'Please refresh the page, review the Terms',
   },
   {
     language: 'pl',
@@ -38,7 +39,7 @@ const registrationCases = [
 ] as const;
 
 for (const registrationCase of registrationCases) {
-  test(`${registrationCase.language} registration requires and submits current legal acceptance`, async ({ page }) => {
+  test(`${registrationCase.language} registration displays the notice and submits current terms on signup`, async ({ page }) => {
     let payload: Record<string, unknown> | null = null;
     await page.route('**/api/auth/register/', async (route) => {
       payload = route.request().postDataJSON();
@@ -47,23 +48,25 @@ for (const registrationCase of registrationCases) {
 
     await page.goto(registrationCase.path);
 
-    const checkbox = page.getByRole('checkbox');
     const createAccount = page.getByRole('button', {
       name: registrationCase.language === 'pl' ? 'Utwórz konto' : 'Create Account',
       exact: true,
     });
-    await expect(checkbox).not.toBeChecked();
-    await expect(createAccount).toBeDisabled();
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(createAccount).toBeEnabled();
     const legalCopy = page.locator('#registration-legal-copy');
+    await expect(legalCopy).toContainText(registrationCase.language === 'pl'
+      ? 'Zakładając konto, akceptujesz Regulamin.'
+      : 'By creating an account, you agree to the Terms.');
     await expect(legalCopy.getByRole('link', { name: registrationCase.language === 'pl' ? 'Regulamin' : 'Terms' }))
       .toHaveAttribute('href', registrationCase.termsPath);
-    await expect(legalCopy.getByRole('link', { name: registrationCase.language === 'pl' ? 'Polityką prywatności' : 'Privacy Policy' }))
+    await expect(legalCopy.getByRole('link', { name: registrationCase.language === 'pl' ? 'Polityce prywatności' : 'Privacy Policy' }))
       .toHaveAttribute('href', registrationCase.privacyPath);
 
     await page.getByLabel(registrationCase.language === 'pl' ? 'Imię' : 'Name').fill('Legal User');
     await page.getByLabel(registrationCase.language === 'pl' ? 'Adres e-mail' : 'Email Address').fill('legal@example.com');
     await page.getByLabel(registrationCase.language === 'pl' ? 'Hasło' : 'Password').fill('SafePhrase!42');
-    await checkbox.check();
+    expect(payload).toBeNull();
     await createAccount.click();
 
     await expect.poll(() => payload).not.toBeNull();
@@ -88,7 +91,6 @@ for (const registrationCase of registrationCases) {
     await page.getByLabel(registrationCase.language === 'pl' ? 'Imię' : 'Name').fill('Legal User');
     await page.getByLabel(registrationCase.language === 'pl' ? 'Adres e-mail' : 'Email Address').fill('legal@example.com');
     await page.getByLabel(registrationCase.language === 'pl' ? 'Hasło' : 'Password').fill('SafePhrase!42');
-    await page.getByRole('checkbox').check();
     await page.getByRole('button', {
       name: registrationCase.language === 'pl' ? 'Utwórz konto' : 'Create Account',
       exact: true,
@@ -99,8 +101,8 @@ for (const registrationCase of registrationCases) {
   });
 }
 
-test('Google signup payload is versioned while sign-in stays unchanged', () => {
-  expect(buildGoogleLoginPayload('credential', true)).toEqual({
+test('Google login and signup use current registration versions', () => {
+  expect(buildGoogleLoginPayload('credential')).toEqual({
     credential: 'credential',
     legal_acceptance: {
       accepted: true,
@@ -108,11 +110,14 @@ test('Google signup payload is versioned while sign-in stays unchanged', () => {
       privacy_notice_version: PRIVACY_VERSION,
     },
   });
-  expect(buildGoogleLoginPayload('credential', false)).toEqual({ credential: 'credential' });
 });
 
 test('Google signup endpoint receives exact legal acceptance', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
   await installMockGoogle(page);
+  await page.route('**/api/auth/user/', route => route.fulfill({ json: {
+    id: 'google-user', name: 'Google User', email: 'google@example.com', provider: 'google', language: 'en',
+  } }));
   let payload: Record<string, unknown> | null = null;
   await page.route('**/api/auth/login/google/', async (route) => {
     payload = route.request().postDataJSON();
@@ -127,14 +132,18 @@ test('Google signup endpoint receives exact legal acceptance', async ({ page }) 
     });
   });
   await page.goto('/login?register=1');
-  await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Mock Google' }).first().click();
   await expect.poll(() => payload).not.toBeNull();
-  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential', true));
+  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential'));
+  await verifySocialSessionAndLogout(page);
 });
 
-test('normal Google sign-in endpoint sends only the credential', async ({ page }) => {
+test('Google sign-in can register a newcomer without changing screens', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
   await installMockGoogle(page);
+  await page.route('**/api/auth/user/', route => route.fulfill({ json: {
+    id: 'google-user', name: 'Google User', email: 'google@example.com', provider: 'google', language: 'en',
+  } }));
   let payload: Record<string, unknown> | null = null;
   await page.route('**/api/auth/login/google/', async (route) => {
     payload = route.request().postDataJSON();
@@ -151,7 +160,8 @@ test('normal Google sign-in endpoint sends only the credential', async ({ page }
   await page.goto('/login');
   await page.getByRole('button', { name: 'Mock Google' }).first().click();
   await expect.poll(() => payload).not.toBeNull();
-  expect(payload).toEqual({ credential: 'mock-google-credential' });
+  expect(payload).toEqual(buildGoogleLoginPayload('mock-google-credential'));
+  await verifySocialSessionAndLogout(page);
 });
 
 const isPostHogRequest = (url: string) => {
@@ -376,6 +386,7 @@ const pricingCases = [
 for (const pricingCase of pricingCases) {
   test(`${pricingCase.language} pricing shows disclosure in final paid checkout confirmation`, async ({ page }) => {
     await mockAuthenticatedAccount(page);
+    await page.setViewportSize({ width: 390, height: 525 });
     await page.goto(pricingCase.path);
     await expect(page.getByTestId('checkout-disclosure-subscription')).toHaveCount(0);
     await page.getByRole('button', { name: pricingCase.cta }).click();
@@ -384,6 +395,9 @@ for (const pricingCase of pricingCases) {
     await expect(disclosure).toContainText(pricingCase.disclosure);
     await expect(disclosure.getByRole('link', { name: pricingCase.terms })).toBeVisible();
     await expect(disclosure.getByRole('link', { name: pricingCase.privacy })).toBeVisible();
+    const checkout = page.getByRole('alertdialog').getByRole('button').last();
+    await checkout.scrollIntoViewIfNeeded();
+    await expect(checkout).toBeInViewport();
   });
 }
 
@@ -463,7 +477,7 @@ function makeJwtToken() {
 }
 
 async function installMockGoogle(page: Page) {
-  await page.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+  await page.route('https://accounts.google.com/gsi/client?hl=en', (route) => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `

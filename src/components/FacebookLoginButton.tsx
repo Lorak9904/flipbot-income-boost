@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentLanguage } from './language-utils';
 import { currentLegalAcceptance } from '@/lib/legal-acceptance';
+import { PLATFORM_LOGOS } from '@/lib/platform-logos';
 import { loadFacebookLogin, type FacebookSDK } from '@/lib/facebook-login';
+import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from './social-login-styles';
 
-type Props = { mode?: 'login' | 'register' | 'link'; legalAccepted?: boolean };
+type Props = { mode?: 'login' | 'register' | 'link' };
 
-export default function FacebookLoginButton({ mode = 'login', legalAccepted = false }: Props) {
+export default function FacebookLoginButton({ mode = 'login' }: Props) {
   const { setUserAndTokens } = useAuth();
   const [available, setAvailable] = useState(false);
   const [sdk, setSdk] = useState<FacebookSDK>();
@@ -33,15 +35,20 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
   if (!available) return null;
   const link = mode === 'link';
   const label = link ? (pl ? 'Połącz konto Facebook' : 'Link Facebook account')
-                     : (pl ? 'Kontynuuj z Facebookiem' : 'Continue with Facebook');
+                     : mode === 'register' ? (pl ? 'Zarejestruj się przez Facebook' : 'Sign up with Facebook')
+                     : (pl ? 'Zaloguj się przez Facebook' : 'Sign in with Facebook');
   async function complete(accessToken?: string) {
     try {
-      if (!accessToken) return;
+      if (!accessToken) {
+        setMessage(pl ? 'Logowanie przez Facebook nie zostało ukończone. Możesz spróbować ponownie.'
+                      : 'Facebook sign-in did not finish. You can try again.');
+        return;
+      }
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (link) headers.Authorization = 'Bearer ' + (localStorage.getItem('flipit_token') || '');
       const response = await fetch(link ? '/api/auth/facebook/link/' : '/api/auth/login/facebook/', {
         method: 'POST', headers,
-        body: JSON.stringify({ access_token: accessToken, ...(mode === 'register' && legalAccepted
+        body: JSON.stringify({ access_token: accessToken, ...(!link
           ? { legal_acceptance: currentLegalAcceptance() } : {}) }),
       });
       const data = await response.json();
@@ -50,7 +57,7 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
           facebook_link_required: pl ? 'Zaloguj się dotychczasową metodą, a następnie połącz Facebooka w ustawieniach.' : 'Sign in your usual way, then link Facebook in Settings.',
           facebook_link_conflict: pl ? 'To połączenie z Facebookiem jest już zajęte.' : 'This Facebook account or FlipIt account already has a different link.',
           facebook_email_required: pl ? 'Udostępnij adres e-mail lub użyj innej metody rejestracji.' : 'Share your email with FlipIt or use another sign-up method.',
-          legal_acceptance_required: pl ? 'Przejdź do rejestracji i zaakceptuj warunki.' : 'Choose Create account and accept the terms first.',
+          legal_acceptance_required: pl ? 'Odśwież stronę i sprawdź aktualne warunki.' : 'Refresh the page and review the current terms.',
           legal_version_outdated: pl ? 'Odśwież stronę i sprawdź aktualne warunki.' : 'Refresh the page and review the current terms.',
         };
         setMessage(messages[data.code] || unavailable);
@@ -62,15 +69,20 @@ export default function FacebookLoginButton({ mode = 'login', legalAccepted = fa
     } catch { setMessage(unavailable); }
     finally { setBusy(false); }
   }
-  return <div className="mt-4 text-center">
-    <button type="button" disabled={!sdk || busy || (mode === 'register' && !legalAccepted)}
-      className="min-h-10 rounded-full border border-neutral-600 px-6 text-sm font-medium hover:bg-neutral-800 disabled:opacity-50"
+  return <div className={`${socialLoginFrame} text-center ${link ? 'mt-3' : ''}`}>
+    <button type="button" disabled={!sdk || busy}
+      className={socialLoginButton}
       onClick={() => {
         if (!sdk) return;
         setMessage(''); setBusy(true);
         try { sdk.login(response => { void complete(response.authResponse?.accessToken); }, { scope: 'public_profile,email' }); }
         catch { setMessage(unavailable); setBusy(false); }
-      }}>{label}</button>
+      }}>
+      <span className={socialLoginIconFrame} aria-hidden="true">
+        <img src={PLATFORM_LOGOS.facebook} alt="" width="20" height="20" />
+      </span>
+      <span className="flex-1">{label}</span>
+    </button>
     {message && <p role="status" className="mt-2 text-sm">{message}</p>}
   </div>;
 }

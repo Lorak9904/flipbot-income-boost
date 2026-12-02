@@ -13,9 +13,9 @@ export const currentLegalAcceptance = (): LegalAcceptance => ({
   privacy_notice_version: CURRENT_PRIVACY_NOTICE_VERSION,
 });
 
-export const buildGoogleLoginPayload = (credential: string, signupMode: boolean) => ({
+export const buildGoogleLoginPayload = (credential: string) => ({
   credential,
-  ...(signupMode ? { legal_acceptance: currentLegalAcceptance() } : {}),
+  legal_acceptance: currentLegalAcceptance(),
 });
 
 export class AuthApiError extends Error {

@@ -6,26 +6,26 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-cyan-500 text-neutral-950 shadow-sm hover:bg-cyan-400 active:bg-cyan-600",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+          "border border-control bg-input hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "border border-cyan-400/60 bg-transparent text-cyan-200 hover:border-cyan-300 hover:bg-cyan-400/10 hover:text-white",
+          "border border-control bg-input text-foreground hover:bg-accent",
         accent: 
-          "bg-gradient-accent text-white shadow-md hover:shadow-lg",
+          "bg-primary text-primary-foreground hover:bg-primary/90",
         success:
-          "bg-gradient-success text-white shadow-md hover:shadow-lg",
+          "bg-confirmed text-inverse hover:bg-confirmed/90",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-clay underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
+        default: "min-h-11 px-4 py-2",
         sm: "h-9 rounded-md px-3",
         lg: "h-11 rounded-md px-8",
         xl: "h-12 text-lg rounded-lg px-10 py-6",

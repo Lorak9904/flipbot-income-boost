@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Clock3, RefreshCw, XCircle, type LucideIco
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatPlatformLabel } from '@/lib/platforms';
+import { isVintedVerificationRequired } from '@/lib/vinted-publish-result';
 import type { Platform, PlatformLifecycleStatus, PlatformPublishResult, UserItem } from '@/types/item';
 
 const PLATFORM_ORDER: Platform[] = ['facebook', 'olx', 'vinted', 'ebay', 'allegro', 'etsy'];
@@ -9,11 +10,11 @@ const PLATFORM_ORDER: Platform[] = ['facebook', 'olx', 'vinted', 'ebay', 'allegr
 type ChipTone = 'success' | 'warning' | 'error' | 'neutral' | 'pending';
 
 const toneClasses: Record<ChipTone, string> = {
-  success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-  error: 'border-red-500/45 bg-red-500/10 text-red-300',
-  neutral: 'border-neutral-600 bg-neutral-800/60 text-neutral-300',
-  pending: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+  success: 'border-transparent bg-confirmed-surface text-confirmed',
+  warning: 'border-transparent bg-attention-surface text-attention',
+  error: 'border-transparent bg-error-surface text-destructive',
+  neutral: 'border-transparent bg-muted text-neutral-status',
+  pending: 'border-transparent bg-muted text-neutral-status',
 };
 
 interface LifecycleCopy {
@@ -21,6 +22,8 @@ interface LifecycleCopy {
   ariaLabel: string;
   removed: string;
   needsAttention: string;
+  verificationRequired: string;
+  verificationMessage: string;
   pending: string;
   pendingChanges: string;
   live: string;
@@ -67,6 +70,10 @@ const resolveChipState = (
     return { label: copy.removed, tone: 'neutral', Icon: XCircle };
   }
 
+  if (publishResult && isVintedVerificationRequired(publishResult)) {
+    return { label: copy.verificationRequired, tone: 'warning', Icon: AlertTriangle };
+  }
+
   if (publishResult?.status === 'error' || lifecycle?.last_result === 'error') {
     return { label: copy.needsAttention, tone: 'error', Icon: AlertTriangle };
   }
@@ -94,6 +101,9 @@ export function PlatformLifecycleChips({ item, copy }: { item: UserItem; copy: L
     <div className="flex flex-wrap gap-1.5" aria-label={copy.ariaLabel}>
       {platforms.map((platform) => {
         const publishResult = getPublishResult(item, platform);
+        const verificationRequired = publishResult
+          ? isVintedVerificationRequired(publishResult)
+          : false;
         const lifecycle = item.platform_lifecycle_status?.[platform];
         const { label, tone, Icon } = resolveChipState(copy, publishResult, lifecycle);
         const platformLabel = formatPlatformLabel(platform);
@@ -109,7 +119,7 @@ export function PlatformLifecycleChips({ item, copy }: { item: UserItem; copy: L
               <button
                 type="button"
                 aria-label={`${detailsLabel}: ${label}`}
-                className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950 ${toneClasses[tone]}`}
+                className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-colors hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${toneClasses[tone]}`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap">
@@ -120,22 +130,24 @@ export function PlatformLifecycleChips({ item, copy }: { item: UserItem; copy: L
             <PopoverContent
               align="start"
               side="top"
-              className="w-72 border-neutral-700 bg-neutral-900 text-neutral-100"
+              className="w-72 border-border bg-popover text-foreground"
             >
               <div className="flex items-center gap-2">
-                <Icon className="h-4 w-4 text-neutral-300" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <p className="text-sm font-semibold">{platformLabel}</p>
               </div>
-              <p className="mt-1 text-sm text-neutral-300">{label}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{label}</p>
               <dl className="mt-3 space-y-2 text-xs">
                 <div>
-                  <dt className="text-neutral-500">{copy.lastChecked}</dt>
-                  <dd className="mt-0.5 text-neutral-300">{lastChecked || copy.neverChecked}</dd>
+                  <dt className="text-muted-foreground">{copy.lastChecked}</dt>
+                  <dd className="mt-0.5 text-muted-foreground">{lastChecked || copy.neverChecked}</dd>
                 </div>
-                {publishResult?.message && (
+                {(verificationRequired || publishResult?.message) && (
                   <div>
-                    <dt className="text-neutral-500">{copy.providerMessage}</dt>
-                    <dd className="mt-0.5 break-words text-neutral-300">{publishResult.message}</dd>
+                    <dt className="text-muted-foreground">{copy.providerMessage}</dt>
+                    <dd className="mt-0.5 break-words text-muted-foreground">
+                      {verificationRequired ? copy.verificationMessage : publishResult?.message}
+                    </dd>
                   </div>
                 )}
               </dl>

@@ -54,7 +54,7 @@ for (const authCase of languageCases) {
     await page.goto(authCase.login);
     await page.getByLabel(authCase.email).fill('seller@example.com');
     await page.getByLabel(authCase.password).fill('WrongPhrase!42');
-    await page.getByRole('button', { name: authCase.language === 'pl' ? 'Zaloguj się' : 'Sign In' }).click();
+    await page.getByRole('button', { name: authCase.language === 'pl' ? 'Zaloguj się' : 'Sign In', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
 
     await page.route('**/api/auth/forgot-password/', (route) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ detail: 'Mock forgot error' }) }));
@@ -87,7 +87,7 @@ test('login preserves returnTo, focus visibility, and disabled loading state', a
   await expect(email).toBeFocused();
   await email.fill('seller@example.com');
   await page.getByLabel('Password').fill('SafePhrase!42');
-  const submit = page.getByRole('button', { name: 'Sign In' });
+  const submit = page.getByRole('button', { name: 'Sign In', exact: true });
   const loginClick = submit.click();
   await expect(page.getByRole('button', { name: 'Signing in…' })).toBeDisabled();
   resolveLogin?.();

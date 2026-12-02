@@ -12,6 +12,7 @@ const DEFAULT_IMAGE = `${SITE_URL}/flipit-social-preview.png`;
 const routeManifest = require('../src/lib/localized-routes.json');
 const pageMetadata = require('../src/lib/seo-page-metadata.json');
 const productRelisterQuestions = require('../src/pages/articles/content/product-relister-vinted.questions.json');
+const customerProblemArticles = require('../src/pages/articles/content/customer-problem-articles.content.json');
 
 const baseHtmlPath = path.join(DIST_DIR, 'index.html');
 if (!fs.existsSync(baseHtmlPath)) {
@@ -62,6 +63,12 @@ function stripManagedHead(html) {
     .replace(/\s*<style\s+data-seo-prerender[^>]*>[\s\S]*?<\/style>(?:\s*)/gi, '\n');
 }
 
+function articleAnswerContent(routeKey, language) {
+  return routeKey === 'productRelisterVinted'
+    ? productRelisterQuestions[language]
+    : customerProblemArticles[routeKey]?.[language];
+}
+
 function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
   const routeType = pageMetadata[routeKey]?.type === 'article' ? 'Article' : 'WebPage';
   const graph = [
@@ -70,7 +77,7 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
       '@id': `${SITE_URL}/#organization`,
       name: 'FlipIt',
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/favicon.ico`,
+      logo: `${SITE_URL}/brand/flipit-icon.svg`,
     },
     {
       '@type': 'WebSite',
@@ -119,6 +126,22 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
     });
   }
 
+  const answerContent = articleAnswerContent(routeKey, language);
+  if (answerContent?.faq?.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonicalUrl}#faq`,
+      mainEntity: answerContent.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
+    });
+  }
+
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
@@ -134,10 +157,16 @@ function localizedNav(language) {
 }
 
 function answerMarkup(routeKey, language) {
-  if (routeKey !== 'productRelisterVinted') return '';
-  const content = productRelisterQuestions[language];
+  const content = articleAnswerContent(routeKey, language);
   if (!content) return '';
 
+  const highlights = content.highlights?.length
+    ? `
+        <section>
+          <h2>${escapeHtml(content.highlightsTitle)}</h2>
+          <ul>${content.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+        </section>`
+    : '';
   const sections = content.sections
     .map((section) => `
         <section>
@@ -156,7 +185,14 @@ function answerMarkup(routeKey, language) {
           <h2>${escapeHtml(content.sourcesTitle)}</h2>
           <ul>${content.sources.map((source) => `<li><a href="${escapeHtml(source.href)}">${escapeHtml(source.text)}</a></li>`).join('')}</ul>
         </section>`;
-  return `${sections}${faq}${sources}`;
+  const relatedLinks = content.relatedLinks?.length
+    ? `
+        <section>
+          <h2>${escapeHtml(content.relatedLinksTitle)}</h2>
+          <ul>${content.relatedLinks.map((link) => `<li><a href="${escapeHtml(pagePath(link.routeKey, language))}">${escapeHtml(link.text)}</a></li>`).join('')}</ul>
+        </section>`
+    : '';
+  return `${highlights}${sections}${faq}${relatedLinks}${sources}`;
 }
 
 function articleIndexMarkup(language) {
@@ -171,18 +207,14 @@ function articleIndexMarkup(language) {
 
 function fallbackMarkup(routeKey, language, metadata) {
   const navLabel = language === 'pl' ? 'Główna nawigacja' : 'Primary navigation';
-  const continueLabel = language === 'pl'
-    ? 'Aplikacja FlipIt ładuje pełną zawartość tej strony.'
-    : 'The FlipIt application is loading the full content of this page.';
   return `
     <div id="seo-prerender" class="seo-prerender">
-      <header><a class="seo-prerender__brand" href="${pagePath('home', language)}">FlipIt</a></header>
+      <header><a class="seo-prerender__brand" href="${pagePath('home', language)}"><img src="/brand/folded-palm.svg" width="32" height="28" alt="" />FlipIt</a></header>
       <main>
         <h1>${escapeHtml(metadata.title.replace(/\s*\|\s*FlipIt$/i, ''))}</h1>
         <p>${escapeHtml(metadata.description)}</p>
         ${answerMarkup(routeKey, language)}
         ${routeKey === 'articles' ? articleIndexMarkup(language) : ''}
-        <p class="seo-prerender__status">${escapeHtml(continueLabel)}</p>
       </main>
       <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}</nav>
     </div>`;
@@ -218,10 +250,13 @@ function buildPage(routeKey, language) {
     <meta name="twitter:image" content="${DEFAULT_IMAGE}" />
     <script type="application/ld+json" data-seo-prerender>${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>
     <style data-seo-prerender>
-      .seo-prerender{min-height:100vh;padding:4rem max(1.25rem,calc((100vw - 72rem)/2));background:#0a0a0a;color:#fff;font:16px/1.6 system-ui,sans-serif}
-      .seo-prerender__brand{color:#22d3ee;font-size:1.5rem;font-weight:800;text-decoration:none}
-      .seo-prerender main{max-width:48rem;margin:6rem 0 4rem}.seo-prerender h1{font-size:clamp(2rem,5vw,4rem);line-height:1.1}.seo-prerender p{color:#d4d4d4;font-size:1.125rem}
-      .seo-prerender__status{font-size:.875rem!important;color:#a3a3a3!important}.seo-prerender nav{display:flex;flex-wrap:wrap;gap:1rem}.seo-prerender nav a,.seo-prerender main a{color:#67e8f9}
+      .seo-prerender{min-height:100vh;background:#efede7;color:#252524;font:16px/1.6 Inter,system-ui,sans-serif}
+      .seo-prerender header,.seo-prerender main,.seo-prerender nav{padding-inline:max(1rem,calc((100vw - 72rem)/2))}
+      .seo-prerender header{display:flex;min-height:56px;align-items:center;background:#181818}
+      .seo-prerender__brand{display:inline-flex;align-items:center;gap:8px;color:#f3f4ee;font-size:1.25rem;font-weight:700;text-decoration:none}
+      .seo-prerender main{box-sizing:content-box;max-width:44rem;padding-block:2rem}
+      .seo-prerender h1{font-size:clamp(2rem,4vw,2.5rem);line-height:1.2;font-weight:700}.seo-prerender p{color:#625f58}
+      .seo-prerender nav{display:flex;flex-wrap:wrap;gap:1rem;padding-block:1.5rem}.seo-prerender nav a,.seo-prerender main a{color:#854c3c;text-decoration:underline}
     </style>`;
 
   let html = stripManagedHead(baseHtml)

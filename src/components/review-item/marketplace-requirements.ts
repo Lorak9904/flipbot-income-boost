@@ -76,7 +76,7 @@ export function hasRequirementValue(
 }
 
 export function countMissingRequiredFields(
-  fields: MarketplaceAttributeField[],
+  fields: Pick<MarketplaceAttributeField, 'key' | 'required'>[],
   values: Record<string, MarketplaceAttributeValue | PlatformDynamicAttributeValue | undefined>
 ): number {
   return fields.filter((field) => field.required && !hasRequirementValue(values[field.key])).length;

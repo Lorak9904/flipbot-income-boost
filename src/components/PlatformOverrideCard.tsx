@@ -450,7 +450,7 @@ const PlatformOverrideCard = ({
           }
           disabled={isDisabled}
         >
-          <SelectTrigger id={attributeId} className="text-black" aria-required={attr.required}>
+          <SelectTrigger id={attributeId} className="text-primary-foreground" aria-required={attr.required}>
             <SelectValue placeholder={copy.selectValue(attr.label)} />
           </SelectTrigger>
           <SelectContent>
@@ -469,8 +469,8 @@ const PlatformOverrideCard = ({
       const selectedSet = new Set(selectedValues);
 
       return (
-        <div className="rounded-md border border-neutral-700 bg-neutral-900/60">
-          <div className="border-b border-neutral-800 px-3 py-2 text-xs text-neutral-400">
+        <div className="rounded-md border border-control bg-card">
+          <div className="border-b border-border px-3 py-2 text-xs text-muted-foreground">
             {copy.selectedCount(selectedValues.length)}
           </div>
           <div className="max-h-48 space-y-1 overflow-y-auto p-2">
@@ -481,7 +481,7 @@ const PlatformOverrideCard = ({
                 <label
                   key={value}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-neutral-200 hover:bg-neutral-800',
+                    'flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-foreground hover:bg-muted',
                     isDisabled && 'cursor-not-allowed opacity-60'
                   )}
                 >
@@ -544,16 +544,16 @@ const PlatformOverrideCard = ({
     }
 
     return (
-      <div className="space-y-3 rounded-lg border border-neutral-700 bg-neutral-900/40 p-3">
+      <div className="space-y-3 rounded-lg border border-control bg-background p-3">
         <div className="space-y-1">
-          <Label className="text-xs text-neutral-300">{copy.allegroCatalogProduct}</Label>
-          <p className="text-xs text-neutral-500">
+          <Label className="text-xs text-foreground">{copy.allegroCatalogProduct}</Label>
+          <p className="text-xs text-muted-foreground">
             {copy.allegroCatalogHint}
           </p>
         </div>
 
         {selectedAllegroProduct?.id && (
-          <div className="flex gap-3 rounded-md border border-cyan-500/30 bg-cyan-500/10 p-3">
+          <div className="flex gap-3 rounded-md border border-clay/30 bg-clay/10 p-3">
             {selectedAllegroProduct.imageUrl ? (
               <img
                 src={selectedAllegroProduct.imageUrl}
@@ -561,18 +561,18 @@ const PlatformOverrideCard = ({
                 className="h-14 w-14 rounded-md object-cover"
               />
             ) : (
-              <div className="h-14 w-14 rounded-md bg-neutral-800" />
+              <div className="h-14 w-14 rounded-md bg-muted" />
             )}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-neutral-100">
+              <div className="truncate text-sm font-medium text-foreground">
                 {selectedAllegroProduct.name || selectedAllegroProduct.id}
               </div>
               {selectedAllegroProduct.categoryPath && (
-                <div className="mt-1 line-clamp-2 text-xs text-neutral-400">
+                <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                   {selectedAllegroProduct.categoryPath}
                 </div>
               )}
-              <div className="mt-1 text-[11px] text-cyan-300">
+              <div className="mt-1 text-[11px] text-clay">
                 {copy.productId}: {selectedAllegroProduct.id}
               </div>
             </div>
@@ -580,7 +580,7 @@ const PlatformOverrideCard = ({
               type="button"
               onClick={onAllegroProductClear}
               disabled={isDisabled}
-              className="rounded-md p-1 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={copy.clearCatalogProduct}
             >
               <X className="h-4 w-4" />
@@ -600,7 +600,7 @@ const PlatformOverrideCard = ({
             type="button"
             onClick={() => void handleAllegroProductSearch()}
             disabled={isDisabled || !isConnected || isSearchingProducts || !productSearchPhrase.trim()}
-            className="inline-flex items-center gap-2 rounded-md border border-cyan-500/50 px-3 text-xs font-medium text-cyan-200 hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md border border-clay/30 px-3 text-xs font-medium text-clay hover:bg-clay/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSearchingProducts ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -612,13 +612,13 @@ const PlatformOverrideCard = ({
         </div>
 
         {!isConnected && (
-          <div className="text-xs text-amber-400">
+          <div className="text-xs text-attention">
             {copy.connectAllegro}
           </div>
         )}
 
         {productSearchError && (
-          <div className="text-xs text-red-400">{productSearchError}</div>
+          <div className="text-xs text-destructive">{productSearchError}</div>
         )}
 
         {productResults.length > 0 && (
@@ -630,19 +630,19 @@ const PlatformOverrideCard = ({
               return (
                 <div
                   key={product.id}
-                  className="flex gap-3 rounded-md border border-neutral-700 bg-neutral-950/30 p-3"
+                  className="flex gap-3 rounded-md border border-control bg-background p-3"
                 >
                   {imageUrl ? (
                     <img src={imageUrl} alt="" className="h-16 w-16 rounded-md object-cover" />
                   ) : (
-                    <div className="h-16 w-16 rounded-md bg-neutral-800" />
+                    <div className="h-16 w-16 rounded-md bg-muted" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-sm font-medium text-neutral-100">
+                    <div className="line-clamp-2 text-sm font-medium text-foreground">
                       {product.name}
                     </div>
                     {categoryPath && (
-                      <div className="mt-1 line-clamp-1 text-xs text-neutral-500">
+                      <div className="mt-1 line-clamp-1 text-xs text-muted-foreground">
                         {categoryPath}
                       </div>
                     )}
@@ -653,7 +653,7 @@ const PlatformOverrideCard = ({
                           return (
                             <span
                               key={parameter.id}
-                              className="rounded-full bg-neutral-800 px-2 py-0.5 text-[11px] text-neutral-300"
+                              className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground"
                             >
                               {parameter.name}{value ? `: ${value}` : ''}
                             </span>
@@ -666,7 +666,7 @@ const PlatformOverrideCard = ({
                     type="button"
                     onClick={() => onAllegroProductSelect?.(product)}
                     disabled={isDisabled}
-                    className="self-start rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-neutral-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="self-start rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {copy.useCatalogProduct}
                   </button>
@@ -681,24 +681,24 @@ const PlatformOverrideCard = ({
   
   return (
     <Card className={cn(
-      "border-neutral-700 transition-all",
-      isCustomizing ? "bg-neutral-800/60 border-cyan-500/30" : "bg-neutral-800/30"
+      "border-control transition-all",
+      isCustomizing ? "bg-input border-clay/30" : "bg-muted"
     )}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <button
             type="button"
-            className="flex items-center gap-2 text-left text-sm font-medium text-neutral-300"
+            className="flex items-center gap-2 text-left text-sm font-medium text-foreground"
             onClick={() => setIsExpanded(!isExpanded)}
             aria-expanded={isExpanded}
             aria-controls={`${platform}-requirements-content`}
           >
-            <Settings2 className="h-4 w-4 text-cyan-400" />
+            <Settings2 className="h-4 w-4 text-clay" />
             {platformLabel}
             {isExpanded ? (
-              <ChevronUp className="h-4 w-4 text-neutral-500" />
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-neutral-500" />
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
             )}
           </button>
           
@@ -706,7 +706,7 @@ const PlatformOverrideCard = ({
             <div className="flex items-center gap-2">
               <Label
                 htmlFor={`${platform}-customize-toggle`}
-                className="text-xs text-neutral-400"
+                className="text-xs text-muted-foreground"
               >
                 {copy.editDetails}
               </Label>
@@ -721,13 +721,13 @@ const PlatformOverrideCard = ({
         </div>
         
         {!isCustomizing && !categoryIsSummary && !requirementsMode && (
-          <CardDescription className="text-xs text-neutral-500 mt-1">
+          <CardDescription className="text-xs text-muted-foreground mt-1">
             {copy.chooseCategoryFirst}
           </CardDescription>
         )}
 
         {!isConnected && (
-          <CardDescription className="text-xs text-amber-400 mt-1">
+          <CardDescription className="text-xs text-attention mt-1">
             {copy.notConnected.replace('{platform}', platformLabel)}
           </CardDescription>
         )}
@@ -739,14 +739,14 @@ const PlatformOverrideCard = ({
           <div className="space-y-2">
             <Label 
               htmlFor={`${platform}-category-id`} 
-              className="text-xs text-neutral-400"
+              className="text-xs text-muted-foreground"
             >
               {resolvedCategoryLabel}
             </Label>
             {categoryIsSummary ? (
               <div
                 id={`${platform}-category-id`}
-                className="rounded-md border border-neutral-700 bg-neutral-900/60 px-3 py-2 text-sm text-neutral-300"
+                className="rounded-md border border-control bg-card px-3 py-2 text-sm text-foreground"
               >
                 {categoryId
                   ? `${copy.selectedCategory}: ${categoryId}`
@@ -769,7 +769,7 @@ const PlatformOverrideCard = ({
           
           {/* Loading State */}
           {isLoadingAttributes && (
-            <div className="flex items-center gap-2 text-xs text-neutral-400 py-2">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground py-2">
               <Loader2 className="h-3 w-3 animate-spin" />
               {copy.loadingRequirements}
             </div>
@@ -777,15 +777,15 @@ const PlatformOverrideCard = ({
           
           {/* Error State */}
           {attributeError && (
-            <div className="text-xs text-red-400 py-2">
+            <div className="text-xs text-destructive py-2">
               {copy.loadFailed.replace('{platform}', platformLabel)}
             </div>
           )}
           
           {/* Dynamic Attributes */}
           {!isLoadingAttributes && visibleAttributes.length > 0 && (
-            <div className="space-y-3 pt-2 border-t border-neutral-700">
-              <p className="text-xs text-neutral-400 font-medium">
+            <div className="space-y-3 pt-2 border-t border-control">
+              <p className="text-xs text-muted-foreground font-medium">
                 {copy.requiredBy.replace('{platform}', platformLabel)}
               </p>
               
@@ -795,10 +795,10 @@ const PlatformOverrideCard = ({
                     <div key={attr.key} className="space-y-1">
                       <Label 
                         htmlFor={`${platform}-attr-${attr.key}`}
-                        className="text-xs text-neutral-300"
+                        className="text-xs text-foreground"
                       >
                         {attr.label}
-                        <span className="text-red-400 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                         <span className="sr-only"> {copy.required}</span>
                       </Label>
                       {renderAttributeInput(attr)}
@@ -810,7 +810,7 @@ const PlatformOverrideCard = ({
               {/* Optional Attributes (collapsed by default) */}
               {recommendedAttributes.length > 0 && (
                 <details className="pt-2">
-                  <summary className="text-xs text-neutral-500 cursor-pointer hover:text-neutral-400">
+                  <summary className="text-xs text-muted-foreground cursor-pointer hover:text-muted-foreground">
                     {copy.recommendedFields(recommendedAttributes.length)}
                   </summary>
                   <div className="grid grid-cols-1 gap-3 pt-3">
@@ -819,7 +819,7 @@ const PlatformOverrideCard = ({
                         <div key={attr.key} className="space-y-1">
                           <Label 
                             htmlFor={`${platform}-attr-${attr.key}`}
-                            className="text-xs text-neutral-300"
+                            className="text-xs text-foreground"
                           >
                             {attr.label}
                           </Label>
@@ -832,7 +832,7 @@ const PlatformOverrideCard = ({
 
               {optionalAttributes.length > 0 && (
                 <details className="pt-2">
-                  <summary className="text-xs text-neutral-500 cursor-pointer hover:text-neutral-400">
+                  <summary className="text-xs text-muted-foreground cursor-pointer hover:text-muted-foreground">
                     {copy.optionalFields(optionalAttributes.length)}
                   </summary>
                   <div className="grid grid-cols-1 gap-3 pt-3">
@@ -840,7 +840,7 @@ const PlatformOverrideCard = ({
                       <div key={attr.key} className="space-y-1">
                         <Label
                           htmlFor={`${platform}-attr-${attr.key}`}
-                          className="text-xs text-neutral-300"
+                          className="text-xs text-foreground"
                         >
                           {attr.label}
                         </Label>
@@ -858,7 +858,7 @@ const PlatformOverrideCard = ({
            !attributeError && 
            debouncedCategoryId && 
            visibleAttributes.length === 0 && (
-            <div className="text-xs text-neutral-500 py-2">
+            <div className="text-xs text-muted-foreground py-2">
               {copy.noAdditionalRequirements}
             </div>
           )}

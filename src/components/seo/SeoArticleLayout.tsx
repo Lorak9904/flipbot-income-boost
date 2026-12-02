@@ -1,18 +1,8 @@
+import { ReadingLayout } from '@/components/ReadingLayout';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage } from '@/components/language-utils';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
+import { getCurrentLanguage, getLocalizedPathForLanguage } from '@/components/language-utils';
 import { MarketingCtaBanner } from '@/components/marketing/MarketingCtaBanner';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
 
 interface Section {
   heading: string;
@@ -94,6 +84,10 @@ export const SeoArticleLayout = ({
   highlights,
 }: SeoArticleLayoutProps) => {
   const language = getCurrentLanguage();
+  const polish = language === 'pl';
+  const guidesPath = getLocalizedPathForLanguage('/articles', language);
+  const guidesLabel = polish ? 'Poradniki' : 'Seller guides';
+  const onThisPage = polish ? 'W tym poradniku' : 'In this guide';
   const highlightsLabel = language === 'pl' ? 'Najważniejsze punkty' : 'Key Points';
   const faqTitle = language === 'pl' ? 'Najczęstsze pytania' : 'Frequently Asked Questions';
   const sourcesTitle = sourceLinksTitle || (language === 'pl' ? 'Źródła' : 'Sources');
@@ -118,7 +112,7 @@ export const SeoArticleLayout = ({
     : articleStructuredData;
 
   return (
-    <div className="relative min-h-screen text-white overflow-hidden">
+    <div className="container max-sm:px-[18px] py-8 sm:py-12">
       <SEOHead
         title={title}
         description={description}
@@ -129,202 +123,112 @@ export const SeoArticleLayout = ({
         language={language}
       />
 
-      <AnimatedGradientBackground />
+      <nav aria-label={polish ? 'Ścieżka nawigacji' : 'Breadcrumb'} className="mb-6 text-sm text-muted-foreground">
+        <Link to={guidesPath} className="text-clay underline underline-offset-2">{guidesLabel}</Link>
+        <span aria-hidden="true"> / </span>
+        <span aria-current="page">{heroTitle}{heroTitleHighlight && ` ${heroTitleHighlight}`}</span>
+      </nav>
 
-      {/* Hero Section */}
-      <section className="relative isolate overflow-hidden min-h-[50vh] flex items-center justify-center py-20">
-        <div className="container mx-auto px-8">
-          <div className="flex flex-col items-center text-center w-full max-w-3xl mx-auto">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="space-y-6"
-            >
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-6 py-1 text-sm font-medium text-white backdrop-blur-md">
-                {heroLabel}
-              </span>
-              <h1 className="my-custom-font fluid-text-lg font-extrabold tracking-tight leading-tight text-balance">
-                {heroTitle}
-                {heroTitleHighlight && (
-                  <span className="text-cyan-400 text-balance"> {heroTitleHighlight}</span>
-                )}
-              </h1>
-              <p className="max-w-2xl text-lg/relaxed text-neutral-300 mx-auto">
-                {heroSubtitle}
-              </p>
-              {heroBadges && heroBadges.length > 0 && (
-                <motion.div
-                  custom={4}
-                  initial="hidden"
-                  animate="visible"
-                  variants={fadeUp}
-                  className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs uppercase tracking-wide text-neutral-300"
-                >
-                  {heroBadges.map((badge) => (
-                    <span
-                      key={badge}
-                      className="rounded-full border border-cyan-400/40 bg-neutral-900/80 px-3 py-1 text-neutral-100 shadow-md shadow-cyan-500/10"
-                    >
-                      {badge}
-                    </span>
-                  ))}
-                </motion.div>
-              )}
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      <article className="relative mx-auto max-w-4xl px-8 pb-24 md:px-8 lg:px-0">
-        {/* Highlights box (optional) */}
-        {highlights && highlights.length > 0 && (
-          <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="mb-16 w-full max-w-3xl mx-auto rounded-3xl border border-white/10 bg-neutral-950/95 p-8 text-center shadow-xl shadow-fuchsia-500/10 backdrop-blur"
-          >
-            {highlightsTitle && (
-              <>
-                <span className="text-xs uppercase tracking-[0.4em] text-cyan-300">{highlightsLabel}</span>
-                <h2 className="mt-4 text-2xl font-semibold text-white sm:text-3xl">{highlightsTitle}</h2>
-              </>
+      <ReadingLayout
+        contentsLabel={onThisPage}
+        contents={sections.map((section, index) => ({ id: `guide-section-${index + 1}`, label: section.heading }))}
+        header={
+          <>
+            <p className="text-sm font-medium text-clay">{heroLabel}</p>
+            <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              {heroTitle}{heroTitleHighlight && ` ${heroTitleHighlight}`}
+            </h1>
+            <p className="text-lg leading-relaxed text-muted-foreground">{heroSubtitle}</p>
+            {heroBadges && heroBadges.length > 0 && (
+              <ul className="flex flex-wrap gap-2 text-sm">
+                {heroBadges.map((badge) => (
+                  <li key={badge} className="rounded-full border border-border bg-muted px-3 py-1">{badge}</li>
+                ))}
+              </ul>
             )}
-            <ul className="mt-6 space-y-3 text-left text-neutral-100 max-w-xl mx-auto">
-              {highlights.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="mt-[6px] h-2 w-2 flex-shrink-0 rounded-full bg-cyan-400" aria-hidden="true" />
-                  <span>{point}</span>
-                </li>
+          </>
+        }
+      >
+        <div className="space-y-8">
+          {highlights && highlights.length > 0 && (
+            <section className="space-y-3 rounded-lg border border-border bg-muted p-4 sm:p-5">
+              <h2 className="text-lg font-semibold">{highlightsTitle || highlightsLabel}</h2>
+              <ul className="list-disc space-y-2 pl-5">
+                {highlights.map((point) => <li key={point}>{point}</li>)}
+              </ul>
+            </section>
+          )}
+
+          {sections.map((section, index) => (
+            <section key={section.heading} id={`guide-section-${index + 1}`} className="scroll-mt-24 space-y-3">
+              <h2 className="text-2xl font-semibold tracking-tight">{section.heading}</h2>
+              {section.bodyParagraphs.map((paragraph, paragraphIndex) => (
+                <p key={paragraphIndex} className="leading-relaxed">{paragraph}</p>
               ))}
-            </ul>
-          </motion.section>
-        )}
+            </section>
+          ))}
 
-        {/* Related tutorials section (near top for SEO internal linking) */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-6 rounded-2xl bg-neutral-900/40 backdrop-blur-sm ring-1 ring-white/5"
-        >
-          <h2 className="text-xl font-bold text-white mb-4">{relatedLinksTitle}</h2>
-          <ul className="space-y-2">
-            {relatedLinks.map((link, idx) => (
-              <li key={idx}>
-                <Link 
-                  to={link.href} 
-                  className="text-cyan-300 hover:text-cyan-200 underline transition-colors"
-                >
-                  {link.text}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </motion.section>
+          {faq && faq.length > 0 && (
+            <section className="space-y-4 border-t border-border pt-6">
+              <h2 className="text-2xl font-semibold">{faqTitle}</h2>
+              <div className="divide-y divide-border">
+                {faq.map((item) => (
+                  <div key={item.q} className="space-y-2 py-3">
+                    <h3 className="font-semibold">{item.q}</h3>
+                    <p className="leading-relaxed">{item.a}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
-        {/* Content sections */}
-        {sections.map((section, idx) => (
-          <motion.section
-            key={idx}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className={`mb-16 p-8 rounded-2xl backdrop-blur-sm ring-1 ${
-              idx % 3 === 0 
-                ? 'bg-neutral-900/40 ring-white/5' 
-                : idx % 3 === 1 
-                  ? 'bg-gradient-to-br from-neutral-900/80 to-neutral-900/40 ring-cyan-500/10 shadow-lg shadow-cyan-500/5'
-                  : 'bg-gradient-to-br from-neutral-900/60 via-fuchsia-900/10 to-neutral-900/40 ring-fuchsia-500/10 shadow-lg shadow-fuchsia-500/5'
-            }`}
-          >
-            <h2 className="text-2xl font-bold text-white mb-6">{section.heading}</h2>
-            {section.bodyParagraphs.map((para, pIdx) => (
-              <p key={pIdx} className={`text-neutral-300 ${pIdx < section.bodyParagraphs.length - 1 ? 'mb-4' : ''}`}>
-                {para}
-              </p>
-            ))}
-          </motion.section>
-        ))}
+          {sourceLinks && sourceLinks.length > 0 && (
+            <section className="space-y-3 border-t border-border pt-6">
+              <h2 className="text-lg font-semibold">{sourcesTitle}</h2>
+              <ul className="space-y-3 text-sm">
+                {sourceLinks.map((source) => (
+                  <li key={source.href}>
+                    <a href={source.href} className="break-words text-clay underline underline-offset-2" rel="noreferrer">{source.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        {sourceLinks && sourceLinks.length > 0 && (
-          <section className="mb-16 border-l-2 border-cyan-400/60 pl-5">
-            <h2 className="mb-3 text-lg font-semibold text-white">{sourcesTitle}</h2>
-            <ul className="space-y-2 text-sm">
-              {sourceLinks.map((source) => (
-                <li key={source.href}>
-                  <a
-                    href={source.href}
-                    className="text-cyan-300 underline transition-colors hover:text-cyan-200"
-                    rel="noreferrer"
-                  >
-                    {source.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          {relatedLinks.length > 0 && (
+            <section className="space-y-3 border-t border-border pt-6">
+              <h2 className="text-lg font-semibold">{relatedLinksTitle}</h2>
+              <ul className="space-y-3 text-sm">
+                {relatedLinks.map((link) => (
+                  <li key={link.href}>
+                    <Link to={link.href} className="text-clay underline underline-offset-2">{link.text}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        {/* FAQ section */}
-        {faq && faq.length > 0 && (
-          <motion.section
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="mb-16"
-          >
-            <h2 className="text-2xl font-bold text-white mb-8 text-center">{faqTitle}</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {faq.map((item, idx) => (
-                <div 
-                  key={idx} 
-                  className="group rounded-2xl border border-white/5 bg-neutral-900/60 p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-cyan-400/20"
-                >
-                  <p className="font-semibold text-white text-lg mb-3">{item.q}</p>
-                  <p className="text-neutral-300">{item.a}</p>
-                </div>
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {/* Call to Action Section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-8 py-16"
-        >
           <MarketingCtaBanner
             title={cta.title}
             description={cta.description}
             primaryAction={{ text: cta.buttonText, href: cta.buttonLink }}
-            footer={
-              cta.footerText ? (
-                <>
-                  {cta.footerText}
-                  {cta.footerLinkText && cta.footerLinkHref && (
-                    <>
-                      {' '}
-                      <Link to={cta.footerLinkHref} className="text-cyan-300 underline hover:text-cyan-200">
-                        {cta.footerLinkText}
-                      </Link>
-                    </>
-                  )}
-                </>
-              ) : null
-            }
+            footer={cta.footerText && (
+              <>
+                {cta.footerText}
+                {cta.footerLinkText && cta.footerLinkHref && (
+                  <>
+                    {' '}
+                    <Link to={cta.footerLinkHref} className="underline underline-offset-2">{cta.footerLinkText}</Link>
+                  </>
+                )}
+              </>
+            )}
           />
-        </motion.section>
-      </article>
+          <Link to={guidesPath} className="inline-block text-clay underline underline-offset-2">
+            {polish ? 'Wróć do poradników' : 'Back to seller guides'}
+          </Link>
+        </div>
+      </ReadingLayout>
     </div>
   );
 };

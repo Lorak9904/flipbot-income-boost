@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
+import { ReadingLayout } from '@/components/ReadingLayout';
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, type Language } from '@/components/language-utils';
 import type { ReactNode } from 'react';
@@ -33,34 +33,42 @@ const lastUpdatedPrefixes: Record<Language, string> = {
 const markdownComponents: Components = {
   h2: ({ node: _node, ...props }) => (
     <h2
-      className="mt-10 scroll-m-24 text-2xl font-semibold tracking-tight text-white"
+      id={_node?.position ? `policy-section-${_node.position.start.line}` : undefined}
+      className="mt-8 scroll-mt-24 text-2xl font-semibold tracking-tight text-foreground"
       {...props}
     />
   ),
-  h3: ({ node: _node, ...props }) => (
-    <h3 className="mt-8 text-xl font-semibold tracking-tight text-neutral-100" {...props} />
+  table: ({ node: _node, ...props }) => (
+    <div className="my-4 overflow-x-auto">
+      <table className="w-full border-collapse text-sm" {...props} />
+    </div>
   ),
-  p: ({ node: _node, ...props }) => <p className="mt-4 leading-8 text-neutral-300" {...props} />,
+  th: ({ node: _node, ...props }) => <th className="border border-border bg-muted p-2 text-left" {...props} />,
+  td: ({ node: _node, ...props }) => <td className="border border-border p-2 align-top" {...props} />,
+  h3: ({ node: _node, ...props }) => (
+    <h3 className="mt-8 text-xl font-semibold tracking-tight text-foreground" {...props} />
+  ),
+  p: ({ node: _node, ...props }) => <p className="mt-4 leading-8 text-foreground" {...props} />,
   ul: ({ node: _node, ...props }) => (
-    <ul className="mt-4 list-disc space-y-3 pl-6 text-neutral-300" {...props} />
+    <ul className="mt-4 list-disc space-y-3 pl-6 text-foreground" {...props} />
   ),
   ol: ({ node: _node, ...props }) => (
-    <ol className="mt-4 list-decimal space-y-3 pl-6 text-neutral-300" {...props} />
+    <ol className="mt-4 list-decimal space-y-3 pl-6 text-foreground" {...props} />
   ),
-  li: ({ node: _node, ...props }) => <li className="leading-7 marker:text-cyan-300" {...props} />,
+  li: ({ node: _node, ...props }) => <li className="leading-7 marker:text-clay" {...props} />,
   a: ({ node: _node, ...props }) => (
     <a
-      className="font-medium text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 transition hover:text-cyan-200"
+      className="font-medium break-words text-clay underline underline-offset-4"
       {...props}
     />
   ),
   code: ({ node: _node, ...props }) => (
     <code
-      className="rounded-md border border-white/10 bg-neutral-950/80 px-1.5 py-0.5 text-sm text-cyan-100"
+      className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-sm text-clay"
       {...props}
     />
   ),
-  strong: ({ node: _node, ...props }) => <strong className="font-semibold text-white" {...props} />,
+  strong: ({ node: _node, ...props }) => <strong className="font-semibold text-foreground" {...props} />,
 };
 
 export function LegalDocumentPage({ documents, dateModified, afterContent }: LegalDocumentPageProps) {
@@ -70,6 +78,10 @@ export function LegalDocumentPage({ documents, dateModified, afterContent }: Leg
     dateStyle: 'long',
     timeZone: 'UTC',
   }).format(new Date(`${dateModified}T00:00:00Z`));
+  const contents = copy.content.split(/\r?\n/).flatMap((line, index) => {
+    const heading = /^## (.+)$/.exec(line);
+    return heading ? [{ id: `policy-section-${index + 1}`, label: heading[1] }] : [];
+  });
   const canonicalUrl = `${SITE_URL}${copy.canonicalPath}`;
   const alternateUrls = [
     { hrefLang: 'en', href: `${SITE_URL}${documents.en.canonicalPath}` },
@@ -93,7 +105,7 @@ export function LegalDocumentPage({ documents, dateModified, afterContent }: Leg
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-neutral-950 text-white">
+    <div className="container max-sm:px-[18px] py-8 sm:py-12">
       <SEOHead
         title={copy.title}
         description={copy.description}
@@ -103,40 +115,27 @@ export function LegalDocumentPage({ documents, dateModified, afterContent }: Leg
         structuredData={structuredData}
         alternateUrls={alternateUrls}
       />
-      <AnimatedGradientBackground />
-
-      <section className="relative z-10 mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="mb-10 max-w-3xl">
-          <span className="inline-flex rounded-full border border-cyan-300/25 bg-neutral-950/55 px-4 py-2 text-sm font-semibold text-cyan-100 shadow-[0_0_30px_rgba(6,182,212,0.12)] backdrop-blur-md">
-            {copy.eyebrow}
-          </span>
-          <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            {copy.title}
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-neutral-300">
-            {copy.description}
-          </p>
-          <div className="mt-6 flex flex-col gap-3 text-sm text-neutral-400 sm:flex-row sm:items-center">
-            <span>{lastUpdatedPrefixes[language]}: {formattedModifiedDate}</span>
-            <span className="hidden text-neutral-600 sm:inline" aria-hidden="true">
-              /
-            </span>
-            <Link
-              to={copy.alternatePath}
-              className="font-medium text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 transition hover:text-cyan-200"
-            >
-              {copy.alternateLabel}
-            </Link>
-          </div>
-        </div>
-
-        <article className="rounded-2xl border border-white/10 bg-neutral-950/85 p-6 shadow-2xl shadow-cyan-500/10 backdrop-blur md:p-10">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-            {copy.content}
-          </ReactMarkdown>
-        </article>
+      <ReadingLayout
+        contentsLabel={language === 'pl' ? 'Spis treści' : 'On this page'}
+        contents={contents}
+        header={
+          <>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
+            <p className="leading-relaxed text-muted-foreground">{copy.description}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+              <span>{lastUpdatedPrefixes[language]} <time dateTime={dateModified}>{formattedModifiedDate}</time></span>
+              <Link to={copy.alternatePath} className="font-medium text-clay underline underline-offset-4">
+                {copy.alternateLabel}
+              </Link>
+            </div>
+          </>
+        }
+      >
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+          {copy.content}
+        </ReactMarkdown>
         {afterContent}
-      </section>
+      </ReadingLayout>
     </div>
   );
 }

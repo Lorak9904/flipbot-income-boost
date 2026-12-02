@@ -5,7 +5,8 @@ export const pricingTranslations = {
     heroDescription: "Pick the plan that matches your reselling volume",
     monthly: "Monthly",
     annual: "Annual",
-    savePercent: "Annual billing available",
+    annualDiscount: "Save ≈{percent}",
+    annualSavings: "Save {amount} per year",
     currencyLabel: "Currency",
     
     // Pricing Cards
@@ -142,7 +143,8 @@ export const pricingTranslations = {
     heroDescription: "Znajdź idealne rozwiązanie dla swojej skali sprzedaży",
     monthly: "Miesięcznie",
     annual: "Rocznie",
-    savePercent: "Rozliczenie roczne dostępne",
+    annualDiscount: "Oszczędź ok. {percent}",
+    annualSavings: "Oszczędzasz {amount} rocznie",
     currencyLabel: "Waluta",
     
     // Pricing Cards

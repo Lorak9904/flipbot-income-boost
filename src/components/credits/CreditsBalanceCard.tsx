@@ -24,7 +24,7 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
   
   if (isLoading) {
     return (
-      <Card className="bg-neutral-900/50 border-neutral-800">
+      <Card className="bg-card border-border">
         <CardHeader>
           <Skeleton className="h-6 w-48" />
           <Skeleton className="h-4 w-32 mt-2" />
@@ -38,9 +38,9 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
   
   if (error) {
     return (
-      <Card className="bg-neutral-900/50 border-red-500/30">
+      <Card className="bg-card border-destructive/30">
         <CardContent className="pt-6">
-          <p className="text-red-400 text-sm">{t.errorLoading}</p>
+          <p className="text-destructive text-sm">{t.errorLoading}</p>
         </CardContent>
       </Card>
     );
@@ -78,14 +78,14 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
     credits.subscription_status !== 'incomplete_expired';
 
   return (
-    <Card className="bg-neutral-900/50 backdrop-blur-sm ring-1 ring-cyan-400/20 border-0">
+    <Card className="bg-card border-border shadow-none">
       <CardHeader className="pb-4">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
+            <CardTitle className="text-xl font-bold text-foreground flex items-center gap-2">
               {t.subscriptionTitle || 'Subscription & Credits'}
             </CardTitle>
-            <CardDescription className="text-neutral-400 mt-1">
+            <CardDescription className="text-muted-foreground mt-1">
               {t.currentPlan}: <PlanBadge plan={activePlan} size="sm" />
             </CardDescription>
           </div>
@@ -101,24 +101,24 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
       <CardContent className="space-y-6">
         {/* Subscription Details (only for paid plans) */}
         {hasPaidSubscription && (
-          <div className="p-4 rounded-lg bg-neutral-800/50 border border-neutral-700/50 space-y-3">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <CreditCard className="h-4 w-4 text-cyan-400" />
+          <div className="p-4 rounded-lg bg-background border border-border space-y-3">
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-clay" />
               {t.subscriptionDetails || 'Subscription Details'}
             </h3>
             
             <div className="grid grid-cols-2 gap-4 text-sm">
               {billingInterval && (
                 <div>
-                  <p className="text-neutral-500">{t.billingLabel || 'Billing'}</p>
-                  <p className="text-white font-medium">{billingInterval}</p>
+                  <p className="text-muted-foreground">{t.billingLabel || 'Billing'}</p>
+                  <p className="text-foreground font-medium">{billingInterval}</p>
                 </div>
               )}
               
               {startedAt && (
                 <div>
-                  <p className="text-neutral-500">{t.startedLabel || 'Started'}</p>
-                  <p className="text-white font-medium flex items-center gap-1">
+                  <p className="text-muted-foreground">{t.startedLabel || 'Started'}</p>
+                  <p className="text-foreground font-medium flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
                     {startedAt}
                   </p>
@@ -127,18 +127,18 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
               
               {nextChargeAt && (
                 <div>
-                  <p className="text-neutral-500">
+                  <p className="text-muted-foreground">
                     {credits.cancel_at_period_end
                       ? (t.activeUntilLabel || 'Active until')
                       : (t.nextBillingLabel || 'Next billing')}
                   </p>
-                  <p className="text-white font-medium">{nextChargeAt}</p>
+                  <p className="text-foreground font-medium">{nextChargeAt}</p>
                 </div>
               )}
 
               {credits.cancel_at_period_end && (
-                <div className="col-span-2 pt-2 border-t border-neutral-700">
-                  <p className="text-amber-400 text-xs">
+                <div className="col-span-2 pt-2 border-t border-control">
+                  <p className="text-attention text-xs">
                     ⚠️ {t.cancelScheduled || 'Subscription will cancel at period end'}
                   </p>
                 </div>
@@ -149,33 +149,33 @@ export function CreditsBalanceCard({ onManagePlan, onViewHistory }: CreditsBalan
         
         {/* Publishing Credits */}
         <div className="space-y-2">
-          <p className="text-sm text-neutral-400">{t.listingsRemaining || 'Listings Remaining'}</p>
+          <p className="text-sm text-muted-foreground">{t.listingsRemaining || 'Listings Remaining'}</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-cyan-400">
+            <span className="text-3xl font-bold text-clay">
               {credits.publish_remaining === null ? '∞' : credits.publish_remaining}
             </span>
-            <span className="text-lg text-neutral-500">/ {credits.publish_limit ?? '∞'}</span>
+            <span className="text-lg text-muted-foreground">/ {credits.publish_limit ?? '∞'}</span>
           </div>
-          <p className="text-xs text-neutral-500">{t.usedLabel || 'Used'}: {credits.publish_credits_used}</p>
+          <p className="text-xs text-muted-foreground">{t.usedLabel || 'Used'}: {credits.publish_credits_used}</p>
         </div>
         
         {/* Included Image Credits */}
         <div className="space-y-2">
-          <p className="text-sm text-neutral-400">{t.includedImageEnhancements || t.imageEnhancements || 'AI Photo Enhancements'}</p>
+          <p className="text-sm text-muted-foreground">{t.includedImageEnhancements || t.imageEnhancements || 'AI Photo Enhancements'}</p>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-fuchsia-400">
+            <span className="text-3xl font-bold text-clay">
               {includedImageRemaining === null ? '∞' : includedImageRemaining}
             </span>
-            <span className="text-lg text-neutral-500">/ {includedImageLimit ?? '∞'}</span>
+            <span className="text-lg text-muted-foreground">/ {includedImageLimit ?? '∞'}</span>
           </div>
-          <p className="text-xs text-neutral-500">{t.usedLabel || 'Used'}: {includedImageUsed}</p>
+          <p className="text-xs text-muted-foreground">{t.usedLabel || 'Used'}: {includedImageUsed}</p>
         </div>
 
         {showAddonBalance && (
           <div className="space-y-2">
-            <p className="text-sm text-neutral-400">{t.addonImageCredits || 'Add-on AI Photo Credits'}</p>
+            <p className="text-sm text-muted-foreground">{t.addonImageCredits || 'Add-on AI Photo Credits'}</p>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-emerald-400">{addonImageRemaining}</span>
+              <span className="text-3xl font-bold text-confirmed">{addonImageRemaining}</span>
             </div>
           </div>
         )}

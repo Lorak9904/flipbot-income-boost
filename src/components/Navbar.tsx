@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { NavbarLogin, NavbarSignup, AddItemButton } from '@/components/ui/button-presets';
@@ -15,7 +15,6 @@ import {
   getLocalizedPathForLanguage,
 } from './language-utils';
 import { navbarTranslations } from './navbar-translations';
-import ReactCountryFlag from 'react-country-flag';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +24,7 @@ import {
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const { isAuthenticated } = useAuth();
   const { data: credits } = useCredits();
@@ -66,25 +66,29 @@ const Navbar = () => {
   const linkClass = (path: string) =>
     `relative flex min-h-11 items-center px-2 py-1 text-sm transition-colors ${
       isActive(path)
-        ? 'text-cyan-400 font-semibold'
+        ? 'text-terracotta font-semibold'
         : 'text-neutral-300 hover:text-white'
     }`;
 
   return (
-    <nav className="bg-neutral-950/95 backdrop-blur-md border-b border-white/10 sticky top-0 z-50">
+    <nav
+      className="sticky top-0 z-50 border-b border-white/10 bg-header text-inverse"
+      onKeyDown={event => {
+        if (event.defaultPrevented || event.key !== 'Escape' || !isOpen) return;
+        setIsOpen(false);
+        menuToggle.current?.focus();
+      }}
+    >
       {/* Subtle top glow for enhanced visual appeal */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent"></div>
       
-      <div className="container mx-auto px-4 flex items-center justify-between h-16">
-        {/* Enhanced logo with better gradient and shadow */}
-        <Link to={localized('/')} className="flex items-center gap-2 font-bold text-xl text-white">
-          <span className="bg-gradient-to-r from-cyan-400 to-fuchsia-400 bg-clip-text text-transparent drop-shadow-sm">
-            FlipIt
-          </span>
+      <div className="mx-auto flex h-14 w-full max-w-[1680px] items-center justify-between gap-4 px-4 max-sm:px-[18px] xl:h-[68px] xl:justify-start xl:gap-6">
+        <Link to={localized('/')} className="flex shrink-0 items-center gap-2 rounded-sm text-[21px] font-bold text-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta md:text-2xl">
+          <img src="/brand/folded-palm.svg" alt="" width="36" height="31" className="h-auto w-[29px] md:w-9" />
+          <span>FlipIt</span>
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden xl:flex items-center gap-2">
+        <div className="hidden items-center gap-1 whitespace-nowrap xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
@@ -93,19 +97,19 @@ const Navbar = () => {
                 key={item.name}
                 to={item.path}
                 aria-current={active ? 'page' : undefined}
-                className="group relative flex items-center gap-2 px-3 py-2 rounded-lg transition-all hover:bg-neutral-800/50"
+                className={`group relative ${isAuthenticated && primaryNavItems.includes(item) ? 'hidden min-[1664px]:flex' : 'flex'} items-center gap-2 rounded-md px-2 py-2 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terracotta aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-terracotta`}
               >
                 {Icon && (
                   <Icon 
                   className={`h-4 w-4 transition-colors ${
-                      active ? 'text-cyan-400' : 'text-neutral-300 group-hover:text-white'
+                      active ? 'text-inverse' : 'text-neutral-300 group-hover:text-white'
                     }`} 
                   />
                 )}
                 <span 
                   className={`text-sm font-medium transition-colors ${
                     active 
-                      ? 'text-cyan-400'
+                      ? 'font-semibold text-inverse'
                       : 'text-neutral-300 group-hover:text-white'
                   }`}
                 >
@@ -127,8 +131,8 @@ const Navbar = () => {
                 </span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-neutral-900 border-neutral-700">
-              {resourceItems.map((item) => {
+            <DropdownMenuContent align="end" className="border-border bg-popover text-popover-foreground">
+              {(isAuthenticated ? [...primaryNavItems, ...resourceItems] : resourceItems).map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.path);
                 return (
@@ -136,7 +140,7 @@ const Navbar = () => {
                     <Link
                       to={item.path}
                       aria-current={active ? 'page' : undefined}
-                      className="flex w-full items-center gap-2 text-neutral-200 hover:text-white"
+                      className={`flex w-full items-center gap-2 text-foreground aria-[current=page]:text-clay ${primaryNavItems.includes(item) ? 'min-[1664px]:hidden' : ''}`}
                     >
                       {Icon && <Icon className="h-4 w-4" />}
                       {item.name}
@@ -149,7 +153,7 @@ const Navbar = () => {
         </div>
 
         {/* Right side: Credits + Language toggle + Auth/User */}
-        <div className="hidden xl:flex items-center gap-2">
+        <div className="ml-auto hidden items-center gap-2 whitespace-nowrap xl:flex">
           {/* Credits Widget - Only for authenticated users */}
           {isAuthenticated && credits && (
             <TooltipProvider>
@@ -159,7 +163,7 @@ const Navbar = () => {
                     to={localized('/settings')}
                     className="flex h-10 items-center gap-1.5 px-3 rounded-full bg-neutral-800/50 border border-neutral-700 hover:border-cyan-400/30 hover:bg-neutral-800/80 transition-all group"
                   >
-                    <CreditCard className="h-4 w-4 text-cyan-400" />
+                    <CreditCard className="h-4 w-4 text-terracotta" />
                     <span className="text-sm font-medium text-neutral-200 group-hover:text-white">
                       {credits.publish_remaining === null ? '\u221e' : credits.publish_remaining}
                     </span>
@@ -174,7 +178,7 @@ const Navbar = () => {
                   <div className="space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-4">
                       <span className="text-neutral-400">{t.publishCredits}</span>
-                      <span className="font-medium text-cyan-400">
+                      <span className="font-medium text-terracotta">
                         {credits.publish_remaining === null ? '∞' : credits.publish_remaining} / {credits.publish_limit === null ? '∞' : credits.publish_limit}
                       </span>
                     </div>
@@ -201,7 +205,7 @@ const Navbar = () => {
             className="h-10 rounded-full text-neutral-300 hover:text-white hover:bg-neutral-800/50 flex items-center gap-1 px-3"
             title={t.switchLanguage}
           >
-            <ReactCountryFlag countryCode={flagCode} svg className="h-4 w-6 rounded-sm" />
+            <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
             {t.languageToggle}
           </Button>
           
@@ -224,17 +228,24 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile menu button - Enhanced styling */}
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-neutral-800/50 xl:hidden"
-          onClick={() => setIsOpen((v) => !v)}
-          aria-label={t.toggleMenu}
-          aria-expanded={isOpen}
-          aria-controls="mobile-navigation"
-        >
-          {isOpen ? <X className="h-6 w-6 text-white" /> : <Menu className="h-6 w-6 text-white" />}
-        </button>
+        <div className="flex items-center gap-2 xl:hidden">
+          {!isAuthenticated && (
+            <NavbarSignup asChild>
+              <Link to={localized('/login?register=1')}>{t.signup}</Link>
+            </NavbarSignup>
+          )}
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-neutral-800/50"
+            onClick={() => setIsOpen((v) => !v)}
+            aria-label={t.toggleMenu}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+            ref={menuToggle}
+          >
+            {isOpen ? <X className="h-6 w-6 text-white" /> : <Menu className="h-6 w-6 text-white" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu - Enhanced background */}
@@ -245,10 +256,10 @@ const Navbar = () => {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="border-t border-white/5 bg-neutral-950/98 backdrop-blur-md xl:hidden"
+            className="border-t border-white/5 bg-header xl:hidden"
             id="mobile-navigation"
           >
-            <div className="flex flex-col gap-2 px-4 py-4">
+            <div className="flex max-h-[calc(100dvh-3.5rem)] flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-4">
               {/* Mobile Credits Widget */}
               {isAuthenticated && credits && (
                 <TooltipProvider>
@@ -259,7 +270,7 @@ const Navbar = () => {
                         onClick={() => setIsOpen(false)}
                         className="flex items-center gap-2 px-3 py-2 rounded-lg bg-neutral-800/50 border border-neutral-700 hover:border-cyan-400/30 hover:bg-neutral-800/80 transition-all mb-2"
                       >
-                        <CreditCard className="h-4 w-4 text-cyan-400" />
+                        <CreditCard className="h-4 w-4 text-terracotta" />
                         <div className="flex-1">
                           <span className="text-sm font-medium text-neutral-200">
                             {credits.publish_remaining === null ? '∞' : credits.publish_remaining}
@@ -275,7 +286,7 @@ const Navbar = () => {
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-4">
                           <span className="text-neutral-400">{t.publishCredits}</span>
-                          <span className="font-medium text-cyan-400">
+                          <span className="font-medium text-terracotta">
                             {credits.publish_remaining === null ? '∞' : credits.publish_remaining} / {credits.publish_limit === null ? '∞' : credits.publish_limit}
                           </span>
                         </div>
@@ -344,7 +355,7 @@ const Navbar = () => {
                 }}
                 className="min-h-11 text-neutral-300 hover:text-white hover:bg-neutral-800/50 flex items-center gap-2 justify-start w-full"
               >
-                <ReactCountryFlag countryCode={flagCode} svg className="h-4 w-6 rounded-sm" />
+                <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
                 {t.languageToggle}
               </Button>
               

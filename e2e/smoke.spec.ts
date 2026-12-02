@@ -225,6 +225,10 @@ async function assertNoBrokenLocalImages(page: Page) {
 async function installCommonMocks(page: Page, { authenticated }: { authenticated: boolean }) {
   const authToken = makeJwtToken();
 
+  await page.route('**/api/auth/facebook/config/**', route =>
+    route.fulfill({ json: { app_id: null, version: 'v25.0' } }),
+  );
+
   await page.route('**/api/cookies/visitor/ping/**', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' });
   });
@@ -563,6 +567,7 @@ test('public pages render and remain runtime-clean', async ({ page }) => {
 });
 
 test('English and Polish routes expose matching runtime SEO signals', async ({ page }) => {
+  test.setTimeout(60_000);
   const tracker = await preparePage(page, { authenticated: false });
   const routePairs = [
     { en: '/', pl: '/pl' },
@@ -574,7 +579,7 @@ test('English and Polish routes expose matching runtime SEO signals', async ({ p
 
   for (const pair of routePairs) {
     const plCheckpoint = tracker.checkpoint();
-    await page.goto(pair.pl);
+    await page.goto(pair.pl, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main')).toBeVisible();
     tracker.assertNoNewIssues(plCheckpoint, pair.pl);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
@@ -592,7 +597,7 @@ test('English and Polish routes expose matching runtime SEO signals', async ({ p
     );
 
     const enCheckpoint = tracker.checkpoint();
-    await page.goto(pair.en);
+    await page.goto(pair.en, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main')).toBeVisible();
     tracker.assertNoNewIssues(enCheckpoint, pair.en);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -623,7 +628,7 @@ test('protected route redirects to login when unauthenticated', async ({ page })
   await expect(page).toHaveURL('/login?returnTo=%2Fuser%2Fitems');
 });
 
-test('email login flow stores token and redirects home', async ({ page }) => {
+test('email login flow stores token and opens My Listings', async ({ page }) => {
   await preparePage(page, { authenticated: false });
 
   await page.route('**/api/auth/login/email/', async (route) => {
@@ -646,9 +651,9 @@ test('email login flow stores token and redirects home', async ({ page }) => {
   await page.goto('/login');
   await page.locator('#email').fill(AUTH_USER.email);
   await page.locator('#password').fill('strong-pass-123');
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/user/items');
   const token = await page.evaluate(() => localStorage.getItem('flipit_token'));
   expect(token).toBe('test-access-token');
 });
@@ -696,9 +701,13 @@ test('marketplace capabilities gate writes and explain integration maturity', as
   await preparePage(page, { authenticated: true });
 
   await page.goto('/connect-accounts');
-  await expect(page.getByText('Official marketplace API').first()).toBeVisible();
-  await expect(page.getByText('Session-based connection').first()).toBeVisible();
-  await expect(page.getByText('Experimental').first()).toBeVisible();
+  await expect(page.getByText('Publishing from FlipIt unavailable').first()).toBeVisible();
+  await page.getByRole('button', { name: 'OLX connection actions' }).click();
+  await expect(page.getByRole('menu')).toContainText('Official marketplace API');
+  await expect(page.getByRole('menu')).toContainText('Experimental');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Vinted connection actions' }).click();
+  await expect(page.getByRole('menu')).toContainText('Session-based connection');
 
   await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish`);
   await expect(page.getByRole('checkbox', { name: 'OLX Experimental' })).toBeVisible();
@@ -782,7 +791,7 @@ test('capability API failure is visible and fails closed for marketplace writes'
 
   await page.goto('/connect-accounts');
   await expect(page.getByText('Marketplace availability could not be checked. Try again.').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Connect' }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Connect', exact: true }).first()).toBeDisabled();
 
   await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish`);
   await expect(page.getByText('Marketplace availability could not be checked. Try again.')).toBeVisible();
@@ -900,9 +909,8 @@ test('authenticated user items preserves the shared visual foundation', async ({
     }
 
     const foundation = await page.evaluate(() => {
-      const background = document.querySelector('.bg-marketing-radial');
-      const backgroundStyle = background ? getComputedStyle(background) : null;
-      const navigationContainer = document.querySelector('nav > .container');
+      const backgroundStyle = getComputedStyle(document.body);
+      const navigationContainer = document.querySelector('nav')?.firstElementChild;
       const navigationBounds = navigationContainer?.getBoundingClientRect();
       const visibleNavigationGroups = navigationContainer
         ? Array.from(navigationContainer.children)
@@ -912,8 +920,9 @@ test('authenticated user items preserves the shared visual foundation', async ({
       return {
         viewportWidth: document.documentElement.clientWidth,
         contentWidth: document.documentElement.scrollWidth,
-        backgroundImage: backgroundStyle?.backgroundImage || '',
-        animationName: backgroundStyle?.animationName || '',
+        backgroundColor: backgroundStyle.backgroundColor,
+        backgroundImage: backgroundStyle.backgroundImage,
+        animationName: backgroundStyle.animationName,
         navigationWithinContainer: Boolean(navigationBounds) && visibleNavigationGroups.every(
           (bounds) => bounds.left >= navigationBounds.left - 1 && bounds.right <= navigationBounds.right + 1
         ),
@@ -925,7 +934,8 @@ test('authenticated user items preserves the shared visual foundation', async ({
     });
 
     expect(foundation.contentWidth).toBeLessThanOrEqual(foundation.viewportWidth);
-    expect(foundation.backgroundImage).toContain('radial-gradient');
+    expect(foundation.backgroundColor).toBe('rgb(239, 237, 231)');
+    expect(foundation.backgroundImage).toBe('none');
     expect(foundation.animationName).toBe('none');
     expect(foundation.navigationWithinContainer).toBe(true);
     expect(foundation.navigationGroupsOverlap).toBe(false);
@@ -960,14 +970,21 @@ test('Polish listing detail and statistics use localized UI labels', async ({ pa
   await expect(page.getByText('Obserwujący', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Phone reveals', { exact: true })).toHaveCount(0);
   tracker.assertNoNewIssues(statsCheckpoint, '/pl/statystyki');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileListing = page.getByRole('main').getByRole('listitem').filter({ hasText: 'E2E Jacket' });
+  await expect(mobileListing.getByRole('link', { name: 'E2E Jacket' })).toBeVisible();
+  await expect(mobileListing.getByText('Wyświetlenia', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
 test('Polish credit history uses localized actions, dates, and metadata labels', async ({ page }) => {
   await preparePage(page, { authenticated: true });
+  await page.setViewportSize({ width: 390, height: 525 });
   await page.goto('/pl/ustawienia');
 
   await page.getByRole('button', { name: /Zobacz historię transakcji/i }).click();
   await expect(page.getByRole('heading', { name: /Historia transakcji kredytowych/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Wszystkie', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Publikacja ogłoszenia', { exact: true })).toBeVisible();
   await expect(page.getByText('Platforma:', { exact: true })).toBeVisible();
   await expect(page.getByText('ID ogłoszenia:', { exact: true })).toBeVisible();
@@ -981,6 +998,98 @@ test('Polish credit history uses localized actions, dates, and metadata labels',
   await expect(page.getByText('Bezpieczne płatności przez Stripe', { exact: true })).toBeVisible();
   await expect(page.getByText('30 ogłoszeń miesięcznie', { exact: true })).toBeVisible();
   await expect(page.getByText('Secure payments powered by Stripe', { exact: true })).toHaveCount(0);
+});
+
+test('mobile marketplace settings show existing defaults and save edits', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.route('**/api/platforms/olx/settings/', route => {
+    if (route.request().method() === 'PATCH') {
+      return route.fulfill({ json: route.request().postDataJSON() });
+    }
+    return route.fulfill({ json: { platform: 'olx', address_city: 'Warsaw', margin: 1.15 } });
+  });
+  await page.goto('/platform-settings/olx');
+  await expect(page.getByRole('heading', { name: 'OLX settings', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Margin Multiplier')).toHaveValue('1.15');
+  const city = page.getByLabel('City', { exact: true });
+  await expect(city).toHaveValue('Warsaw');
+  await expect(city).toHaveCSS('color', 'rgb(37, 37, 36)');
+  await city.fill('Poznań');
+  const saved = page.waitForRequest(request => request.method() === 'PATCH' && request.url().endsWith('/api/platforms/olx/settings/'));
+  await page.getByRole('button', { name: 'Save Settings' }).click();
+  expect((await saved).postDataJSON()).toMatchObject({ address_city: 'Poznań', margin: 1.15 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const coach = page.getByRole('button', { name: /^First steps/ });
+  await expect(coach).toHaveAttribute('aria-expanded', 'false');
+  await coach.click();
+  const minimize = page.getByRole('button', { name: 'Minimize', exact: true });
+  await minimize.press('Escape');
+  await expect(coach).toHaveAttribute('aria-expanded', 'false');
+  await expect(coach).toBeFocused();
+});
+
+test('mobile marketplace removal confirmation returns keyboard focus on cancellation', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  await page.setViewportSize({ width: 390, height: 525 });
+  await page.goto(`/user/items/${TEST_ITEM_UUID}`);
+  const trigger = page.getByRole('button', { name: 'Remove from platform', exact: true });
+  await trigger.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Remove the Allegro listing?' });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toContainText('The FlipIt listing and its other marketplace listings stay available.');
+  await expect(confirmation.getByRole('button', { name: 'Remove from Allegro' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(confirmation).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test('listing shows a missing price and requires eBay price correction before a new confirmation', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  await page.route(new RegExp(`/api/items/${TEST_ITEM_UUID}/$`), route => route.fulfill({ json: {
+    ...mockItemDetail,
+    status: 'draft',
+    stage: 'draft',
+    currency: 'USD',
+    platforms: [],
+    publish_results: [],
+    platform_listing_overrides: { ebay: { category_id: '123', marketplace_id: 'EBAY_PL' } },
+  } }));
+  await page.route('**/api/platforms/ebay/attributes/**', route => route.fulfill({ json: { fields: [] } }));
+  const payloads: { platforms: string[]; currency: string }[] = [];
+  await page.route('**/api/items/publish/', route => {
+    payloads.push(route.request().postDataJSON());
+    const first = payloads.length === 1;
+    return route.fulfill({ json: {
+      uuid: TEST_ITEM_UUID,
+      platforms: { ebay: first ? 'error' : 'success' },
+      platform_details: { ebay: first
+        ? { status: 'error', status_code: 422, code: 'ebay_currency_marketplace_mismatch', action_key: 'edit_price', retryable: false, message: 'eBay Poland requires PLN.' }
+        : { status: 'success', external_id: 'ebay-123', listing_url: 'https://www.ebay.pl/itm/123' } },
+    } });
+  });
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=ebay`);
+  const price = page.locator('#price');
+  await price.clear();
+  await page.getByRole('button', { name: 'Review marketplaces' }).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a price above zero');
+  await expect(price).toBeFocused();
+  await price.fill('49.99');
+  await expect(price).not.toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
+  await page.getByRole('button', { name: 'Review price' }).click();
+  const currency = page.getByRole('combobox', { name: 'Currency', exact: true });
+  await expect(currency).toBeFocused();
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(payloads).toHaveLength(1);
+  await currency.click();
+  await page.getByRole('option', { name: 'PLN' }).click();
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
+  await expect.poll(() => payloads.length).toBe(2);
+  expect(payloads[1]).toMatchObject({ platforms: ['ebay'], currency: 'PLN' });
 });
 
 test('core Polish authenticated pages do not overflow at mobile width', async ({ page }) => {
@@ -1015,9 +1124,10 @@ test('empty user items add button opens add page without modal', async ({ page }
     });
   });
 
-  await page.goto('/user/items');
+  await page.goto('/user/items?status=blocked');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL('/user/items');
-  await page.getByRole('button', { name: 'Add Listing' }).click();
+  await page.getByRole('button', { name: 'Add your first item' }).click();
 
   await expect(page).toHaveURL('/add-item');
   expect(new URL(page.url()).searchParams.has('modal')).toBe(false);
@@ -1031,13 +1141,13 @@ test('pricing page uses solid primary and restrained accent styling', async ({ p
   await expect(page).toHaveURL('/pricing');
 
   const featuredCard = page.locator('[data-pricing-card-index="1"]');
-  const paidPrice = featuredCard.locator('.text-4xl');
+  const paidPrice = featuredCard.getByTestId('paid-plan-price');
   const primaryCta = page.getByRole('button', { name: 'Start Plus', exact: true });
   await expect(featuredCard).toBeVisible();
   await expect(paidPrice).toBeVisible();
   await expect(primaryCta).toBeVisible();
   await expect(paidPrice).toHaveCSS('background-image', 'none');
-  await expect(primaryCta).toHaveCSS('background-color', 'rgb(6, 182, 212)');
+  await expect(primaryCta).toHaveCSS('background-color', 'rgb(37, 37, 36)');
   await expect(primaryCta).toHaveCSS('transform', 'none');
   tracker.assertNoNewIssues(checkpoint, '/pricing');
 });
@@ -1086,4 +1196,87 @@ test('capture visual checkpoints for pricing and how-it-works', async ({ page },
     path: testInfo.outputPath('how-it-works-page.png'),
     fullPage: true,
   });
+});
+test('mobile seller guides have working article contents and a way back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('flipit_cookie_consent', 'essential'));
+  await page.goto('/articles');
+  await page.getByRole('main').getByRole('link', { name: /Product Relister for Vinted/i }).click();
+  await expect(page).toHaveURL(/\/articles\/product-relister-for-vinted$/);
+  const contents = page.getByRole('navigation', { name: 'In this guide' });
+  const articleTitle = page.getByRole('heading', { level: 1 });
+  expect((await articleTitle.boundingBox())!.y).toBeLessThan((await contents.boundingBox())!.y);
+  const firstSection = contents.getByRole('link').first();
+  const sectionName = await firstSection.textContent();
+  await firstSection.click();
+  await expect(page).toHaveURL(/#guide-section-1$/);
+  await expect(page.getByRole('heading', { name: sectionName ?? '', exact: true })).toBeInViewport();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: sectionName ?? '', exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole('link', { name: 'Back to seller guides' }).click();
+  await expect(page).toHaveURL(/\/articles$/);
+});
+
+test('mobile seller workflows lead to the listing walkthrough and registration', async ({ page }) => {
+  const tracker = await preparePage(page, { authenticated: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const checkpoint = tracker.checkpoint();
+  await page.goto('/success-stories');
+  await expect(page.getByRole('link', { name: 'Read the catalogue guide' })).toHaveAttribute('href', '/articles/reuse-product-catalogue-across-marketplaces');
+  await page.getByRole('link', { name: 'Explore the workflow' }).click();
+  await expect(page.getByRole('heading', { name: 'How it works', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Brown leather shoulder bag' })).toBeVisible();
+  await assertNoBrokenLocalImages(page);
+  await page.getByRole('main').getByRole('link', { name: 'Get started', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Create your first listing' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole('main').getByRole('link', { name: 'Create your account' }).click();
+  await expect(page).toHaveURL(/\/login\?register=1$/);
+  tracker.assertNoNewIssues(checkpoint, 'seller workflow to registration');
+});
+
+test('FAQ questions use keyboard disclosure and link to current rates', async ({ page }) => {
+  await preparePage(page, { authenticated: false });
+  await page.goto('/faq');
+  const question = page.getByRole('button', { name: 'How do plans and credits work?' });
+  await expect(question).toHaveAttribute('aria-expanded', 'false');
+  await question.press('Enter');
+  await expect(question).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
+});
+
+test('mobile policies expose document sections and cookie preferences through the footer', async ({ page }) => {
+  await preparePage(page, { authenticated: false });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/terms');
+  const contents = page.getByRole('navigation', { name: 'On this page' });
+  await contents.getByRole('link', { name: '1. Service provider and contact' }).click();
+  await expect(page.getByRole('heading', { name: '1. Service provider and contact' })).toBeInViewport();
+  await page.getByRole('link', { name: 'Cookie preferences' }).click();
+  await expect(page).toHaveURL(/\/cookies#cookie-preferences$/);
+  await expect(page.getByRole('heading', { name: 'Optional technology settings' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('Polish screens reflow at 320 pixels and the viewport width of 200% desktop zoom', async ({ page }) => {
+  test.setTimeout(60_000);
+  await preparePage(page, { authenticated: true });
+  const routes = [
+    '/pl',
+    '/pl/cennik',
+    '/pl/poradniki/relister-produktow-vinted',
+    '/pl/polacz-konta',
+    '/pl/ustawienia',
+    '/pl/statystyki',
+    '/pl/dodaj-ogloszenie',
+  ];
+  for (const width of [320, 640]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of routes) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), route).toBe(width);
+    }
+  }
 });

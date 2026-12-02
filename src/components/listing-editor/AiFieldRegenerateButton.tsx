@@ -33,7 +33,7 @@ export function AiFieldRegenerateButton({
             aria-label={label}
             disabled={disabled || loading}
             onClick={onClick}
-            className="h-8 w-8 shrink-0 border border-cyan-400/20 bg-cyan-400/5 text-cyan-300 hover:bg-cyan-400/10 hover:text-cyan-100"
+            className="h-8 w-8 shrink-0 border border-clay/30 bg-clay/5 text-clay hover:bg-clay/10 hover:text-clay"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

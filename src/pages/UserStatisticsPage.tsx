@@ -8,7 +8,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   ArrowUpDown,
-  BarChart3,
   ChevronDown,
   ChevronUp,
   ExternalLink,
@@ -16,9 +15,7 @@ import {
   MinusCircle,
   Package,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { SEOHead } from '@/components/SEOHead';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,24 +47,14 @@ import {
 } from '@/lib/statistics-format';
 import type { ListingStatisticMetric, Platform, PlatformStatisticsItem } from '@/types/item';
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.1 * i, duration: 0.45, ease: 'easeOut' },
-  }),
-};
-
 const statusStyles: Record<string, string> = {
-  success: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50',
-  unsupported: 'bg-neutral-700/70 text-neutral-300 border-neutral-600',
-  no_data: 'bg-amber-500/20 text-amber-300 border-amber-500/50',
-  not_published: 'bg-neutral-800 text-neutral-300 border-neutral-700',
-  error: 'bg-red-500/20 text-red-300 border-red-500/50',
+  success: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+  unsupported: 'bg-muted text-muted-foreground border-border',
+  no_data: 'bg-amber-50 text-amber-900 border-amber-200',
+  not_published: 'bg-muted text-muted-foreground border-border',
+  error: 'bg-destructive/10 text-destructive border-destructive/25',
 };
 
-const metricColorClass = ['text-cyan-300', 'text-fuchsia-300', 'text-emerald-300', 'text-amber-300'];
 type MetricColumn = Pick<ListingStatisticMetric, 'key' | 'label'>;
 type SortKey = 'title' | 'captured_at' | `metric:${string}`;
 type SortDirection = 'asc' | 'desc';
@@ -216,11 +203,11 @@ const UserStatisticsPage = () => {
       <button
         type="button"
         onClick={() => handleSort(key)}
-        className="inline-flex items-center gap-1 text-left text-neutral-400 transition-colors hover:text-white"
+        className="inline-flex min-h-11 items-center gap-1 rounded px-2 text-left text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label={t.sortAria(label.toLowerCase())}
       >
         {label}
-        <SortIcon className={active ? 'h-3.5 w-3.5 text-cyan-300' : 'h-3.5 w-3.5 text-neutral-500'} />
+        <SortIcon className={active ? 'h-3.5 w-3.5 text-clay' : 'h-3.5 w-3.5 text-muted-foreground'} />
       </button>
     );
   };
@@ -233,31 +220,25 @@ const UserStatisticsPage = () => {
         language={language}
         robots="noindex, nofollow"
       />
-      <div className="relative min-h-screen overflow-hidden text-white">
-        <AnimatedGradientBackground />
-
-        <div className="relative container mx-auto px-4 py-10 md:py-14">
-          <motion.div initial="hidden" animate="visible" variants={fadeUp} className="mb-8">
+      <div className="relative min-h-screen bg-background text-foreground">
+        <div className="relative container mx-auto px-4 py-8 sm:py-12">
+          <div className="mb-8">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
-                <div className="mb-2 flex items-center gap-2 text-cyan-300">
-                  <BarChart3 className="h-5 w-5" />
-                  <span className="text-sm font-medium">{t.eyebrow}</span>
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">
+                <h1 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl">
                   {t.title}
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm text-neutral-300 md:text-base">
+                <p className="mt-2 max-w-2xl text-sm text-muted-foreground md:text-base">
                   {t.description}
                 </p>
               </div>
 
               <div className="sm:hidden">
                 <Select value={selectedPlatform} onValueChange={(value) => handlePlatformChange(value as Platform)}>
-                  <SelectTrigger className="w-full bg-neutral-900/70 border-neutral-700 text-white">
+                  <SelectTrigger aria-label={t.platform} className="min-h-11 w-full bg-input border-control text-foreground">
                     <SelectValue placeholder={t.platform} />
                   </SelectTrigger>
-                  <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                  <SelectContent className="bg-popover border-border text-foreground">
                     {ALL_PLATFORMS.map((platform) => (
                       <SelectItem key={platform} value={platform}>
                         {formatPlatformLabel(platform)}
@@ -267,31 +248,31 @@ const UserStatisticsPage = () => {
                 </Select>
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={2} className="mb-6 hidden sm:block">
+          <div className="mb-6 hidden sm:block">
             <Tabs value={selectedPlatform} onValueChange={(value) => handlePlatformChange(value as Platform)}>
-              <TabsList className="h-auto flex-wrap justify-start gap-2 rounded-lg border border-neutral-800 bg-neutral-900/50 p-2">
+              <TabsList className="h-auto flex-wrap justify-start gap-2 rounded-lg border border-border bg-muted p-2">
                 {ALL_PLATFORMS.map((platform) => (
                   <TabsTrigger
                     key={platform}
                     value={platform}
-                    className="data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300"
+                    className="min-h-11 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   >
                     {formatPlatformLabel(platform)}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
-          </motion.div>
+          </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-24">
-              <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+            <div role="status" aria-label={t.loading} className="flex items-center justify-center py-24">
+              <Loader2 className="h-8 w-8 motion-safe:animate-spin text-clay" />
             </div>
           ) : isError ? (
-            <Card className="border-red-500/40 bg-red-500/10">
-              <CardContent className="flex items-center gap-3 p-6 text-red-100">
+            <Card className="border-destructive/25 bg-destructive/10">
+              <CardContent role="alert" className="flex items-center gap-3 p-6 text-destructive">
                 <AlertCircle className="h-5 w-5" />
                 {t.loadError}
               </CardContent>
@@ -299,32 +280,28 @@ const UserStatisticsPage = () => {
           ) : (
             <>
               {!data?.supported && (
-                <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={3} className="mb-6">
-                  <div className="rounded-lg border border-neutral-700 bg-neutral-900/60 p-4 text-sm text-neutral-300">
+                <div className="mb-6">
+                  <div className="rounded-lg border border-control bg-muted p-4 text-sm text-muted-foreground">
                     {t.unsupported(formatPlatformLabel(selectedPlatform))}
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              <motion.div
-                initial="hidden"
-                animate="visible"
-                variants={fadeUp}
-                custom={3}
-                className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              <div
+                className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4"
               >
                 {summary.length > 0 ? (
-                  summary.map((metric, index) => (
-                    <Card key={metric.key} className="border-neutral-800 bg-neutral-900/55 backdrop-blur-sm">
+                  summary.map((metric) => (
+                    <Card key={metric.key} className="border-border bg-card">
                       <CardContent className="p-5">
-                        <p className="text-sm text-neutral-400">
+                        <p className="text-sm text-muted-foreground">
                           {resolveStatisticMetricLabel(t, metric.key, metric.label)}
                         </p>
-                        <p className={`mt-2 text-3xl font-semibold ${metricColorClass[index % metricColorClass.length]}`}>
+                        <p className="mt-2 text-3xl font-semibold tabular-nums">
                           {formatStatisticMetricValue(metric)}
                         </p>
                         {formatStatisticDelta(metric) && (
-                          <div className="mt-2 flex items-center gap-1 text-xs text-neutral-300">
+                          <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
                             {deltaIcon(metric)}
                             {formatStatisticDelta(metric)}
                           </div>
@@ -333,108 +310,155 @@ const UserStatisticsPage = () => {
                     </Card>
                   ))
                 ) : (
-                  <Card className="col-span-full border-neutral-800 bg-neutral-900/55">
-                    <CardContent className="flex items-center gap-3 p-6 text-neutral-400">
-                      <Package className="h-5 w-5" />
-                      {t.noStatistics(formatPlatformLabel(selectedPlatform))}
+                  <Card className="col-span-full border-border bg-card">
+                    <CardContent className="space-y-3 p-6 text-muted-foreground">
+                      <p className="flex items-center gap-2">
+                        <Package className="size-5 shrink-0" aria-hidden="true" />
+                        {t.noStatistics(formatPlatformLabel(selectedPlatform))}
+                      </p>
+                      <Link to={getLocalizedPathForCurrentLanguage('/connect-accounts')} className="inline-flex min-h-11 items-center text-clay underline underline-offset-2">{t.connectedAccounts}</Link>
                     </CardContent>
                   </Card>
                 )}
-              </motion.div>
+              </div>
 
-              <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={4}>
-                <Card className="border-neutral-800 bg-neutral-900/55 backdrop-blur-sm">
+              <div>
+                <Card className="border-border bg-card">
                   <CardHeader>
-                    <CardTitle className="text-white">{t.listingsOn(formatPlatformLabel(selectedPlatform))}</CardTitle>
-                    <CardDescription className="text-neutral-400">
+                    <CardTitle className="text-foreground">{t.listingsOn(formatPlatformLabel(selectedPlatform))}</CardTitle>
+                    <CardDescription className="text-muted-foreground">
                       {t.sortedBy(sortLabel, sortDirection === 'asc' ? t.ascending : t.descending)}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     {sortedItems.length === 0 ? (
-                      <div className="rounded-lg border border-neutral-800 bg-neutral-950/40 p-8 text-center text-neutral-400">
+                      <div className="rounded-lg border border-border bg-background p-8 text-center text-muted-foreground">
                         {t.noListings}
                       </div>
                     ) : (
-                      <Table className="min-w-max">
-                        <TableHeader>
-                          <TableRow className="border-neutral-800 hover:bg-transparent">
-                            <TableHead>{renderSortLabel('title', t.listing)}</TableHead>
-                            <TableHead className="text-neutral-400">{t.status}</TableHead>
+                      <>
+                        <div className="md:hidden">
+                          <div className="mb-4 flex flex-wrap gap-2">
+                            {renderSortLabel('title', t.listing)}
                             {metricColumns.map((metric) => (
-                              <TableHead key={metric.key} className="min-w-[130px]">
-                                {renderSortLabel(metricSortKey(metric.key), metric.label)}
-                              </TableHead>
+                              <span key={metric.key}>{renderSortLabel(metricSortKey(metric.key), metric.label)}</span>
                             ))}
-                            <TableHead>{renderSortLabel('captured_at', t.captured)}</TableHead>
-                            <TableHead className="text-right text-neutral-400">{t.link}</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {visibleItems.map((item) => (
-                            <TableRow key={item.item_id} className="border-neutral-800 hover:bg-neutral-800/30">
-                              <TableCell className="min-w-[220px]">
-                                <Link to={getLocalizedPathForCurrentLanguage(`/user/items/${item.item_id}`)} className="font-medium text-white hover:text-cyan-300">
-                                  {item.title}
-                                </Link>
-                                {item.external_id && (
-                                  <p className="mt-1 font-mono text-xs text-neutral-500">{item.external_id}</p>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <Badge className={statusStyles[item.status] || statusStyles.no_data}>
-                                  {t.statuses[item.status] || item.status.replace('_', ' ')}
-                                </Badge>
-                                {item.message && (
-                                  <p className="mt-1 max-w-[260px] text-xs text-neutral-500">{item.message}</p>
-                                )}
-                              </TableCell>
-                              {metricColumns.map((column) => {
-                                const metric = latestMetric(item, column.key);
-                                return (
-                                  <TableCell key={column.key} className="min-w-[130px]">
-                                    {metric ? (
-                                      <div>
-                                        <p className="font-semibold text-white">{formatStatisticMetricValue(metric)}</p>
-                                        {formatStatisticDelta(metric) && (
-                                          <p className={Number(metric.delta_value) >= 0 ? 'text-xs text-emerald-300' : 'text-xs text-red-300'}>
-                                            {formatStatisticDelta(metric)}
-                                          </p>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-neutral-500">-</span>
-                                    )}
-                                  </TableCell>
-                                );
-                              })}
-                              <TableCell className="text-neutral-300">
-                                {item.captured_at ? format(new Date(item.captured_at), 'PPp', { locale: language === 'pl' ? pl : enUS }) : '-'}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {item.listing_url ? (
-                                  <a
-                                    href={item.listing_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-end text-cyan-300 hover:text-cyan-200"
-                                    aria-label={t.openListingAria(formatPlatformLabel(item.platform))}
-                                  >
-                                    <ExternalLink className="h-4 w-4" />
+                            {renderSortLabel('captured_at', t.captured)}
+                          </div>
+                          <ul className="divide-y divide-border">
+                            {visibleItems.map((item) => (
+                              <li key={item.item_id} className="space-y-3 py-4">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                  <Link to={getLocalizedPathForCurrentLanguage(`/user/items/${item.item_id}`)} className="min-w-0 break-words font-semibold text-clay underline underline-offset-2">
+                                    {item.title}
+                                  </Link>
+                                  <Badge className={statusStyles[item.status] || statusStyles.no_data}>
+                                    {t.statuses[item.status] || item.status.replace('_', ' ')}
+                                  </Badge>
+                                </div>
+                                {item.message && <p className="text-sm text-muted-foreground">{item.message}</p>}
+                                <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                                  {item.metrics.map((metric) => (
+                                    <div key={metric.key}>
+                                      <dt className="text-muted-foreground">{resolveStatisticMetricLabel(t, metric.key, metric.label)}</dt>
+                                      <dd className="font-semibold tabular-nums">
+                                        {formatStatisticMetricValue(metric)}
+                                        {formatStatisticDelta(metric) && <span className="ml-1 font-normal text-muted-foreground">({formatStatisticDelta(metric)})</span>}
+                                      </dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                                {item.captured_at && <p className="text-xs text-muted-foreground">{t.captured} {format(new Date(item.captured_at), 'PPp', { locale: language === 'pl' ? pl : enUS })}</p>}
+                                {item.listing_url && (
+                                  <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm text-clay underline underline-offset-2">
+                                    {t.openListingAria(formatPlatformLabel(item.platform))}
+                                    <ExternalLink className="size-4" aria-hidden="true" />
                                   </a>
-                                ) : (
-                                  <span className="text-neutral-600">-</span>
                                 )}
-                              </TableCell>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <Table className="hidden min-w-max md:table">
+                          <TableHeader>
+                            <TableRow className="border-border hover:bg-transparent">
+                              <TableHead>{renderSortLabel('title', t.listing)}</TableHead>
+                              <TableHead className="text-muted-foreground">{t.status}</TableHead>
+                              {metricColumns.map((metric) => (
+                                <TableHead key={metric.key} className="min-w-[130px]">
+                                  {renderSortLabel(metricSortKey(metric.key), metric.label)}
+                                </TableHead>
+                              ))}
+                              <TableHead>{renderSortLabel('captured_at', t.captured)}</TableHead>
+                              <TableHead className="text-right text-muted-foreground">{t.link}</TableHead>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                          </TableHeader>
+                          <TableBody>
+                            {visibleItems.map((item) => (
+                              <TableRow key={item.item_id} className="border-border hover:bg-muted">
+                                <TableCell className="min-w-[220px]">
+                                  <Link to={getLocalizedPathForCurrentLanguage(`/user/items/${item.item_id}`)} className="font-medium text-foreground hover:text-clay">
+                                    {item.title}
+                                  </Link>
+                                  {item.external_id && (
+                                    <p className="mt-1 font-mono text-xs text-muted-foreground">{item.external_id}</p>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <Badge className={statusStyles[item.status] || statusStyles.no_data}>
+                                    {t.statuses[item.status] || item.status.replace('_', ' ')}
+                                  </Badge>
+                                  {item.message && (
+                                    <p className="mt-1 max-w-[260px] text-xs text-muted-foreground">{item.message}</p>
+                                  )}
+                                </TableCell>
+                                {metricColumns.map((column) => {
+                                  const metric = latestMetric(item, column.key);
+                                  return (
+                                    <TableCell key={column.key} className="min-w-[130px]">
+                                      {metric ? (
+                                        <div>
+                                          <p className="font-semibold text-foreground">{formatStatisticMetricValue(metric)}</p>
+                                          {formatStatisticDelta(metric) && (
+                                            <p className={Number(metric.delta_value) >= 0 ? 'text-xs text-emerald-800' : 'text-xs text-destructive'}>
+                                              {formatStatisticDelta(metric)}
+                                            </p>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <span className="text-muted-foreground">-</span>
+                                      )}
+                                    </TableCell>
+                                  );
+                                })}
+                                <TableCell className="text-muted-foreground">
+                                  {item.captured_at ? format(new Date(item.captured_at), 'PPp', { locale: language === 'pl' ? pl : enUS }) : '-'}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {item.listing_url ? (
+                                    <a
+                                      href={item.listing_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center justify-end text-clay hover:text-foreground"
+                                      aria-label={t.openListingAria(formatPlatformLabel(item.platform))}
+                                    >
+                                      <ExternalLink className="h-4 w-4" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-muted-foreground">-</span>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </>
                     )}
 
                     {sortedItems.length > PAGE_SIZE && (
-                      <div className="mt-4 flex flex-col gap-3 border-t border-neutral-800 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm text-neutral-400">
+                      <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-muted-foreground">
                           {t.pagination(
                             (page - 1) * PAGE_SIZE + 1,
                             Math.min(page * PAGE_SIZE, sortedItems.length),
@@ -465,7 +489,7 @@ const UserStatisticsPage = () => {
                     )}
                   </CardContent>
                 </Card>
-              </motion.div>
+              </div>
             </>
           )}
         </div>

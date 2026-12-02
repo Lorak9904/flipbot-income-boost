@@ -126,3 +126,26 @@ test('listing recovery retry targets only Vinted and uses review-and-retry copy'
   assert.match(translations, /Your FlipIt draft was kept/);
   assert.doesNotMatch(translations, /Your FlipIt listing is safe/);
 });
+
+test('health notification distinguishes Vinted verification from reconnect', () => {
+  const source = read('src/components/SessionHealthCheck.tsx');
+
+  assert.match(source, /info\.action_required === 'verify_vinted_session'/);
+  assert.match(source, /toastVintedVerificationTitle/);
+  assert.match(source, /toastVintedVerificationDescription/);
+  assert.match(source, /verificationRequired \? 'default' : 'destructive'/);
+});
+
+test('listing lifecycle shows safe verification guidance instead of provider text', () => {
+  const source = read('src/components/my_items/platform-lifecycle-chips.tsx');
+  const translations = read('src/utils/translations/user-items-translations.ts');
+  const verificationBranch = source.indexOf(
+    'if (publishResult && isVintedVerificationRequired(publishResult))',
+  );
+  const genericErrorBranch = source.indexOf("if (publishResult?.status === 'error'");
+
+  assert.ok(verificationBranch >= 0 && genericErrorBranch > verificationBranch);
+  assert.match(source, /verificationRequired \? copy\.verificationMessage : publishResult\?\.message/);
+  assert.match(translations, /Verification required/);
+  assert.match(translations, /Wymaga weryfikacji/);
+});

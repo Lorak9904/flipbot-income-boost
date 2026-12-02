@@ -397,7 +397,7 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
                     variant="outline"
                     size="sm"
                     disabled={isSyncing}
-                    className="min-h-11 bg-neutral-800/50 border-neutral-700 hover:bg-neutral-700/50 text-neutral-200 hover:text-white"
+                    className="min-h-11 bg-input border-control hover:bg-muted text-foreground hover:text-foreground"
                   >
                     {isSyncing ? (
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -410,12 +410,12 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
                 </DropdownMenuTrigger>
                 <DropdownMenuContent 
                   align="end" 
-                  className="bg-neutral-800 border-neutral-700"
+                  className="bg-popover border-control"
                 >
                   <DropdownMenuItem
                     onClick={handleSyncAllConnected}
                     disabled={isSyncing || healthLoading || capabilitiesLoading || capabilitiesFailed}
-                    className="cursor-pointer text-neutral-200 hover:text-white hover:bg-neutral-700"
+                    className="cursor-pointer text-foreground hover:text-foreground hover:bg-muted"
                   >
                     <span className="flex items-center gap-2">
                       {t.syncAllConnected}
@@ -423,8 +423,8 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
                   </DropdownMenuItem>
                   {olxSyncAccounts.length > 1 && (
                     <>
-                      <DropdownMenuSeparator className="bg-neutral-700" />
-                      <DropdownMenuLabel className="text-xs font-medium uppercase tracking-normal text-neutral-500">
+                      <DropdownMenuSeparator className="bg-border" />
+                      <DropdownMenuLabel className="text-xs font-medium uppercase tracking-normal text-muted-foreground">
                         {t.olxCountries}
                       </DropdownMenuLabel>
                     </>
@@ -436,7 +436,7 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
                           key={`olx-${account.country_code}`}
                           onClick={() => handleSync('olx', account.country_code)}
                           disabled={isSyncing || healthLoading || capabilitiesLoading || capabilitiesFailed}
-                          className="cursor-pointer text-neutral-200 hover:text-white hover:bg-neutral-700"
+                          className="cursor-pointer text-foreground hover:text-foreground hover:bg-muted"
                         >
                           <span className="flex items-center gap-2">
                             OLX {account.country_name || account.country_code}
@@ -451,14 +451,14 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
                         onClick={() => platform.enabled && handleSync(platform.id)}
                         disabled={!platform.enabled || isSyncing || healthLoading || capabilitiesLoading || platformUnavailableReason(platform.id) !== null}
                         className={`
-                          text-neutral-200 hover:text-white hover:bg-neutral-700
+                          text-foreground hover:text-foreground hover:bg-muted
                           ${(!platform.enabled || platformUnavailableReason(platform.id)) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
                         `}
                       >
                         <span className="flex items-center gap-2">
                           {platform.name}
                           {(platform.comingSoon || platformUnavailableReason(platform.id)) && (
-                            <span className="text-xs text-neutral-500 bg-neutral-700/50 px-1.5 py-0.5 rounded">
+                            <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                               {platform.comingSoon ? t.comingSoon : t.unavailable}
                             </span>
                           )}
@@ -472,13 +472,13 @@ export function SyncListingsButton({ onSyncComplete, className }: SyncListingsBu
           </TooltipTrigger>
           <TooltipContent 
             side="top" 
-            className="bg-neutral-800 border-neutral-700 text-neutral-200 max-w-xs"
+            className="bg-popover border-control text-foreground max-w-xs"
           >
             <div className="flex items-start gap-2">
               <Info className="h-4 w-4 mt-0.5 text-cyan-400 shrink-0" />
               <div>
                 <p className="font-medium text-sm">{t.tooltipTitle}</p>
-                <p className="text-xs text-neutral-400 mt-1">{t.tooltipDescription}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t.tooltipDescription}</p>
               </div>
             </div>
           </TooltipContent>

@@ -40,6 +40,7 @@ import EbayActiveListingsVsSoldPricesArticle from "./pages/articles/EbayActiveLi
 import HowMuchIsMyUsedItemWorthArticle from "./pages/articles/HowMuchIsMyUsedItemWorthArticle";
 import OlxCountryAccountsArticle from "./pages/articles/OlxCountryAccountsArticle";
 import EtsyListingToolArticle from "./pages/articles/EtsyListingToolArticle";
+import CustomerProblemArticle from "./pages/articles/CustomerProblemArticle";
 import TermsPage from "./pages/Terms";
 import PrivacyPolicyPage from "./pages/PrivacyPolicy";
 import CookiesPolicyPage from "./pages/CookiesPolicy"
@@ -107,6 +108,10 @@ const App = () => {
                   {localizedRouteElements('usedItemValueGuide', <HowMuchIsMyUsedItemWorthArticle />)}
                   {localizedRouteElements('olxCountryAutomation', <OlxCountryAccountsArticle />)}
                   {localizedRouteElements('etsyListingTool', <EtsyListingToolArticle />)}
+                  {localizedRouteElements('shopifyToAllegro', <CustomerProblemArticle articleKey="shopifyToAllegro" />)}
+                  {localizedRouteElements('bulkMarketplaceListings', <CustomerProblemArticle articleKey="bulkMarketplaceListings" />)}
+                  {localizedRouteElements('reuseProductCatalogue', <CustomerProblemArticle articleKey="reuseProductCatalogue" />)}
+                  {localizedRouteElements('stockSyncAcrossChannels', <CustomerProblemArticle articleKey="stockSyncAcrossChannels" />)}
                   {localizedRouteElements('login', <LoginPage />)}
                   {localizedRouteElements('forgotPassword', <ForgotPasswordPage />)}
                   {localizedRouteElements('resetPassword', <ResetPasswordPage />)}

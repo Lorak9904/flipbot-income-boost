@@ -61,7 +61,7 @@ async function submitText(page: Page, query = 'iPhone 13 128 GB used') {
   await input.press('Enter');
 }
 
-test('text search submits only on Enter, prevents duplicates, and leads with a recalculating range', async ({ page }) => {
+test('text search prevents duplicates and shows the median and a recalculating range', async ({ page }) => {
   await prepare(page);
   let requestCount = 0;
   await page.route(/\/api\/price-checks\/$/, async (route) => {
@@ -76,7 +76,11 @@ test('text search submits only on Enter, prevents duplicates, and leads with a r
   await expect.poll(() => requestCount).toBe(0);
   await Promise.all([input.press('Enter'), input.press('Enter')]);
 
-  await expect(page.getByText('Typical asking range')).toBeVisible();
+  const median = page.getByText('Median asking price', { exact: true });
+  const range = page.getByText('Typical asking range', { exact: true });
+  await expect(median).toBeVisible();
+  await expect(range).toBeVisible();
+  expect((await median.boundingBox())!.y).toBeLessThan((await range.boundingBox())!.y);
   await expect(page.getByText('$90.00 – $130.00')).toBeVisible();
   await expect(page.getByText('Based on 5 comparable listings · Source market: eBay United States')).toBeVisible();
   expect(requestCount).toBe(1);
@@ -142,7 +146,7 @@ test('one photo auto-submits once and Polish copy explains the temporary DE/EUR 
   await expect(page.getByRole('alert')).toContainText('Dane cenowe eBay są chwilowo niedostępne');
   await expect(page.getByRole('alert')).not.toContainText('provider details');
   await expect(page.getByRole('button', { name: 'Sprawdź aktywne ceny' })).toHaveCount(0);
-  await photoInput.setInputFiles(photo);
+  await page.getByRole('button', { name: 'Spróbuj ponownie z tym zdjęciem' }).click();
 
   await expect(page.getByText('Typowy zakres cen ofertowych')).toBeVisible();
   expect(createCount).toBe(2);

@@ -1,29 +1,15 @@
-﻿import { Plug, Upload, Repeat } from 'lucide-react';
+import { ListingWalkthrough } from '@/components/marketing/ListingWalkthrough';
 import { SEOHead } from '@/components/SEOHead';
-import { motion } from 'framer-motion';
 import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from '../components/language-utils';
 import { howItWorksTranslations } from './howitworks-translations';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
-import { MarketingCtaBanner } from '@/components/marketing/MarketingCtaBanner';
 import { getSeoMetadata } from '@/lib/seo-metadata';
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
-
-const iconMap = [Plug, Upload, Repeat]; // keep icons aligned with steps order
-
-  const HowItWorksPage = () => {
+const HowItWorksPage = () => {
   const t = getTranslations(howItWorksTranslations);
   const language = getCurrentLanguage();
   const seo = getSeoMetadata('howItWorks', language);
-  const pageTitle = seo?.title ?? t.pageTitle;
-  const pageDescription = seo?.description ?? t.pageDescription;
+  const pageTitle = seo?.title ?? t.heroTitle;
+  const pageDescription = seo?.description ?? t.heroDescription;
   const keywords = [
     'automated reselling platform',
     'marketplace automation',
@@ -39,7 +25,6 @@ const iconMap = [Plug, Upload, Repeat]; // keep icons aligned with steps order
     'AI crosslisting',
     'marketplace listing tool',
   ];
-  const heroBadges = [t.badge1, t.badge2, t.badge3];
 
   const steps = [
     { title: t.step1Title, description: t.step1Description },
@@ -61,7 +46,7 @@ const iconMap = [Plug, Upload, Repeat]; // keep icons aligned with steps order
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden text-white">
+    <>
       <SEOHead
         title={pageTitle}
         description={pageDescription}
@@ -70,96 +55,16 @@ const iconMap = [Plug, Upload, Repeat]; // keep icons aligned with steps order
         structuredData={structuredData}
         language={language}
       />
-      <AnimatedGradientBackground />
-
-      {/* Hero Section */}
-      <section className="relative isolate overflow-hidden min-h-[50vh] flex items-center justify-center py-24">
-        <div className="container mx-auto px-8">
-          <div className="flex flex-col items-center text-center w-full max-w-3xl mx-auto">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="space-y-8"
-            >
-              <h1 className="fluid-text-xl font-extrabold tracking-tight leading-tight text-balance">
-                {t.heroTitle}
-              </h1>
-              <p className="max-w-2xl text-lg/relaxed text-neutral-300 mx-auto">
-                {t.heroDescription}
-              </p>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Steps Section */}
-      <section className="relative py-24">
-        <div className="container mx-auto px-8 relative z-10">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
-            {steps.map(({ title, description }, i) => {
-              const Icon = iconMap[i];
-              return (
-                <motion.div
-                  key={title}
-                  custom={i + 1}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  variants={fadeUp}
-                  className="flex flex-col items-center gap-4 rounded-2xl bg-neutral-900/50 p-8 text-center backdrop-blur-sm ring-1 ring-neutral-700 hover:ring-cyan-400/40 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-cyan-400/10 ring-1 ring-cyan-400/20">
-                    <Icon className="h-8 w-8 text-cyan-400" />
-                  </div>
-                  <h3 className="text-xl font-bold">{title}</h3>
-                  <p className="text-neutral-300 text-base">{description}</p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Section */}
-      <section className="relative py-16">
-        <div className="container mx-auto px-8 relative z-10 flex flex-col items-center justify-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="w-full"
-          >
-            <MarketingCtaBanner
-              title={t.ctaTitle}
-              primaryAction={{ text: t.ctaButton, href: getLocalizedPathForLanguage('/get-started', language) }}
-            />
-          </motion.div>
-        </div>
-      </section>
-    </div>
+      <ListingWalkthrough
+        title={t.heroTitle}
+        description={t.heroDescription}
+        stepsTitle={t.stepsTitle}
+        steps={steps}
+        action={{ label: t.primaryCta, href: getLocalizedPathForLanguage('/get-started', language) }}
+        numbered
+      />
+    </>
   );
 };
 
 export default HowItWorksPage;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

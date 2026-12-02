@@ -64,7 +64,7 @@ import {
 import { submitEditDraft } from './review-item/submit-edit';
 import { getVintedCategoryAttributes } from '@/lib/api/vinted';
 import type { AllegroProductSearchResult } from '@/lib/api/allegro';
-import { SUPPORTED_CURRENCIES, resolveCurrency } from '@/lib/currency';
+import { SUPPORTED_CURRENCIES, formatMoney, resolveCurrency } from '@/lib/currency';
 import { enhanceItemImages, syncPlatformListings, type RegeneratableItemField } from '@/lib/api/items';
 import {
   baseMarketplaceReadiness,
@@ -96,6 +96,8 @@ import { capabilityStatusLabel, getPlatformCapabilityCopy } from './platform-cap
 import { isProvenPublishSuccess } from '@/lib/facebook-publish-result';
 import { ALL_PLATFORMS } from '@/lib/platforms';
 import { notify } from '@/lib/notifications';
+import { EnhancementPreview } from './review-item/EnhancementPreview';
+import { PublishOutcome, type PublishingOutcome } from './review-item/PublishOutcome';
 import { isVintedVerificationRequired } from '@/lib/vinted-publish-result';
 
 interface ReviewItemFormProps {
@@ -138,8 +140,16 @@ const ReviewItemForm = ({
 }: ReviewItemFormProps) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
+  const [reviewSection, setReviewSection] = useState("review-details-heading");
+  const [publishOutcomes, setPublishOutcomes] = useState<Partial<Record<Platform, PublishingOutcome>>>({});
+  const [priceInvalid, setPriceInvalid] = useState(false);
+  const [reviewingPriceFor, setReviewingPriceFor] = useState<Platform | null>(null);
+  const [resultItemId, setResultItemId] = useState<string>();
+  const [publishConfirmationOpen, setPublishConfirmationOpen] = useState(false);
   const [submitIntent, setSubmitIntent] = useState<'save' | 'saveAndUpdate' | 'publish' | null>(null);
   const [regeneratingField, setRegeneratingField] = useState<RegeneratableItemField | null>(null);
+  const [enhancementPreview, setEnhancementPreview] = useState<{ photoId: string; original: string; enhanced: string }>();
   const [enhancingImageId, setEnhancingImageId] = useState<string | null>(null);
   const [insufficientCreditsError, setInsufficientCreditsError] = useState<{
     required: number;
@@ -527,9 +537,24 @@ const ReviewItemForm = ({
     selectedPlatforms,
   ]);
   
-  // Make sure draft_id is never lost when updating fields
+  const clearPriceReview = () => {
+    if (!reviewingPriceFor) return;
+    setPublishOutcomes(current => {
+      const next = { ...current };
+      delete next[reviewingPriceFor];
+      return next;
+    });
+    setReviewingPriceFor(null);
+  };
+
+  // Keep the draft identity when editing the shared fields.
   const updateField = <K extends keyof GeneratedItemData>(field: K, value: GeneratedItemData[K]) => {
     setData(prev => ({ ...prev, [field]: value, draft_id: prev.draft_id }));
+    const reviewField = publishOutcomes.ebay?.reviewField;
+    if (reviewingPriceFor === 'ebay' && reviewField && field === reviewField &&
+        platformOverrides.ebay?.field_overrides?.[reviewField] == null && data[field] !== value) {
+      clearPriceReview();
+    }
   };
 
   const handleEnhanceImage = async (image: ItemImage) => {
@@ -544,36 +569,14 @@ const ReviewItemForm = ({
       return;
     }
 
-    const currentImageUrls = data.images.map(imageUrl).filter(Boolean);
     setEnhancingImageId(image.id);
 
     try {
-      const result = await enhanceItemImages(itemId, currentImageUrls, sourceImageUrl);
-      const existingByUrl = new Map(data.images.map((currentImage) => [imageUrl(currentImage), currentImage]));
-      const enhancedUrls = new Set(result.enhanced_images);
-      const nextImages = result.all_images.map((url, index) => {
-        const existingImage = existingByUrl.get(url);
-        if (existingImage) {
-          return {
-            ...existingImage,
-            enhanced: existingImage.enhanced || enhancedUrls.has(url),
-          };
-        }
-        return {
-          id: `enhanced-${itemId}-${index}`,
-          url,
-          preview: url,
-          isUploaded: true,
-          enhanced: enhancedUrls.has(url),
-        };
-      });
-
-      updateField('images', nextImages);
+      const result = await enhanceItemImages(itemId, undefined, sourceImageUrl, { previewOnly: true });
       queryClient.invalidateQueries({ queryKey: ['credits'] });
-      toast({
-        title: t.ai.imageEnhancedTitle,
-        description: t.ai.imageEnhancedDescription,
-      });
+      const enhanced = result.enhanced_images[0];
+      if (!enhanced || enhanced === sourceImageUrl) throw new Error(t.ai.imageEnhancementErrorDescription);
+      setEnhancementPreview({ photoId: image.id, original: sourceImageUrl, enhanced });
     } catch (error) {
       toast({
         title: t.ai.imageEnhancementErrorTitle,
@@ -624,7 +627,7 @@ const ReviewItemForm = ({
     label: string
   ) => (
     <div className="flex items-center justify-between gap-2">
-      <Label htmlFor={htmlFor} className="text-sm font-medium text-neutral-300">
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
         {label}
       </Label>
       <AiFieldRegenerationControl
@@ -641,13 +644,13 @@ const ReviewItemForm = ({
   );
 
   const renderPlainFieldLabel = (htmlFor: string, label: string) => (
-    <Label htmlFor={htmlFor} className="text-sm font-medium text-neutral-300">
+    <Label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
       {label}
     </Label>
   );
   
   const handlePlatformToggle = (platform: Platform) => {
-    if (isPublishingMode && !connectedPlatforms[platform]) {
+    if (isPublishingMode && (!connectedPlatforms[platform] || (publishOutcomes[platform] && !publishOutcomes[platform]?.retryable && reviewingPriceFor !== platform))) {
       return;
     }
 
@@ -687,7 +690,7 @@ const ReviewItemForm = ({
     setActiveRequirementPlatform(platform);
     window.requestAnimationFrame(() => {
       document.getElementById('marketplace-requirements')?.scrollIntoView({
-        behavior: 'smooth',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
         block: 'start',
       });
       if (fieldKey) {
@@ -1032,6 +1035,10 @@ const ReviewItemForm = ({
     field: keyof PlatformFieldOverrides,
     value: string
   ) => {
+    if (platform === reviewingPriceFor && publishOutcomes[platform]?.reviewField === field &&
+        value.trim() !== String(platformOverrides[platform]?.field_overrides?.[field] ?? '')) {
+      clearPriceReview();
+    }
     setPlatformOverrides((previous) => {
       const existing = previous[platform];
       const existingOverrides =
@@ -1068,6 +1075,10 @@ const ReviewItemForm = ({
   };
 
   const clearPlatformFieldOverrides = (platform: 'olx' | 'vinted' | 'ebay' | 'allegro' | 'etsy') => {
+    if (platform === reviewingPriceFor && publishOutcomes[platform]?.reviewField &&
+        platformOverrides[platform]?.field_overrides?.[publishOutcomes[platform].reviewField] != null) {
+      clearPriceReview();
+    }
     setPlatformOverrides((previous) => {
       const existing = previous[platform];
       if (!existing || typeof existing !== 'object') {
@@ -1433,6 +1444,10 @@ const ReviewItemForm = ({
     }
 
     if (isPublishingMode) {
+      if (reviewingPriceFor && selectedPlatforms.includes(reviewingPriceFor)) {
+        focusPriceReview(reviewingPriceFor, publishOutcomes[reviewingPriceFor]?.reviewField || 'price');
+        return;
+      }
       const incompletePlatform = selectedPlatforms.find((platform) => {
         const state = marketplaceReadiness[platform]?.state;
         return state && state !== 'ready' && state !== 'not_required';
@@ -1457,7 +1472,7 @@ const ReviewItemForm = ({
           setActiveRequirementPlatform('olx');
           window.requestAnimationFrame(() => {
             const field = document.getElementById(missingOlxLocationFieldId);
-            field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
             field?.focus();
           });
         } else {
@@ -1480,6 +1495,16 @@ const ReviewItemForm = ({
       }
     }
 
+    if (isPublishingMode) {
+      setPublishConfirmationOpen(true);
+      return;
+    }
+    await submitListing();
+  };
+
+  const submitListing = async () => {
+    if (submissionInFlight.current || isSubmitting || regeneratingField || isEnhancingImage) return;
+    submissionInFlight.current = true;
     setIsSubmitting(true);
     setSubmitIntent(isPublishingMode ? 'publish' : 'save');
     let publishFailureTracked = false;
@@ -1492,7 +1517,7 @@ const ReviewItemForm = ({
 
       const platformOverridesPayload = buildPlatformOverridesPayload();
       const numericPrice = parseFloat(data.price);
-      if (isNaN(numericPrice)) {
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
         throw new Error(t.toast.invalidPrice);
       }
 
@@ -1514,7 +1539,7 @@ const ReviewItemForm = ({
         platform_listing_overrides?: PlatformOverrides;
         marketplace_attributes?: MarketplaceAttributes;
       } = {
-        draft_id: data.draft_id || editItemId,
+        draft_id: resultItemId || data.draft_id || editItemId,
         images: uniqueImageUrls,
         title: data.title,
         brand: data.brand,
@@ -1671,12 +1696,30 @@ const ReviewItemForm = ({
             }
           }
         });
-      } else {
-        toast({
-          title: t.toast.successTitle,
-          description: t.toast.generalSuccess,
-        });
       }
+      const newOutcomes: Partial<Record<Platform, PublishingOutcome>> = {};
+      for (const platform of selectedPlatforms) {
+        const status = result.platforms?.[platform];
+        const detail = result.platform_details?.[platform];
+        const succeeded = successfulPlatforms.includes(platform);
+        const failed = detail?.status === 'error' || status?.startsWith('error');
+        const needsVerification = platform === 'vinted' && isVintedVerificationRequired(detail);
+        const priceAction = detail?.action_key || detail?.action_required;
+        const needsPriceReview = platform === 'ebay' && failed && priceAction === 'edit_price' && detail?.code !== 'ebay_unsupported_marketplace';
+        newOutcomes[platform] = {
+          status: succeeded ? 'published' : failed ? 'failed' : 'unconfirmed',
+          message: succeeded ? undefined : needsVerification ? t.toast.vintedVerificationDescription : detail?.message,
+          retryable: Boolean(!succeeded && failed && !needsVerification && !needsPriceReview && detail?.retryable !== false),
+          reviewField: !succeeded && needsPriceReview
+            ? detail?.code === 'ebay_missing_listing_details' ? 'price' : 'currency'
+            : undefined,
+        };
+      }
+      setResultItemId(result.uuid || payload.draft_id);
+      setPublishOutcomes(current => ({ ...current, ...newOutcomes }));
+      setSelectedPlatforms(current => current.filter(platform => newOutcomes[platform]?.retryable));
+      window.requestAnimationFrame(() => document.getElementById('publish-outcome-title')?.focus());
+
       if (successfulPlatforms.length > 0) {
         captureFirstLiveListingCreated(posthog, user?.id, {
           draft_id: result.uuid || payload.draft_id,
@@ -1687,13 +1730,7 @@ const ReviewItemForm = ({
 
       queryClient.invalidateQueries({ queryKey: ['credits'] });
 
-      if (successfulPlatforms.length > 0) {
-        if (result.uuid) {
-          navigateAfterCompletion(getLocalizedPathForCurrentLanguage(`/user/items/${result.uuid}`), 1500);
-        } else {
-          navigateAfterCompletion(getLocalizedPathForCurrentLanguage('/user/items'), 1500);
-        }
-      }
+
     } catch (error) {
       console.error('Error publishing item:', error);
       if (isPublishingMode && !publishFailureTracked) {
@@ -1714,6 +1751,7 @@ const ReviewItemForm = ({
         variant: "destructive",
       });
     } finally {
+      submissionInFlight.current = false;
       setIsSubmitting(false);
       setSubmitIntent(null);
     }
@@ -1768,12 +1806,12 @@ const ReviewItemForm = ({
   };
 
   const renderBaseProductDetails = () => (
-    <details className="rounded-lg border border-neutral-700 bg-neutral-900/40">
-      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-neutral-300 hover:text-white">
+    <details className="rounded-lg border border-control bg-background">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-foreground hover:text-foreground">
         {t.marketplaceRequirements.baseProductDetails}
       </summary>
-      <div className="space-y-4 border-t border-neutral-800 px-4 py-4">
-        <p className="text-xs leading-relaxed text-neutral-400">
+      <div className="space-y-4 border-t border-border px-4 py-4">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {t.marketplaceRequirements.baseProductDetailsDescription}
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1783,17 +1821,6 @@ const ReviewItemForm = ({
               id="brand"
               value={data.brand ?? ''}
               onChange={(event) => updateField('brand', event.target.value)}
-              disabled={isSubmitting}
-              className="h-11 text-base"
-            />
-          </div>
-
-          <div className="space-y-2">
-            {renderPlainFieldLabel('condition', t.labels.condition)}
-            <Input
-              id="condition"
-              value={data.condition ?? ''}
-              onChange={(event) => updateField('condition', event.target.value)}
               disabled={isSubmitting}
               className="h-11 text-base"
             />
@@ -1831,26 +1858,27 @@ const ReviewItemForm = ({
     }
 
     return (
-      <div className="space-y-4 border-t border-neutral-700 pt-6">
-        <h3 className="text-base sm:text-lg font-medium text-neutral-300">
+      <div className="space-y-4 border-t border-control pt-6">
+        <h3 className="text-base sm:text-lg font-medium text-foreground">
           {isPublishingMode ? t.sections.publishPlatforms : t.marketplaceRequirements.platformPreparation}
         </h3>
         {!isPublishingMode && (
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-muted-foreground">
             {t.marketplaceRequirements.platformPreparationDescription}
           </p>
         )}
 
         <div className="space-y-3">
           {isPublishingMode && capabilitiesFailed && (
-            <p className="text-sm text-amber-300">{capabilityCopy.loadFailed}</p>
+            <p className="text-sm text-attention">{capabilityCopy.loadFailed}</p>
           )}
           {isPublishingMode && !capabilitiesFailed && capabilities && platformSelectionOptions.length === 0 && (
-            <p className="text-sm text-neutral-400">{capabilityCopy.unavailable}</p>
+            <p className="text-sm text-muted-foreground">{capabilityCopy.unavailable}</p>
           )}
           {platformSelectionOptions.map((typedPlatform) => {
             const isConnected = connectedPlatforms[typedPlatform];
-            const isDisabled = isSubmitting || (isPublishingMode && !isConnected);
+            const outcome = publishOutcomes[typedPlatform];
+            const isDisabled = isSubmitting || (isPublishingMode && (!isConnected || (!!outcome && !outcome.retryable && reviewingPriceFor !== typedPlatform)));
             const isSelected = selectedPlatforms.includes(typedPlatform);
             const platformName =
               t.platforms[typedPlatform] || typedPlatform.charAt(0).toUpperCase() + typedPlatform.slice(1);
@@ -1866,8 +1894,8 @@ const ReviewItemForm = ({
                   isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                 } ${
                   isSelected
-                    ? 'bg-cyan-500/10 border-cyan-500/50'
-                    : 'bg-neutral-800/30 border-neutral-700'
+                    ? 'bg-muted border-clay'
+                    : 'bg-input border-control'
                 }`}
               >
                 <Checkbox
@@ -1878,16 +1906,16 @@ const ReviewItemForm = ({
                   className="h-5 w-5"
                 />
                 <div className="flex-1">
-                  <div className="font-medium text-base text-white">
+                  <div className="font-medium text-base text-foreground">
                     {platformName}
                     {publishCapability && (
-                      <Badge className="ml-2 border-neutral-600 bg-neutral-800 text-neutral-300">
+                      <Badge className="ml-2 border-border bg-muted text-foreground">
                         {capabilityStatusLabel(interfaceLanguage, publishCapability.status)}
                       </Badge>
                     )}
                   </div>
                   {!isConnected && (
-                    <div className="text-xs text-neutral-400">
+                    <div className="text-xs text-muted-foreground">
                       {isPublishingMode
                         ? t.marketplaceRequirements.notConnectedYet
                         : t.marketplaceRequirements.notConnectedCanConfigure}
@@ -1905,7 +1933,7 @@ const ReviewItemForm = ({
                   <TooltipTrigger asChild>
                     <div>{platformOption}</div>
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-xs border-neutral-700 bg-neutral-900 text-neutral-200">
+                  <TooltipContent side="top" className="max-w-xs border-control bg-popover text-foreground">
                     <p className="text-sm">{reason}</p>
                   </TooltipContent>
                 </Tooltip>
@@ -1915,13 +1943,13 @@ const ReviewItemForm = ({
         </div>
 
         {selectedPlatforms.includes('olx') && (
-          <div className="rounded-lg border border-neutral-700 bg-neutral-900/50 p-4">
+          <div className="rounded-lg border border-control bg-background p-4">
             <div className="grid gap-3 sm:grid-cols-[1fr_220px] sm:items-center">
               <div>
-                <Label className="text-sm font-medium text-neutral-200">
+                <Label className="text-sm font-medium text-foreground">
                   {t.marketplaceRequirements.olxCountry}
                 </Label>
-                <p className="mt-1 text-xs text-neutral-400">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {olxConnectedAccounts.length > 0
                     ? t.marketplaceRequirements.olxCountryConnectedInfo
                     : t.marketplaceRequirements.olxCountryUnconnectedInfo}
@@ -1939,11 +1967,11 @@ const ReviewItemForm = ({
                 >
                   <SelectTrigger
                     aria-label={t.marketplaceRequirements.olxCountry}
-                    className="bg-neutral-950/60 border-neutral-700 text-white"
+                    className="bg-input border-control text-foreground"
                   >
                     <SelectValue placeholder={t.marketplaceRequirements.selectCountry} />
                   </SelectTrigger>
-                  <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                  <SelectContent className="bg-popover border-border text-foreground">
                     {olxConnectedAccounts.map((account) => (
                       <SelectItem
                         key={account.country_code}
@@ -1956,16 +1984,16 @@ const ReviewItemForm = ({
                   </SelectContent>
                 </Select>
               ) : olxConnectedAccounts.length === 1 ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-neutral-700 bg-neutral-950/60 px-3 py-2 text-sm text-neutral-200">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-control bg-input px-3 py-2 text-sm text-foreground">
                   <span>{selectedOlxCountryLabel}</span>
-                  <span className="shrink-0 text-xs text-neutral-500">
+                  <span className="shrink-0 text-xs text-muted-foreground">
                     {isDefaultOlxCountry
                       ? t.marketplaceRequirements.defaultCountry
                       : t.marketplaceRequirements.connectedCountry}
                   </span>
                 </div>
               ) : (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                <div className="rounded-md border border-control bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
                   {t.marketplaceRequirements.notConnectedYet}
                 </div>
               )}
@@ -1986,12 +2014,12 @@ const ReviewItemForm = ({
         )}
 
         {selectedPlatforms.length > 0 && (
-          <section id="marketplace-requirements" className="space-y-4 border-t border-neutral-700 pt-6">
+          <section id="marketplace-requirements" className="space-y-4 border-t border-control pt-6">
             <div className="space-y-1">
-              <h3 className="text-base font-medium text-neutral-200 sm:text-lg">
+              <h3 className="text-base font-medium text-foreground sm:text-lg">
                 {t.marketplaceRequirements.title}
               </h3>
-              <p className="text-sm text-neutral-400">{t.marketplaceRequirements.description}</p>
+              <p className="text-sm text-muted-foreground">{t.marketplaceRequirements.description}</p>
             </div>
 
             <PlatformCategoryBooks
@@ -2044,14 +2072,14 @@ const ReviewItemForm = ({
             {selectedPlatforms.includes('vinted') && (
               <div hidden={activeRequirementPlatform !== 'vinted'}>
                 {loadingMarketplaceAttributes.vinted && (
-                  <div className="flex items-center gap-2 rounded-lg border border-neutral-700 bg-neutral-800/60 p-4 text-sm text-neutral-300">
+                  <div className="flex items-center gap-2 rounded-lg border border-control bg-background p-4 text-sm text-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
                     {t.marketplaceRequirements.loadingRequirements}
                   </div>
                 )}
 
                 {!loadingMarketplaceAttributes.vinted && marketplaceAttributeErrors.vinted && (
-                  <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-100">
+                  <div className="rounded-lg border border-destructive/40 bg-error-surface p-4 text-sm text-destructive">
                     {t.marketplaceRequirements.loadFailed.replace('{platform}', 'Vinted')}
                   </div>
                 )}
@@ -2072,7 +2100,7 @@ const ReviewItemForm = ({
                   !marketplaceAttributeErrors.vinted &&
                   platformOverrides.vinted?.catalog_id &&
                   !marketplaceAttributes.vinted?.fields?.length && (
-                    <div className="rounded-lg border border-neutral-700 bg-neutral-800/60 p-4 text-sm text-neutral-400">
+                    <div className="rounded-lg border border-control bg-background p-4 text-sm text-muted-foreground">
                       {t.marketplaceRequirements.noAdditionalRequirements}
                     </div>
                   )}
@@ -2163,12 +2191,12 @@ const ReviewItemForm = ({
         )}
 
         {selectedPlatforms.length > 0 && (
-          <section className="space-y-3 border-t border-neutral-700 pt-6">
+          <section className="space-y-3 border-t border-control pt-6">
             <div className="space-y-1">
-              <h3 className="text-base font-medium text-neutral-200 sm:text-lg">
+              <h3 className="text-base font-medium text-foreground sm:text-lg">
                 {t.marketplaceCustomization.heading}
               </h3>
-              <p className="text-sm text-neutral-400">{t.marketplaceCustomization.description}</p>
+              <p className="text-sm text-muted-foreground">{t.marketplaceCustomization.description}</p>
             </div>
             <PlatformFieldOverridesSection
               selectedPlatforms={selectedPlatforms}
@@ -2188,13 +2216,13 @@ const ReviewItemForm = ({
         )}
 
         {isPublishingMode && selectedPlatforms.length > 0 && (
-          <div className="bg-gradient-to-r from-cyan-500/10 to-fuchsia-500/10 border border-cyan-500/30 rounded-lg p-4">
+          <div className="border border-border bg-background rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5 text-cyan-400" />
-                <span className="text-sm font-medium text-neutral-300">{t.credits.publishingCost}</span>
+                <CreditCard className="h-5 w-5 text-clay" />
+                <span className="text-sm font-medium text-foreground">{t.credits.publishingCost}</span>
               </div>
-              <span className="text-lg font-bold text-cyan-400">
+              <span className="text-lg font-bold text-clay">
                 {t.credits.oneCredit}
               </span>
             </div>
@@ -2202,11 +2230,11 @@ const ReviewItemForm = ({
         )}
 
         {isPublishingMode && selectedPlatforms.length > 0 && hasInsufficientPublishCredits && (
-          <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-            <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+          <div className="flex items-start gap-2 p-3 bg-error-surface border border-destructive/40 rounded-lg">
+            <AlertCircle className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
             <div className="text-sm">
-              <p className="text-red-400 font-medium">{t.credits.insufficientTitle}</p>
-              <p className="text-neutral-300 text-xs mt-1">
+              <p className="text-destructive font-medium">{t.credits.insufficientTitle}</p>
+              <p className="text-foreground text-xs mt-1">
                 {t.credits.insufficientDescription(credits?.publish_remaining ?? 0, selectedPlatforms.length)}
               </p>
             </div>
@@ -2216,103 +2244,217 @@ const ReviewItemForm = ({
     );
   };
 
+  const reviewCopy = interfaceLanguage === 'pl'
+    ? { navigation: 'Sekcje ogłoszenia', details: 'Szczegóły', preview: 'Podgląd ogłoszenia', noPhoto: 'Brak zdjęcia', marketplaces: 'Platformy', reviewMarketplaces: 'Sprawdź platformy', backToPhotos: 'Wróć do zdjęć' }
+    : { navigation: 'Listing sections', details: 'Details', preview: 'Listing preview', noPhoto: 'No photo yet', marketplaces: 'Marketplaces', reviewMarketplaces: 'Review marketplaces', backToPhotos: 'Back to photos' };
+  const mainPhoto = data.images.find(photo => imageUrl(photo));
+  const price = String(data.price ?? '').trim() ? Number(data.price) : NaN;
+  const jumpToSection = (id: string) => {
+    setReviewSection(id);
+    const section = document.getElementById(id);
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: 'start' });
+  };
+
+  const focusPriceReview = (platform: Platform, field: 'price' | 'currency') => {
+    if (!connectedPlatforms[platform]) return;
+    setReviewingPriceFor(platform);
+    setSelectedPlatforms([platform]);
+    window.requestAnimationFrame(() => {
+      const override = document.getElementById(`${platform}-override-${field}`);
+      const input = override || document.getElementById(field);
+      setReviewSection(override ? 'review-marketplaces-heading' : 'review-details-heading');
+      input?.scrollIntoView({ block: 'center' });
+      input?.focus({ preventScroll: true });
+    });
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <div>
-        <h3 className="text-lg font-medium mb-4 text-neutral-300">{t.sections.images}</h3>
-        <ImageUploader 
-          images={data.images} 
-          onChange={(images) => updateField('images', images)} 
-          isDisabled={isSubmitting || isEnhancingImage}
-          language={language}
-          onEnhanceImage={data.draft_id || editItemId ? handleEnhanceImage : undefined}
-          enhancingImageId={enhancingImageId}
-        />
-      </div>
+    <form onSubmit={handleSubmit} className="space-y-8 pb-52 sm:pb-0">
+      <nav aria-label={reviewCopy.navigation} className="flex flex-wrap gap-2 border-b border-border">
+        {[
+          ['review-photos-heading', t.sections.images],
+          ['review-details-heading', reviewCopy.details],
+          ...(showPlatformPreparation ? [['review-marketplaces-heading', reviewCopy.marketplaces]] : []),
+        ].map(([id, label]) => (
+          <button key={id} type="button" aria-current={reviewSection === id ? "location" : undefined} aria-controls={id} className="min-h-11 rounded-t-md border-b-2 border-transparent px-3 text-sm font-medium hover:border-clay hover:text-clay focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:border-clay aria-[current=location]:text-clay" onClick={() => jumpToSection(id)}>{label}</button>
+        ))}
+      </nav>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
 
-      <div className="space-y-4">
-        <h3 className="text-base sm:text-lg font-medium text-neutral-300">{t.sections.itemDetails}</h3>
-        
-        <div className="space-y-2">
-          {renderAiFieldLabel('title', 'title', t.labels.title)}
-          <Input 
-            id="title"
-            value={data.title}
-            onChange={(e) => updateField('title', e.target.value)}
-            disabled={isSubmitting || fieldIsRegenerating('title')}
-            required
-            className={`h-12 text-base ${fieldIsRegenerating('title') ? 'opacity-60' : ''}`}
-          />
-        </div>
-        
-        <div className="space-y-2">
-          {renderAiFieldLabel('description', 'description', t.labels.description)}
-          <Textarea 
-            id="description" 
-            value={data.description}
-            onChange={(e) => updateField('description', e.target.value)}
-            className={`min-h-[200px] sm:min-h-[150px] text-base resize-y ${fieldIsRegenerating('description') ? 'opacity-60' : ''}`}
-            disabled={isSubmitting || fieldIsRegenerating('description')}
-            required
-          />
-        </div>
-        
-        <div className="space-y-2">
-          <Label htmlFor="price" className="text-sm font-medium text-neutral-300">{t.labels.price}</Label>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
-              <Input
-                id="price"
-                type="number"
-                value={data.price}
-                onChange={(e) => updateField('price', e.target.value)}
-                disabled={isSubmitting}
-                required
-                className="h-12 text-base"
-                inputMode="decimal"
-              />
-              <Select
-                value={resolveCurrency(data.currency, language)}
-                onValueChange={(value) => updateField('currency', value)}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger className="h-12 bg-neutral-950/60 border-neutral-700 text-white">
-                  <SelectValue placeholder={defaultCurrency} />
-                </SelectTrigger>
-                <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
-                  {SUPPORTED_CURRENCIES.map((currency) => (
-                    <SelectItem key={currency} value={currency}>
-                      {currency}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5" aria-labelledby="review-details-heading">
+          <h3 id="review-details-heading" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">{t.sections.itemDetails}</h3>
+
+          <div className="space-y-2">
+            {renderAiFieldLabel('title', 'title', t.labels.title)}
+            <Input
+              id="title"
+              value={data.title}
+              onChange={(e) => updateField('title', e.target.value)}
+              disabled={isSubmitting || fieldIsRegenerating('title')}
+              required
+              className={`h-12 text-base ${fieldIsRegenerating('title') ? 'opacity-60' : ''}`}
+            />
           </div>
-          {data.priceRange.min && data.priceRange.max && (
-            <p className="text-xs text-slate-500 mt-1">
-              {t.helper.priceRange
-                .replace('{min}', data.priceRange.min)
-                .replace('{max}', data.priceRange.max)
-                .replace('{currency}', resolveCurrency(data.currency, language))}
-            </p>
-          )}
-        </div>
+
+          <div className="space-y-2">
+            {renderAiFieldLabel('description', 'description', t.labels.description)}
+            <Textarea
+              id="description"
+              value={data.description}
+              onChange={(e) => updateField('description', e.target.value)}
+              className={`min-h-[200px] sm:min-h-[150px] text-base resize-y ${fieldIsRegenerating('description') ? 'opacity-60' : ''}`}
+              disabled={isSubmitting || fieldIsRegenerating('description')}
+              required
+            />
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="price" className="text-sm font-medium text-foreground">{t.labels.price}</Label>
+              <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
+                  <Input
+                    id="price"
+                    type="number"
+                    value={data.price}
+                    onChange={(event) => {
+                      if (priceInvalid) setPriceInvalid(!event.currentTarget.validity.valid);
+                      updateField('price', event.target.value);
+                    }}
+                    onInvalid={() => setPriceInvalid(true)}
+                    aria-invalid={priceInvalid || undefined}
+                    aria-describedby={priceInvalid ? 'price-validation' : undefined}
+                    disabled={isSubmitting}
+                    required
+                    className="h-12 text-base"
+                    inputMode="decimal"
+                    step="0.01"
+                    min={isPublishingMode ? 0.01 : undefined}
+                  />
+                  <Select
+                    value={resolveCurrency(data.currency, language)}
+                    onValueChange={(value) => updateField('currency', value)}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger id="currency" aria-label={interfaceLanguage === 'pl' ? 'Waluta' : 'Currency'} className="h-12 bg-input border-control text-foreground">
+                      <SelectValue placeholder={defaultCurrency} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-border text-foreground">
+                      {SUPPORTED_CURRENCIES.map((currency) => (
+                        <SelectItem key={currency} value={currency}>
+                          {currency}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+              </div>
+              {priceInvalid && (
+                <p id="price-validation" role="alert" className="text-sm text-destructive">
+                  {interfaceLanguage === 'pl'
+                    ? (isPublishingMode ? 'Wpisz cenę większą od zera, maksymalnie z dwoma miejscami po przecinku.' : 'Wpisz cenę z maksymalnie dwoma miejscami po przecinku.')
+                    : (isPublishingMode ? 'Enter a price above zero with up to two decimal places.' : 'Enter a price with up to two decimal places.')}
+                </p>
+              )}
+              {data.priceRange.min && data.priceRange.max && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t.helper.priceRange
+                    .replace('{min}', data.priceRange.min)
+                    .replace('{max}', data.priceRange.max)
+                    .replace('{currency}', resolveCurrency(data.currency, language))}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              {renderPlainFieldLabel('condition', t.labels.condition)}
+              <Input
+                id="condition"
+                value={data.condition ?? ''}
+                onChange={(event) => updateField('condition', event.target.value)}
+                disabled={isSubmitting}
+                className="h-11 text-base"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {showPlatformPreparation && (
+              <SecondaryAction type="button" onClick={() => {
+                const priceInput = document.getElementById('price');
+                if (priceInput instanceof HTMLInputElement && !priceInput.reportValidity()) return;
+                jumpToSection('review-marketplaces-heading');
+              }}>{reviewCopy.reviewMarketplaces}</SecondaryAction>
+            )}
+            <BackButtonGhost type="button" onClick={() => jumpToSection('review-photos-heading')}>{reviewCopy.backToPhotos}</BackButtonGhost>
+          </div>
+        </section>
+        <section className="min-w-0 space-y-3 rounded-lg bg-preview p-4 text-inverse sm:p-5" aria-labelledby="review-photos-heading">
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold">{reviewCopy.preview}</h3>
+            {mainPhoto ? (
+              <img src={imageUrl(mainPhoto)} alt={data.title} className="aspect-[4/3] w-full rounded-md bg-header object-contain" />
+            ) : (
+              <div className="flex aspect-[4/3] items-center justify-center rounded-md bg-header text-sm text-inverse/85">{reviewCopy.noPhoto}</div>
+            )}
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <strong className="min-w-0 break-words">{data.title}</strong>
+              {Number.isFinite(price) && <span className="font-semibold tabular-nums">{formatMoney(price, resolveCurrency(data.currency, language))}</span>}
+            </div>
+            {data.description && <p className="whitespace-pre-line break-words text-sm text-inverse/85">{data.description}</p>}
+          </div>
+          <h3 id="review-photos-heading" tabIndex={-1} className="scroll-mt-24 border-t border-white/20 pt-3 text-lg font-semibold">{t.sections.images}</h3>
+          <ImageUploader
+            images={data.images}
+            onChange={(images) => updateField('images', images)}
+            isDisabled={isSubmitting || isEnhancingImage}
+            language={language}
+            onEnhanceImage={(data.draft_id || editItemId) && data.images.length < 10 ? handleEnhanceImage : undefined}
+            enhancingImageId={enhancingImageId}
+          />
+        </section>
       </div>
 
-      {renderPlatformPreparation()}
+      {showPlatformPreparation && (
+        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5" aria-labelledby="review-marketplaces-heading">
+          <h3 id="review-marketplaces-heading" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">{reviewCopy.marketplaces}</h3>
+          {renderPlatformPreparation()}
+        </section>
+      )}
       
+      {Object.keys(publishOutcomes).length > 0 && (
+        <PublishOutcome
+          outcomes={publishOutcomes}
+          platformNames={t.platforms}
+          language={interfaceLanguage}
+          busy={isSubmitting}
+          onReviewPrice={focusPriceReview}
+          onRetry={platform => {
+            setSelectedPlatforms([platform]);
+            window.requestAnimationFrame(() => {
+              const submit = document.getElementById('review-listing-submit');
+              if (submit instanceof HTMLButtonElement) {
+                submit.focus();
+                submit.form?.requestSubmit(submit);
+              }
+            });
+          }}
+          onOpenListing={() => navigateAfterCompletion(
+            getLocalizedPathForCurrentLanguage(resultItemId ? `/user/items/${resultItemId}` : '/user/items'), 0
+          )}
+        />
+      )}
+
       {/* Sticky Action Buttons - Mobile Optimized */}
-      <div className="fixed bottom-0 left-0 right-0 bg-neutral-950/95 backdrop-blur-sm border-t border-neutral-800 p-4 sm:relative sm:bg-transparent sm:border-0 sm:p-0 z-50">
-        <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-between max-w-7xl mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:relative sm:bg-transparent sm:border-0 sm:p-0 z-50">
+        <div className={`mx-auto flex max-w-7xl gap-3 sm:flex-row sm:justify-between ${mode === 'add' ? 'items-center' : 'flex-col-reverse'}`}>
           <BackButtonGhost
             type="button" 
             onClick={onBack} 
             disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
-            className="h-12 sm:h-10 w-full sm:w-auto text-base sm:text-sm"
+            className={`h-12 sm:h-10 sm:w-auto text-base sm:text-sm ${mode === 'add' ? 'shrink-0' : 'w-full'}`}
           >
             {t.buttons.back}
           </BackButtonGhost>
           
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-1 flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             {(mode === 'republish' || (!isPublishingMode && canSaveAndUpdateMarketplaces)) && (
               <SecondaryAction
                 type="button"
@@ -2370,6 +2512,7 @@ const ReviewItemForm = ({
 
             {(isPublishingMode || !canSaveAndUpdateMarketplaces) && (
               <AddItemButton
+                id="review-listing-submit"
                 type="submit"
                 sizeVariant="md"
                 disabled={
@@ -2414,27 +2557,92 @@ const ReviewItemForm = ({
           }
         }}
       >
-        <AlertDialogContent className="bg-neutral-900 border-amber-500/30">
+        <AlertDialogContent className="bg-popover border-control">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
+            <AlertDialogTitle className="text-foreground">
               {t.marketplaceRequirements.changeOlxCountryTitle}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-neutral-300">
+            <AlertDialogDescription className="text-foreground">
               {t.marketplaceRequirements.changeOlxCountryDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700 hover:text-white">
+            <AlertDialogCancel className="border-control bg-input text-foreground hover:bg-muted">
               {t.marketplaceRequirements.keepOlxCountry}
             </AlertDialogCancel>
             <AlertDialogAction asChild>
               <SecondaryAction
                 type="button"
                 onClick={confirmOlxCountryChange}
-                className="min-h-[44px] border-amber-400/70 bg-amber-500/15 px-5 py-2 text-amber-100 hover:bg-amber-500/25 hover:border-amber-300"
+                className="min-h-[44px] border-control bg-attention-surface px-5 py-2 text-attention hover:bg-attention-surface hover:border-control"
               >
                 {t.marketplaceRequirements.changeOlxCountry}
               </SecondaryAction>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {enhancementPreview && (
+        <EnhancementPreview
+          original={enhancementPreview.original}
+          enhanced={enhancementPreview.enhanced}
+          language={interfaceLanguage}
+          onKeepOriginal={() => setEnhancementPreview(undefined)}
+          onCloseAutoFocus={event => {
+            const photo = document.querySelector<HTMLElement>(`[data-photo-id="${CSS.escape(enhancementPreview.photoId)}"]`);
+            if (photo) {
+              event.preventDefault();
+              photo.focus();
+            }
+          }}
+          onUseEnhanced={() => {
+            const url = enhancementPreview.enhanced;
+            setData(current => ({
+              ...current,
+              images: current.images.some(photo => imageUrl(photo) === url) || current.images.length >= 10
+                ? current.images
+                : [...current.images, { id: url, url, preview: url, isUploaded: true, enhanced: true }],
+            }));
+            setEnhancementPreview(undefined);
+          }}
+        />
+      )}
+
+      <AlertDialog open={publishConfirmationOpen} onOpenChange={setPublishConfirmationOpen}>
+        <AlertDialogContent
+          className="max-h-[calc(100dvh-1rem)] max-w-[30rem] overflow-y-auto bg-card max-sm:bottom-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-t-xl"
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            document.getElementById('review-listing-submit')?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.publishConfirmation.title}</AlertDialogTitle>
+            <AlertDialogDescription>{t.publishConfirmation.description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <dl className="grid gap-3 rounded-lg border border-border bg-background p-4 text-sm">
+            <div>
+              <dt className="text-muted-foreground">{t.labels.title}</dt>
+              <dd className="break-words font-medium">{data.title}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t.labels.price}</dt>
+              <dd className="font-medium">{data.price} {resolveCurrency(data.currency, language)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t.publishConfirmation.destinations}</dt>
+              <dd className="font-medium">{selectedPlatforms.map(platform => t.platforms[platform]).join(', ')}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">{t.credits.publishingCost}</dt>
+              <dd className="font-medium">{t.credits.oneCredit}</dd>
+            </div>
+          </dl>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.buttons.back}</AlertDialogCancel>
+            <AlertDialogAction type="button" onClick={() => { void submitListing(); }}>
+              {t.publishConfirmation.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

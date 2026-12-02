@@ -30,6 +30,8 @@ export const userItemsTranslations = {
       ariaLabel: "Marketplace statuses",
       removed: "Removed",
       needsAttention: "Needs attention",
+      verificationRequired: "Verification required",
+      verificationMessage: "Complete Vinted's security check, then update the connection before retrying.",
       pending: "Pending",
       pendingChanges: "Pending changes",
       live: "Live",
@@ -80,6 +82,8 @@ export const userItemsTranslations = {
         noItems: "Start by adding your first listing",
       },
       addButton: "Add Listing",
+      clearFilters: "Clear filters",
+      addFirst: "Add your first item",
     },
     
     // Item Card
@@ -88,6 +92,7 @@ export const userItemsTranslations = {
       price: "$",
       imageUnavailable: "Image unavailable",
       noImage: "No image",
+      finishDraft: "Finish draft",
       openListing: "Open {title}",
       untitled: "Untitled listing",
       statuses: {
@@ -218,6 +223,8 @@ export const userItemsTranslations = {
       ariaLabel: "Statusy na platformach",
       removed: "Usunięte",
       needsAttention: "Wymaga uwagi",
+      verificationRequired: "Wymaga weryfikacji",
+      verificationMessage: "Przejdź kontrolę bezpieczeństwa w Vinted, a następnie odśwież połączenie przed kolejną próbą.",
       pending: "W toku",
       pendingChanges: "Zmiany oczekują",
       live: "Aktywne",
@@ -268,6 +275,8 @@ export const userItemsTranslations = {
         noItems: "Zacznij od dodania pierwszego ogłoszenia",
       },
       addButton: "Dodaj ogłoszenie",
+      clearFilters: "Wyczyść filtry",
+      addFirst: "Dodaj pierwszy przedmiot",
     },
     
     // Karta przedmiotu
@@ -276,6 +285,7 @@ export const userItemsTranslations = {
       price: "zł",
       imageUnavailable: "Zdjęcie jest niedostępne",
       noImage: "Brak zdjęcia",
+      finishDraft: "Dokończ szkic",
       openListing: "Otwórz ogłoszenie: {title}",
       untitled: "Ogłoszenie bez tytułu",
       statuses: {

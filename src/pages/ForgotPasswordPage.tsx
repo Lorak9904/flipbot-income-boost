@@ -1,19 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { AuthButton } from '@/components/ui/button-presets';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '../components/language-utils';
 import { forgotPasswordTranslations } from './forgot-password-translations';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
 
 const ForgotPasswordPage = () => {
   const t = getTranslations(forgotPasswordTranslations);
@@ -53,109 +44,66 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-neutral-950 text-white">
+    <div className="bg-background px-[18px] py-[30px] text-foreground max-[360px]:px-4 sm:px-6 sm:py-[54px]">
       <SEOHead
         title={language === 'pl' ? 'Odzyskaj hasło do FlipIt' : 'Recover your FlipIt password'}
         description={language === 'pl' ? 'Poproś o bezpieczny link do ustawienia nowego hasła FlipIt.' : 'Request a secure link to set a new FlipIt password.'}
         language={language}
         robots="noindex, nofollow"
       />
-      <div className="pointer-events-none fixed inset-0 -z-20">
-        <div className="absolute inset-0 bg-neutral-950" />
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: [1, 0.7, 1] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ background: 'radial-gradient(circle at 20% 20%, rgba(236,72,153,.3) 0%, transparent 50%)' }}
-        />
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0.7 }}
-          animate={{ opacity: [0.7, 1, 0.7] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ background: 'radial-gradient(circle at 80% 40%, rgba(6,182,212,.25) 0%, transparent 50%)' }}
-        />
-        <motion.div
-          className="absolute inset-0"
-          initial={{ opacity: 0.5 }}
-          animate={{ opacity: [0.5, 1, 0.5] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ background: 'radial-gradient(circle at 40% 80%, rgba(168,85,247,.2) 0%, transparent 50%)' }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'linear-gradient(135deg, rgba(6,182,212,.1) 0%, rgba(236,72,153,.1) 100%)' }}
-        />
-      </div>
-
-      <div className="relative z-10 flex min-h-screen flex-col items-center justify-center gap-10 px-6 py-16 lg:flex-row lg:items-center lg:justify-center">
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeUp}
-          className="flex max-w-xl flex-col items-center text-center lg:items-start lg:text-left"
-        >
-          <span className="text-xs uppercase tracking-[0.4em] text-cyan-300">{t.pageAccess}</span>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl md:text-5xl">
-            {t.heroTitle}
+      <section aria-labelledby="auth-title" className="mx-auto w-full max-w-[440px] rounded-[14px] border border-border bg-card p-[22px] max-[360px]:p-4 sm:p-8">
+        <header className="mb-5 space-y-1" role={success ? 'alert' : undefined}>
+          <h1 id="auth-title" className="text-[30px] font-bold leading-9 tracking-tight sm:text-[32px] sm:leading-10">
+            {success ? t.successTitle : t.formTitle}
           </h1>
-          <p className="mt-4 max-w-lg text-neutral-300">{t.heroDescription}</p>
-        </motion.div>
+          <p className="text-sm leading-6 text-muted-foreground">{success ? t.successMessage : t.heroDescription}</p>
+        </header>
 
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeUp}
-          className="w-full max-w-md rounded-3xl border border-white/10 bg-neutral-900/60 p-8 shadow-2xl shadow-fuchsia-500/10 backdrop-blur"
-        >
-          <motion.h2 variants={fadeUp} className="mb-6 text-center text-2xl font-extrabold tracking-tight">
-            {t.formTitle}
-          </motion.h2>
-
-          {error && (
-            <p role="alert" className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-400 ring-1 ring-red-400/50">
-              {error}
-            </p>
-          )}
-          {success && (
-            <div role="alert" className="mb-4 rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-400 ring-1 ring-emerald-400/50">
-              <p className="font-semibold">{t.successTitle}</p>
-              <p className="mt-1 text-emerald-200/80">{t.successMessage}</p>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <motion.div variants={fadeUp} custom={2}>
-              <label htmlFor="forgot-email" className="mb-1 block text-sm font-medium">
-                {t.emailLabel}
-              </label>
-              <input
-                id="forgot-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder={t.emailPlaceholder}
-                className="w-full rounded-lg bg-neutral-800/60 px-6 py-3 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-            </motion.div>
-
-            <motion.div variants={fadeUp} custom={3}>
-              <AuthButton type="submit" disabled={loading}>
-                {loading ? t.submittingButton : t.submitButton}
-              </AuthButton>
-            </motion.div>
-          </form>
-
-          <div className="mt-6 text-center text-xs text-neutral-400">
-            <Link to={localized('/login')} className="transition-colors hover:text-cyan-400">
-              {t.backToLogin}
-            </Link>
+        {error && (
+          <p role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-error-surface p-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {success ? (
+          <div className="space-y-4">
+            <Button asChild className="h-11 w-full rounded-lg">
+              <Link to={localized('/login')}>{t.backToLogin}</Link>
+            </Button>
           </div>
-        </motion.div>
-      </div>
+        ) : (
+          <>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="forgot-email" className="mb-1 block text-sm font-medium">
+                  {t.emailLabel}
+                </label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  placeholder={t.emailPlaceholder}
+                  className="rounded-lg"
+                />
+              </div>
+
+              <div>
+                <Button className="h-11 w-full rounded-lg" type="submit" disabled={loading}>
+                  {loading ? t.submittingButton : t.submitButton}
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-6 text-center text-xs text-muted-foreground">
+              <Link to={localized('/login')} className="inline-flex min-h-11 items-center text-clay underline underline-offset-4">
+                {t.backToLogin}
+              </Link>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 };

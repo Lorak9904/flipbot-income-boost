@@ -5,14 +5,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/pl</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/automated-reselling-platform-guide</loc>
@@ -33,14 +33,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/pl/poradniki</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/price-checker</loc>
@@ -183,6 +183,62 @@
     <lastmod>2026-07-12</lastmod>
   </url>
   <url>
+    <loc>https://myflipit.live/articles/shopify-to-allegro</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/shopify-to-allegro" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/shopify-na-allegro" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/shopify-to-allegro" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/pl/poradniki/shopify-na-allegro</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/shopify-to-allegro" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/shopify-na-allegro" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/shopify-to-allegro" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/articles/bulk-marketplace-listings</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/bulk-marketplace-listings" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/masowe-wystawianie-ofert-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/bulk-marketplace-listings" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/pl/poradniki/masowe-wystawianie-ofert-marketplace</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/bulk-marketplace-listings" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/masowe-wystawianie-ofert-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/bulk-marketplace-listings" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/articles/reuse-product-catalogue-across-marketplaces</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/reuse-product-catalogue-across-marketplaces" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/jeden-katalog-na-wielu-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/reuse-product-catalogue-across-marketplaces" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/pl/poradniki/jeden-katalog-na-wielu-marketplace</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/reuse-product-catalogue-across-marketplaces" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/jeden-katalog-na-wielu-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/reuse-product-catalogue-across-marketplaces" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/articles/stock-sync-across-marketplaces</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/stock-sync-across-marketplaces" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/synchronizacja-stanow-magazynowych-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/stock-sync-across-marketplaces" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
+    <loc>https://myflipit.live/pl/poradniki/synchronizacja-stanow-magazynowych-marketplace</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/articles/stock-sync-across-marketplaces" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/poradniki/synchronizacja-stanow-magazynowych-marketplace" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/articles/stock-sync-across-marketplaces" />
+    <lastmod>2026-08-20</lastmod>
+  </url>
+  <url>
     <loc>https://myflipit.live/how-it-works</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/how-it-works" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/jak-to-dziala" />
@@ -215,14 +271,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/pricing" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/cennik" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/pricing" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/pl/cennik</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://myflipit.live/pricing" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://myflipit.live/pl/cennik" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://myflipit.live/pricing" />
-    <lastmod>2026-07-12</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://myflipit.live/faq</loc>

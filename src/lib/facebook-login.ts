@@ -1,5 +1,5 @@
 type FacebookSDK = {
-  init(options: { appId: string; version: string; xfbml: boolean; cookie: boolean }): void;
+  init(options: { appId: string; version: string; xfbml: boolean; cookie: boolean; fedCM: boolean }): void;
   login(callback: (response: { authResponse?: { accessToken?: string } }) => void,
         options: { scope: string }): void;
 };
@@ -20,7 +20,8 @@ export function loadFacebookLogin(appId: string, version: string): Promise<Faceb
       window.clearTimeout(timeout);
       try {
         if (!window.FB) return unavailable();
-        window.FB.init({ appId, version, xfbml: false, cookie: false });
+        // Use Facebook's OAuth dialog consistently on desktop and mobile.
+        window.FB.init({ appId, version, xfbml: false, cookie: false, fedCM: false });
         resolve(window.FB);
       } catch (error) { reject(error); }
     };

@@ -106,6 +106,17 @@ export function getPlanPrice(plan: PaidPlan, currency: BillingCurrency, cycle: B
   return planPrices[plan][currency][cycle];
 }
 
+export function getAnnualDiscountRange(currency: BillingCurrency): string | undefined {
+  const percentages = Object.values(planPrices).map(plan => {
+    const { monthly, annual } = plan[currency];
+    return Math.round(100 * (1 - annual / (12 * monthly)));
+  });
+  const min = Math.min(...percentages);
+  const max = Math.max(...percentages);
+  if (min <= 0) return undefined;
+  return min === max ? `${min}%` : `${min}–${max}%`;
+}
+
 export function formatPlanPrice(plan: PaidPlan, currency: BillingCurrency, cycle: BillingCycle): string {
   return `${getPlanPrice(plan, currency, cycle)} ${currency.toUpperCase()}`;
 }

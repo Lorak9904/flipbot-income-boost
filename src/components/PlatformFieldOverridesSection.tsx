@@ -150,16 +150,17 @@ export default function PlatformFieldOverridesSection({
 
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between rounded-lg border border-neutral-700 bg-neutral-800/40 px-3 py-2">
+        <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2">
           <div>
-            <p className="text-sm font-medium text-neutral-200">
+            <p className="text-sm font-medium text-foreground">
               {copy.enable(PLATFORM_LABELS[platform])}
             </p>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-muted-foreground">
               {copy.description}
             </p>
           </div>
           <Switch
+            aria-label={copy.enable(PLATFORM_LABELS[platform])}
             checked={customEnabled}
             onCheckedChange={(checked) => {
               setEnabledByPlatform((previous) => ({
@@ -177,8 +178,9 @@ export default function PlatformFieldOverridesSection({
         {customEnabled && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2 sm:col-span-2">
-              <Label className="text-neutral-300 text-xs">{copy.title}</Label>
+              <Label htmlFor={`${platform}-override-title`} className="text-sm">{copy.title}</Label>
               <Input
+                id={`${platform}-override-title`}
                 value={overrides?.title || ''}
                 onChange={(event) => onFieldChange(platform, 'title', event.target.value)}
                 placeholder={basePlaceholder(copy, copy.title.toLowerCase(), baseValues.title)}
@@ -187,8 +189,9 @@ export default function PlatformFieldOverridesSection({
             </div>
 
             <div className="space-y-2 sm:col-span-2">
-              <Label className="text-neutral-300 text-xs">{copy.descriptionLabel}</Label>
+              <Label htmlFor={`${platform}-override-description`} className="text-sm">{copy.descriptionLabel}</Label>
               <Textarea
+                id={`${platform}-override-description`}
                 value={overrides?.description || ''}
                 onChange={(event) => onFieldChange(platform, 'description', event.target.value)}
                 placeholder={basePlaceholder(copy, copy.descriptionLabel.toLowerCase(), baseValues.description)}
@@ -198,9 +201,11 @@ export default function PlatformFieldOverridesSection({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-neutral-300 text-xs">{copy.price}</Label>
+              <Label htmlFor={`${platform}-override-price`} className="text-sm">{copy.price}</Label>
               <Input
+                id={`${platform}-override-price`}
                 type="number"
+                min="0.01"
                 step="0.01"
                 value={overrides?.price?.toString() || ''}
                 onChange={(event) => onFieldChange(platform, 'price', event.target.value)}
@@ -210,16 +215,16 @@ export default function PlatformFieldOverridesSection({
             </div>
 
             <div className="space-y-2">
-              <Label className="text-neutral-300 text-xs">{copy.currency}</Label>
+              <Label htmlFor={`${platform}-override-currency`} className="text-sm">{copy.currency}</Label>
               <Select
                 value={resolveCurrency(overrides?.currency || baseValues.currency)}
                 onValueChange={(value) => onFieldChange(platform, 'currency', value)}
                 disabled={disabled}
               >
-                <SelectTrigger className="bg-neutral-950/60 border-neutral-700 text-white">
+                <SelectTrigger id={`${platform}-override-currency`} className="bg-input border-control text-foreground">
                   <SelectValue placeholder={baseValues.currency} />
                 </SelectTrigger>
-                <SelectContent className="bg-neutral-900 border-neutral-800 text-white">
+                <SelectContent className="bg-popover border-border text-foreground">
                   {SUPPORTED_CURRENCIES.map((currency) => (
                     <SelectItem key={currency} value={currency}>
                       {currency}
@@ -227,7 +232,7 @@ export default function PlatformFieldOverridesSection({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-neutral-500">{copy.defaultCurrency(baseValues.currency)}</p>
+              <p className="text-xs text-muted-foreground">{copy.defaultCurrency(baseValues.currency)}</p>
             </div>
 
             <div className="sm:col-span-2">
@@ -248,7 +253,7 @@ export default function PlatformFieldOverridesSection({
 
   if (enabledPlatforms.length === 1) {
     return (
-      <div className="rounded-lg border border-neutral-700 bg-neutral-900/50 p-4">
+      <div className="rounded-lg border border-border bg-card p-4">
         {renderFields(enabledPlatforms[0])}
       </div>
     );
@@ -263,7 +268,7 @@ export default function PlatformFieldOverridesSection({
         }
       }}
     >
-      <TabsList className="w-full justify-start bg-neutral-800/60">
+      <TabsList className="w-full justify-start bg-muted/60">
         {enabledPlatforms.map((platform) => (
           <TabsTrigger key={platform} value={platform} className="capitalize">
             {PLATFORM_LABELS[platform]}
@@ -271,7 +276,7 @@ export default function PlatformFieldOverridesSection({
         ))}
       </TabsList>
       {enabledPlatforms.map((platform) => (
-        <TabsContent key={platform} value={platform} className="rounded-lg border border-neutral-700 bg-neutral-900/50 p-4">
+        <TabsContent key={platform} value={platform} className="rounded-lg border border-border bg-card p-4">
           {renderFields(platform)}
         </TabsContent>
       ))}

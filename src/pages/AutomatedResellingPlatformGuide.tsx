@@ -1,21 +1,11 @@
 ﻿import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { ReadingLayout } from '@/components/ReadingLayout';
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
 import { guideTranslations } from './guide-translations';
-import { AnimatedGradientBackground } from '@/components/AnimatedGradientBackground';
 import { MarketingCtaBanner } from '@/components/marketing/MarketingCtaBanner';
 import { getRoutePath } from '@/lib/localized-routes';
 import { getSeoMetadata } from '@/lib/seo-metadata';
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 1) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.15 * i, duration: 0.6, ease: 'easeOut' },
-  }),
-};
 
 const keywords = [
   'automated reselling platform',
@@ -38,12 +28,12 @@ const AutomatedResellingPlatformGuide = () => {
   const t = getTranslations(guideTranslations);
   const language = getCurrentLanguage();
   const getLocalized = (path: string) => getLocalizedPathForLanguage(path, language);
-  
+
   const seo = getSeoMetadata('guide', language);
   const pageTitle = seo?.title ?? t.pageTitle;
   const pageDescription = seo?.description ?? t.pageDescription;
   const canonicalUrl = `https://myflipit.live${getRoutePath('guide', language)}`;
-  
+
   const articleStructuredData = {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -70,11 +60,21 @@ const AutomatedResellingPlatformGuide = () => {
     dateModified: '2025-09-23',
     keywords,
   };
-  
-  const heroBadges = [t.heroBadge1, t.heroBadge2, t.heroBadge3];
+
   const crosslistingHighlights = [t.crosslistingPoint1, t.crosslistingPoint2, t.crosslistingPoint3];
-  const futureHighlights = [t.futurePoint1, t.futurePoint2, t.futurePoint3];  return (
-    <div className="relative min-h-screen text-white overflow-hidden">
+  const contents = [
+    { id: 'key-points', label: t.widgetTitle },
+    { id: 'overview', label: t.section1Title },
+    { id: 'crosslisting', label: t.section2Title },
+    { id: 'platforms', label: t.section3Title },
+    { id: 'steps', label: t.stepsTitle },
+    { id: 'sellers', label: t.whoBenefitsTitle },
+    { id: 'roadmap', label: t.futureTitle },
+    { id: 'questions', label: t.faqTitle },
+  ];
+
+  return (
+    <div className="container max-sm:px-[18px] py-8 sm:py-12">
       <SEOHead
         title={pageTitle}
         description={pageDescription}
@@ -85,331 +85,229 @@ const AutomatedResellingPlatformGuide = () => {
         language={language}
       />
 
-      <AnimatedGradientBackground />
+      <nav aria-label={language === 'pl' ? 'Ścieżka nawigacji' : 'Breadcrumb'} className="mb-6 text-sm">
+        <Link to={getLocalized('/articles')} className="text-clay underline underline-offset-2">{language === 'pl' ? 'Poradniki' : 'Seller guides'}</Link>
+      </nav>
+      <ReadingLayout
+        contentsLabel={language === 'pl' ? 'W tym poradniku' : 'In this guide'}
+        contents={contents}
+        header={
+          <>
+            <h1 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.heroTitle} {t.heroTitleHighlight} {t.heroTitleEnd} {t.heroTitleBrand}</h1>
+            <p className="text-lg leading-relaxed text-muted-foreground">{t.heroDescription}</p>
+          </>
+        }
+      >
+        <div className="space-y-7">
+          <section id="key-points" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <span className="text-sm font-medium text-clay">{t.widgetLabel}</span>
+            <h2 className="mt-4 text-2xl font-semibold text-foreground sm:text-3xl">{t.widgetTitle}</h2>
+            <ul className="mt-6 space-y-3 text-left text-foreground max-w-xl mx-auto">
+              {crosslistingHighlights.map((point) => (
+                <li key={point} className="flex items-start gap-2">
+                  <span className="mt-[6px] h-2 w-2 flex-shrink-0 rounded-full bg-clay" aria-hidden="true" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      {/* Hero Section */}
-      <section className="relative isolate overflow-hidden min-h-[60vh] flex items-center justify-center py-24">
-        <div className="container mx-auto px-8">
-          <div className="flex flex-col items-center text-center w-full max-w-3xl mx-auto">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="space-y-8"
-            >
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-8 py-1 text-sm font-medium text-white backdrop-blur-md">
-                {t.guideLabel}
-              </span>
-              <h1 className="my-custom-font fluid-text-lg font-extrabold tracking-tight leading-tight">
-                {t.heroTitle} <span className="text-cyan-400 text-balance">{t.heroTitleHighlight}</span> {t.heroTitleEnd} <span className="bg-gradient-to-r from-fuchsia-400 to-cyan-400 inline-block text-transparent bg-clip-text text-balance">{t.heroTitleBrand}</span>
-              </h1>
-              <p className="max-w-2xl text-lg/relaxed text-neutral-300 mx-auto">
-                {t.heroDescription}
-              </p>
-              <motion.div
-                custom={4}
-                initial="hidden"
-                animate="visible"
-                variants={fadeUp}
-                className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs uppercase tracking-wide text-neutral-300"
-              >
-                {heroBadges.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-cyan-400/40 bg-neutral-900/80 px-3 py-1 text-neutral-100 shadow-md shadow-cyan-500/10"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </motion.div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      <article className="relative mx-auto max-w-4xl px-8 pb-24 md:px-8 lg:px-0">
-        {/* One photo widget section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 w-full max-w-3xl mx-auto rounded-3xl border border-white/10 bg-neutral-900/60 p-8 text-center shadow-xl shadow-fuchsia-500/10 backdrop-blur"
-        >
-          <span className="text-xs uppercase tracking-[0.4em] text-cyan-300">{t.widgetLabel}</span>
-          <h2 className="mt-4 text-2xl font-semibold text-white sm:text-3xl">{t.widgetTitle}</h2>
-          <ul className="mt-6 space-y-3 text-left text-neutral-200 max-w-xl mx-auto">
-            {crosslistingHighlights.map((point) => (
-              <li key={point} className="flex items-start gap-2">
-                <span className="mt-[6px] h-2 w-2 flex-shrink-0 rounded-full bg-cyan-400" aria-hidden="true" />
-                <span>{point}</span>
+          {/* Related Tutorials Section */}
+          <section className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-xl font-bold text-foreground mb-2">{t.relatedTutorialsTitle}</h2>
+            <p className="text-muted-foreground text-sm mb-4">{t.relatedTutorialsDesc}</p>
+            <ul className="space-y-2 mb-4">
+              <li>
+                <Link to={getLocalized('/articles/vinted-relisting-tool')} className="text-clay hover:text-foreground underline transition-colors">
+                  {t.relatedTutorial1}
+                </Link>
               </li>
-            ))}
-          </ul>
-        </motion.section>
-
-        {/* Related Tutorials Section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-6 rounded-2xl bg-neutral-900/40 backdrop-blur-sm ring-1 ring-white/5"
-        >
-          <h2 className="text-xl font-bold text-white mb-2">{t.relatedTutorialsTitle}</h2>
-          <p className="text-neutral-400 text-sm mb-4">{t.relatedTutorialsDesc}</p>
-          <ul className="space-y-2 mb-4">
-            <li>
-              <Link to={getLocalized('/articles/vinted-relisting-tool')} className="text-cyan-300 hover:text-cyan-200 underline transition-colors">
-                {t.relatedTutorial1}
-              </Link>
-            </li>
-            <li>
-              <Link to={getLocalized('/articles/cross-list-vinted-to-facebook-marketplace')} className="text-cyan-300 hover:text-cyan-200 underline transition-colors">
-                {t.relatedTutorial2}
-              </Link>
-            </li>
-            <li>
-              <Link to={getLocalized('/articles/product-relister-for-vinted')} className="text-cyan-300 hover:text-cyan-200 underline transition-colors">
-                {t.relatedTutorial3}
-              </Link>
-            </li>
-          </ul>
-          <Link to={getLocalized('/articles')} className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">
-            {t.viewAllTutorials}
-          </Link>
-        </motion.section>
-
-        {/* First content section */}
-        <motion.section 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-8 rounded-2xl bg-neutral-900/40 backdrop-blur-sm ring-1 ring-white/5"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6">{t.section1Title}</h2>
-          <p className="text-neutral-300 mb-4">
-            {t.section1Para1}
-          </p>
-          <p className="text-neutral-300">
-            {t.section1Para2}
-          </p>
-        </motion.section>
-
-        {/* What is section with gradient background */}
-        <motion.section 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-8 rounded-2xl bg-gradient-to-br from-neutral-900/80 to-neutral-900/40 backdrop-blur-sm ring-1 ring-cyan-500/10 shadow-lg shadow-cyan-500/5"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6">{t.section2Title}</h2>
-          <p className="text-neutral-300 mb-4">
-            {t.section2Para1}
-          </p>
-          <p className="text-neutral-300">
-            {t.section2Para2}
-          </p>
-        </motion.section>
-
-        {/* Introduction section with featured styling */}
-        <motion.section 
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-8 rounded-2xl bg-gradient-to-br from-neutral-900/60 via-fuchsia-900/10 to-neutral-900/40 backdrop-blur-sm ring-1 ring-fuchsia-500/10 shadow-lg shadow-fuchsia-500/5"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6">{t.section3Title}</h2>
-          <p className="text-neutral-300 mb-4">
-            {t.section3Para1}
-          </p>
-          <p className="text-neutral-300">
-            {t.section3Para2} <Link to={getLocalized('/how-it-works')} className="text-cyan-300 underline hover:text-cyan-200">{t.section3LinkText}</Link>.
-          </p>
-        </motion.section>
-
-        {/* Steps section with cards */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16"
-        >
-          <h2 className="text-2xl font-bold text-white mb-8 text-center">{t.stepsTitle}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="group relative overflow-hidden rounded-2xl bg-neutral-900/50 backdrop-blur-sm p-6 shadow-lg ring-1 ring-cyan-400/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:ring-cyan-400/40">
-              <div className="absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="h-full w-full bg-gradient-to-br from-cyan-600/20 to-fuchsia-400/10 blur-2xl"></div>
-              </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-400/10 mb-4 ring-1 ring-cyan-400/20">
-                <span className="font-bold text-xl text-cyan-400">1</span>
-              </div>
-              <p className="font-semibold text-white text-lg mb-2">{t.step1Title}</p>
-              <p className="text-neutral-300">
-                {t.step1Description} <Link to={getLocalized('/login')} className="text-cyan-300 underline hover:text-cyan-200">{t.step1LinkText}</Link> {t.step1DescriptionEnd}
-              </p>
-            </div>
-            
-            <div className="group relative overflow-hidden rounded-2xl bg-neutral-900/50 backdrop-blur-sm p-6 shadow-lg ring-1 ring-cyan-400/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:ring-cyan-400/40">
-              <div className="absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="h-full w-full bg-gradient-to-br from-cyan-600/20 to-fuchsia-400/10 blur-2xl"></div>
-              </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-400/10 mb-4 ring-1 ring-cyan-400/20">
-                <span className="font-bold text-xl text-cyan-400">2</span>
-              </div>
-              <p className="font-semibold text-white text-lg mb-2">{t.step2Title}</p>
-              <p className="text-neutral-300">
-                {t.step2Description}
-              </p>
-            </div>
-            
-            <div className="group relative overflow-hidden rounded-2xl bg-neutral-900/50 backdrop-blur-sm p-6 shadow-lg ring-1 ring-cyan-400/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:ring-cyan-400/40">
-              <div className="absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="h-full w-full bg-gradient-to-br from-cyan-600/20 to-fuchsia-400/10 blur-2xl"></div>
-              </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-400/10 mb-4 ring-1 ring-cyan-400/20">
-                <span className="font-bold text-xl text-cyan-400">3</span>
-              </div>
-              <p className="font-semibold text-white text-lg mb-2">{t.step3Title}</p>
-              <p className="text-neutral-300">
-                {t.step3Description}
-              </p>
-            </div>
-            
-            <div className="group relative overflow-hidden rounded-2xl bg-neutral-900/50 backdrop-blur-sm p-6 shadow-lg ring-1 ring-cyan-400/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:ring-cyan-400/40">
-              <div className="absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                <div className="h-full w-full bg-gradient-to-br from-cyan-600/20 to-fuchsia-400/10 blur-2xl"></div>
-              </div>
-              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-400/10 mb-4 ring-1 ring-cyan-400/20">
-                <span className="font-bold text-xl text-cyan-400">4</span>
-              </div>
-              <p className="font-semibold text-white text-lg mb-2">{t.step4Title}</p>
-              <p className="text-neutral-300">
-                {t.step4Description}
-              </p>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* Who can benefit section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16 p-8 rounded-2xl bg-neutral-900/40 backdrop-blur-sm ring-1 ring-white/5"
-        >
-          <h2 className="text-2xl font-bold text-white mb-6">{t.whoBenefitsTitle}</h2>
-          <p className="text-neutral-300 mb-4">
-            {t.whoBenefitsText1}
-          </p>
-          <p className="text-neutral-300">
-            {t.whoBenefitsText2}
-          </p>
-        </motion.section>
-
-        {/* What's next section */}
-                {/* What's next section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16"
-        >
-          <h2 className="text-2xl font-bold text-white mb-8 text-center">{t.futureTitle}</h2>
-          <div className="w-full max-w-3xl mx-auto rounded-3xl border border-white/10 bg-gradient-to-br from-neutral-900/80 via-fuchsia-900/5 to-neutral-900/60 p-8 text-center shadow-xl shadow-fuchsia-500/10 backdrop-blur">
-            <span className="text-xs uppercase tracking-[0.4em] text-cyan-300">{t.roadmapHighlights}</span>
-            <p className="mt-4 text-neutral-300">
-              {t.futureDescription}
-            </p>
-            <ul className="mt-6 space-y-4 text-left text-neutral-200 max-w-2xl mx-auto">
-              <li className="flex items-start gap-3">
-                <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" aria-hidden="true" />
-                <span>{t.futurePoint1}</span>
+              <li>
+                <Link to={getLocalized('/articles/cross-list-vinted-to-facebook-marketplace')} className="text-clay hover:text-foreground underline transition-colors">
+                  {t.relatedTutorial2}
+                </Link>
               </li>
-              <li className="flex items-start gap-3">
-                <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" aria-hidden="true" />
-                <span>{t.futurePoint2}</span>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400" aria-hidden="true" />
-                <span>{t.futurePoint3}</span>
+              <li>
+                <Link to={getLocalized('/articles/product-relister-for-vinted')} className="text-clay hover:text-foreground underline transition-colors">
+                  {t.relatedTutorial3}
+                </Link>
               </li>
             </ul>
-          </div>
-        </motion.section>
+            <Link to={getLocalized('/articles')} className="text-clay hover:text-clay font-medium transition-colors">
+              {t.viewAllTutorials}
+            </Link>
+          </section>
 
-        {/* FAQ section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-16"
-        >
-          <h2 className="text-2xl font-bold text-white mb-8 text-center">{t.faqTitle}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="group rounded-2xl border border-white/5 bg-neutral-900/60 p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-cyan-400/20">
-              <p className="font-semibold text-white text-lg mb-3">{t.faq1Question}</p>
-              <p className="text-neutral-300">
-                {t.faq1Answer}
-              </p>
-            </div>
-            <div className="group rounded-2xl border border-white/5 bg-neutral-900/60 p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-cyan-400/20">
-              <p className="font-semibold text-white text-lg mb-3">{t.faq2Question}</p>
-              <p className="text-neutral-300">
-                {t.faq2Answer}
-              </p>
-            </div>
-            <div className="group rounded-2xl border border-white/5 bg-neutral-900/60 p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-cyan-400/20">
-              <p className="font-semibold text-white text-lg mb-3">{t.faq3Question}</p>
-              <p className="text-neutral-300">
-                {t.faq3Answer}
-              </p>
-            </div>
-            <div className="group rounded-2xl border border-white/5 bg-neutral-900/60 p-6 transition-all duration-300 hover:shadow-lg hover:shadow-cyan-500/10 hover:border-cyan-400/20">
-              <p className="font-semibold text-white text-lg mb-3">{t.faq4Question}</p>
-              <p className="text-neutral-300">
-                {t.faq4Answer}
-              </p>
-            </div>
-          </div>
-        </motion.section>
+          {/* First content section */}
+          <section id="overview" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-6">{t.section1Title}</h2>
+            <p className="text-foreground mb-4">
+              {t.section1Para1}
+            </p>
+            <p className="text-foreground">
+              {t.section1Para2}
+            </p>
+          </section>
 
-        {/* Call to Action Section */}
-        <motion.section
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={fadeUp}
-          className="mb-8 py-16"
-        >
-          <MarketingCtaBanner
-            title={t.ctaTitle}
-            description={t.ctaDescription}
-            primaryAction={{ text: t.ctaButton, href: getLocalized('/get-started') }}
-            footer={
-              <>
-                {t.ctaFooterText}{' '}
-                <Link to={getLocalized('/login')} className="text-cyan-300 underline hover:text-cyan-200">
-                  {t.ctaLoginLink}
-                </Link>
-                {t.ctaFooterMiddle}{' '}
-                <Link to={getLocalized('/how-it-works')} className="text-cyan-300 underline hover:text-cyan-200">
-                  {t.ctaHowItWorksLink}
-                </Link>
-                .
-              </>
-            }
-          />
-        </motion.section>
-      </article>
+          {/* What is section with gradient background */}
+          <section id="crosslisting" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-6">{t.section2Title}</h2>
+            <p className="text-foreground mb-4">
+              {t.section2Para1}
+            </p>
+            <p className="text-foreground">
+              {t.section2Para2}
+            </p>
+          </section>
+
+          {/* Introduction section with featured styling */}
+          <section id="platforms" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-6">{t.section3Title}</h2>
+            <p className="text-foreground mb-4">
+              {t.section3Para1}
+            </p>
+            <p className="text-foreground">
+              {t.section3Para2} <Link to={getLocalized('/how-it-works')} className="text-clay underline hover:text-foreground">{t.section3LinkText}</Link>.
+            </p>
+          </section>
+
+          {/* Steps section with cards */}
+          <section id="steps" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-4">{t.stepsTitle}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="rounded-lg border border-border bg-background p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-clay/10 mb-4 border border-clay/20">
+                  <span className="font-bold text-xl text-clay">1</span>
+                </div>
+                <p className="font-semibold text-foreground text-lg mb-2">{t.step1Title}</p>
+                <p className="text-foreground">
+                  {t.step1Description} <Link to={getLocalized('/login')} className="text-clay underline hover:text-foreground">{t.step1LinkText}</Link> {t.step1DescriptionEnd}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border bg-background p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-clay/10 mb-4 border border-clay/20">
+                  <span className="font-bold text-xl text-clay">2</span>
+                </div>
+                <p className="font-semibold text-foreground text-lg mb-2">{t.step2Title}</p>
+                <p className="text-foreground">
+                  {t.step2Description}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border bg-background p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-clay/10 mb-4 border border-clay/20">
+                  <span className="font-bold text-xl text-clay">3</span>
+                </div>
+                <p className="font-semibold text-foreground text-lg mb-2">{t.step3Title}</p>
+                <p className="text-foreground">
+                  {t.step3Description}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border bg-background p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-clay/10 mb-4 border border-clay/20">
+                  <span className="font-bold text-xl text-clay">4</span>
+                </div>
+                <p className="font-semibold text-foreground text-lg mb-2">{t.step4Title}</p>
+                <p className="text-foreground">
+                  {t.step4Description}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Who can benefit section */}
+          <section id="sellers" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-6">{t.whoBenefitsTitle}</h2>
+            <p className="text-foreground mb-4">
+              {t.whoBenefitsText1}
+            </p>
+            <p className="text-foreground">
+              {t.whoBenefitsText2}
+            </p>
+          </section>
+
+          {/* What's next section */}
+                  {/* What's next section */}
+          <section id="roadmap" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-4">{t.futureTitle}</h2>
+            <div className="rounded-lg border border-border bg-muted p-5">
+              <span className="text-sm font-medium text-clay">{t.roadmapHighlights}</span>
+              <p className="mt-4 text-foreground">
+                {t.futureDescription}
+              </p>
+              <ul className="mt-6 space-y-4 text-left text-foreground max-w-2xl mx-auto">
+                <li className="flex items-start gap-3">
+                  <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-clay" aria-hidden="true" />
+                  <span>{t.futurePoint1}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-clay" aria-hidden="true" />
+                  <span>{t.futurePoint2}</span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-[6px] h-3 w-3 flex-shrink-0 rounded-full bg-clay" aria-hidden="true" />
+                  <span>{t.futurePoint3}</span>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          {/* FAQ section */}
+          <section id="questions" className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <h2 className="text-2xl font-bold text-foreground mb-4">{t.faqTitle}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="rounded-lg border border-border bg-background p-4">
+                <p className="font-semibold text-foreground text-lg mb-3">{t.faq1Question}</p>
+                <p className="text-foreground">
+                  {t.faq1Answer}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-4">
+                <p className="font-semibold text-foreground text-lg mb-3">{t.faq2Question}</p>
+                <p className="text-foreground">
+                  {t.faq2Answer}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-4">
+                <p className="font-semibold text-foreground text-lg mb-3">{t.faq3Question}</p>
+                <p className="text-foreground">
+                  {t.faq3Answer}
+                </p>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-4">
+                <p className="font-semibold text-foreground text-lg mb-3">{t.faq4Question}</p>
+                <p className="text-foreground">
+                  {t.faq4Answer}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Call to Action Section */}
+          <section className="scroll-mt-24 space-y-3 border-t border-border pt-6">
+            <MarketingCtaBanner
+              title={t.ctaTitle}
+              description={t.ctaDescription}
+              primaryAction={{ text: t.ctaButton, href: getLocalized('/get-started') }}
+              footer={
+                <>
+                  {t.ctaFooterText}{' '}
+                  <Link to={getLocalized('/login')} className="text-clay underline hover:text-foreground">
+                    {t.ctaLoginLink}
+                  </Link>
+                  {t.ctaFooterMiddle}{' '}
+                  <Link to={getLocalized('/how-it-works')} className="text-clay underline hover:text-foreground">
+                    {t.ctaHowItWorksLink}
+                  </Link>
+                  .
+                </>
+              }
+            />
+          </section>
+        </div>
+      </ReadingLayout>
     </div>
   );
 };

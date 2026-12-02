@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AddItemButton } from "@/components/ui/button-presets";
 import { Button } from "@/components/ui/button";
 import {
   COOKIE_CONSENT_CHOICE_EVENT,
@@ -58,26 +57,26 @@ export default function CookieBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-3 left-1/2 z-[9999] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-lg border border-neutral-700 bg-neutral-950/95 p-3 text-white shadow-2xl backdrop-blur-md sm:bottom-4 sm:left-auto sm:right-4 sm:w-[26rem] sm:translate-x-0">
-      <p className="text-xs leading-5 text-neutral-200">
+    <div className="fixed bottom-3 left-1/2 z-[9999] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-lg border border-control bg-card p-4 text-foreground shadow-lg sm:bottom-4 sm:left-auto sm:right-4 sm:w-[26rem] sm:translate-x-0">
+      <p className="text-sm leading-5 text-muted-foreground">
         {copy.text}{" "}
-        <Link to={cookiesPath} className="font-medium text-cyan-300 underline underline-offset-4 hover:text-cyan-200">
+        <Link to={cookiesPath} className="font-medium text-clay underline underline-offset-4">
           {copy.learnMore}
         </Link>
       </p>
-      <div className="mt-3 flex gap-2">
-        <AddItemButton
-          sizeVariant="md"
+      <div className="mt-3 grid gap-2 min-[380px]:grid-cols-2">
+        <Button
+          type="button"
           onClick={() => persistChoice("accepted")}
-          className="min-h-11 w-full justify-center px-3 py-2 text-xs !border-cyan-200 !bg-cyan-800 !text-white hover:!bg-cyan-700"
+          className="min-h-11 w-full px-3 py-2 text-xs"
         >
           {copy.accept}
-        </AddItemButton>
+        </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => persistChoice("essential")}
-          className="min-h-11 w-full border-neutral-600 bg-neutral-900/80 px-3 py-2 text-xs text-neutral-200 hover:border-neutral-400 hover:bg-neutral-800 hover:text-white"
+          className="min-h-11 w-full px-3 py-2 text-xs"
         >
           {copy.necessary}
         </Button>

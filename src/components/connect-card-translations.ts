@@ -3,6 +3,8 @@ import { Translations } from '../components/language-utils';
 export const connectCardTranslations: Translations = {
   en: {
     // Connection statuses
+    statusVerificationRequired: 'Verification required',
+    reviewVerificationButton: 'Review verification',
     statusConnected: 'Connected',
     statusConnecting: 'Connecting…',
     statusNotConnected: 'Not Connected',
@@ -97,10 +99,18 @@ export const connectCardTranslations: Translations = {
     vintedRefreshSuccess: 'Vinted cookies refreshed.',
     vintedRefreshFailed: 'Vinted refresh failed. Please try again.',
     vintedRefreshInvalid: 'Vinted session invalid. Please re-add cookies.',
+    verifyVintedTitle: 'Verify your Vinted connection',
+    verifyVintedOpenStep: 'Open Vinted in this browser using the same account.',
+    verifyVintedReturnStep: 'Complete the security check, then return to update the connection.',
+    verifyVintedOpen: 'Open Vinted',
+    verifyVintedUpdate: 'Update connection',
+    sessionCookiesLabel: 'Session cookies',
     vintedVerificationRequired: "Complete Vinted's security check in your browser, then update the connection.",
   },
   pl: {
     // Connection statuses
+    statusVerificationRequired: 'Wymagana weryfikacja',
+    reviewVerificationButton: 'Sprawdź weryfikację',
     statusConnected: 'Połączono',
     statusConnecting: 'Łączenie…',
     statusNotConnected: 'Nie połączono',
@@ -195,6 +205,12 @@ export const connectCardTranslations: Translations = {
     vintedRefreshSuccess: 'Ciasteczka Vinted odświeżone.',
     vintedRefreshFailed: 'Odświeżenie Vinted nie powiodło się. Spróbuj ponownie.',
     vintedRefreshInvalid: 'Sesja Vinted jest nieważna. Dodaj ciasteczka ponownie.',
+    verifyVintedTitle: 'Zweryfikuj połączenie z Vinted',
+    verifyVintedOpenStep: 'Otwórz Vinted w tej przeglądarce i użyj tego samego konta.',
+    verifyVintedReturnStep: 'Przejdź kontrolę bezpieczeństwa i wróć, aby zaktualizować połączenie.',
+    verifyVintedOpen: 'Otwórz Vinted',
+    verifyVintedUpdate: 'Zaktualizuj połączenie',
+    sessionCookiesLabel: 'Ciasteczka sesji',
     vintedVerificationRequired: 'Przejdź kontrolę bezpieczeństwa w Vinted, a następnie zaktualizuj połączenie.',
   },
 };

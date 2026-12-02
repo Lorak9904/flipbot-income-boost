@@ -18,6 +18,8 @@ test(`${viewport.name} pricing controls remain accessible and preserve billing b
 
   const annual = page.getByRole('button', { name: 'Annual', exact: true });
   const monthly = page.getByRole('button', { name: 'Monthly', exact: true });
+  await expect(annual.getByText('Save ≈20%')).toBeVisible();
+  await expect(annual).toHaveAccessibleDescription('Save ≈20%');
   await annual.click();
   await expect(annual).toHaveAttribute('aria-pressed', 'true');
   await expect(monthly).toHaveAttribute('aria-pressed', 'false');
@@ -27,6 +29,7 @@ test(`${viewport.name} pricing controls remain accessible and preserve billing b
   await expect(usd).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('77 USD', { exact: true })).toBeVisible();
 
+  await expect(page.getByText('Save 19 USD per year', { exact: true })).toBeVisible();
   await monthly.press('Tab');
   await expect(annual).toBeFocused();
   await expect(annual).toHaveCSS('box-shadow', /rgb/);
@@ -109,7 +112,7 @@ test('pricing honors reduced motion and passes scoped color contrast', async ({ 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/pricing');
 
-  const toggleIndicator = page.locator('[role="group"]').locator('[aria-hidden="true"]');
+  const toggleIndicator = page.getByRole('button', { name: 'Monthly', exact: true });
   await expect(toggleIndicator).toHaveCSS('transition-property', 'none');
 
   const results = await new AxeBuilder({ page })

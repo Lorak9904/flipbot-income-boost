@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePostHog } from '@posthog/react';
@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Send,
   Trophy,
+  X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -153,9 +154,9 @@ function LauncherIcon({ complete }: { complete: boolean }) {
   return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center">
       {complete ? (
-        <Trophy className="h-4 w-4 text-emerald-300" />
+        <Trophy className="h-4 w-4 text-emerald-800" />
       ) : (
-        <Compass className="h-4 w-4 text-cyan-200" />
+        <Compass className="h-4 w-4 text-clay" />
       )}
     </span>
   );
@@ -171,6 +172,7 @@ export function FirstListingCoach() {
   const { toast } = useToast();
   const t = getTranslations(firstListingCoachTranslations);
   const routeKey = matchLocalizedRoute(location.pathname)?.key;
+  const launcherRef = useRef<HTMLButtonElement>(null);
   const isWorkspaceRoute = Boolean(routeKey && [
     'connectAccounts',
     'addItem',
@@ -186,7 +188,7 @@ export function FirstListingCoach() {
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window === 'undefined' ? false : window.matchMedia('(min-width: 768px)').matches
   );
-  const userKey = user?.id || user?.email || 'anonymous';
+  const userKey = String(user?.id ?? user?.email ?? 'anonymous');
   const minimizedSessionKey = getFirstListingCoachSessionKey('flipit_first_listing_coach_minimized', userKey);
   const introSessionKey = getFirstListingCoachSessionKey('flipit_first_listing_coach_intro', userKey);
   const [isSessionMinimized, setIsSessionMinimized] = useState(() =>
@@ -346,10 +348,10 @@ export function FirstListingCoach() {
     profileQuery.isLoading || healthQuery.isLoading || statsQuery.isLoading || itemsQuery.isLoading;
   const isHidden = coachState.status === 'dismissed' || coachState.status === 'completed';
   const isSnoozed = coachState.status === 'snoozed';
-  const shouldAutoOpen = !isLoading && !hasConnectedMarketplace && !isHidden && !isSessionMinimized;
+  const shouldAutoOpen = isDesktop && !isLoading && !hasConnectedMarketplace && !isHidden && !isSessionMinimized;
   const shouldPlayIntro = shouldAutoOpen && !hasPlayedIntro && isDesktop && !shouldReduceMotion;
   const isOpen =
-    shouldAutoOpen || (!isSessionMinimized && (isFinishedState || Boolean(coachState.open)));
+    shouldAutoOpen || (!isSessionMinimized && ((isDesktop && isFinishedState) || Boolean(coachState.open)));
 
   const primaryAction = !hasConnectedMarketplace
     ? { label: t.connectCta, href: getLocalizedPathForCurrentLanguage('/connect-accounts'), key: 'connect_marketplace' }
@@ -402,6 +404,10 @@ export function FirstListingCoach() {
     window.sessionStorage.setItem(minimizedSessionKey, 'true');
     setIsSessionMinimized(true);
     saveCoachState({ status: 'active', open: false }, 'minimize_coach');
+  };
+  const closeCoachPanel = () => {
+    minimizeCoach();
+    launcherRef.current?.focus();
   };
   const toggleCoach = () => {
     if (isOpen) {
@@ -479,8 +485,8 @@ export function FirstListingCoach() {
   return (
     <motion.div
       className={cn(
-        'fixed left-4 z-40 flex w-[calc(100vw-2rem)] max-w-sm flex-col items-start gap-3 sm:left-5 sm:w-auto',
-        'bottom-5'
+        'pointer-events-none fixed bottom-5 left-4 z-40 flex w-[calc(100vw-2rem)] max-w-sm flex-col items-start gap-3 sm:left-5 sm:w-auto',
+        (routeKey === 'addItem' || routeKey === 'editItem') && 'max-sm:bottom-28'
       )}
       initial={
         shouldPlayIntro
@@ -492,82 +498,86 @@ export function FirstListingCoach() {
     >
       {isOpen && (
         <div
+          id="first-listing-coach"
           className={cn(
-            'flex w-full flex-col overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950/95 text-white shadow-2xl shadow-black/35 backdrop-blur-xl sm:w-[360px]'
+            'pointer-events-auto flex max-h-[calc(100dvh-12rem)] w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-foreground shadow-xl sm:w-[360px]'
           )}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !event.defaultPrevented) closeCoachPanel();
+          }}
         >
-          <div className="border-b border-neutral-800 bg-neutral-900/80 px-4 py-3">
+          <div className="shrink-0 border-b border-border bg-muted px-4 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white">
+                <div className="text-sm font-semibold text-foreground">
                   {isFinishedState ? t.liveTitle : t.title}
                 </div>
-                <div className="mt-1 text-xs text-neutral-400">
+                <div className="mt-1 text-xs text-muted-foreground">
                   {completedSteps}/{steps.length} {t.complete}
                 </div>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0 rounded-full text-neutral-400 hover:bg-neutral-800 hover:text-white"
-                    aria-label={t.guideOptions}
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="border-neutral-800 bg-neutral-950 text-neutral-100">
-                  {isFinishedState ? (
-                    <DropdownMenuItem onClick={completeCoach}>
-                      <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-300" />
-                      {t.markDone}
+              <div className="flex items-center">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 shrink-0 rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+                      aria-label={t.guideOptions}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="border-border bg-popover text-popover-foreground">
+                    {isFinishedState ? (
+                      <DropdownMenuItem onClick={completeCoach}>
+                        <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-800" />
+                        {t.markDone}
+                      </DropdownMenuItem>
+                    ) : null}
+                    <DropdownMenuItem onClick={restartCoach}>
+                      <RotateCcw className="mr-2 h-4 w-4 text-clay" />
+                      {t.restartGuide}
                     </DropdownMenuItem>
-                  ) : (
-                    <DropdownMenuItem onClick={minimizeCoach}>
-                      <Circle className="mr-2 h-4 w-4 text-neutral-400" />
-                      {t.minimize}
+                    <DropdownMenuItem asChild>
+                      <Link to={getLocalizedPathForCurrentLanguage('/articles')} onClick={() => trackAction('open_tutorials')}>
+                        <BookOpen className="mr-2 h-4 w-4 text-clay" />
+                        {t.openTutorials}
+                      </Link>
                     </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={restartCoach}>
-                    <RotateCcw className="mr-2 h-4 w-4 text-cyan-300" />
-                    {t.restartGuide}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to={getLocalizedPathForCurrentLanguage('/articles')} onClick={() => trackAction('open_tutorials')}>
-                      <BookOpen className="mr-2 h-4 w-4 text-cyan-300" />
-                      {t.openTutorials}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={dismissCoach} className="text-red-300 focus:text-red-200">
-                    <EyeOff className="mr-2 h-4 w-4" />
-                    {t.hideGuide}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <DropdownMenuItem onClick={dismissCoach} className="text-destructive focus:text-destructive">
+                      <EyeOff className="mr-2 h-4 w-4" />
+                      {t.hideGuide}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t.minimize} onClick={closeCoachPanel}>
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
-            <Progress value={progress} className="mt-3 h-1.5 bg-neutral-800" />
+            <Progress value={progress} className="mt-3 h-1.5 bg-background" />
           </div>
 
           <div className="min-h-0 overflow-y-auto p-4">
-            <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 p-3">
+            <div className="rounded-lg border border-border bg-background p-3">
               <div className="flex gap-3">
                 <div
                   className={cn(
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
                     isFinishedState
-                      ? 'border-emerald-400/30 bg-emerald-400/15 text-emerald-300'
-                      : 'border-cyan-400/30 bg-cyan-400/15 text-cyan-300'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-clay/20 bg-clay/10 text-clay'
                   )}
                 >
                   <PanelIcon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-white">
+                  <h2 className="text-sm font-semibold text-foreground">
                     {isFinishedState ? t.liveTitle : activeCopy.title}
                   </h2>
-                  <p className="mt-1 text-sm leading-5 text-neutral-300">
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
                     {isFinishedState ? t.finishedBody : activeCopy.body}
                   </p>
                 </div>
@@ -575,7 +585,7 @@ export function FirstListingCoach() {
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {isFinishedState && firstLiveListing?.result.listing_url ? (
-                  <Button asChild className="h-9 rounded-full bg-cyan-500 px-3 text-sm font-semibold text-black hover:bg-cyan-400">
+                  <Button asChild className="min-h-11 rounded-full px-3 text-sm font-semibold">
                     <a
                       href={firstLiveListing.result.listing_url}
                       target="_blank"
@@ -587,14 +597,14 @@ export function FirstListingCoach() {
                     </a>
                   </Button>
                 ) : (
-                  <Button asChild className="h-9 rounded-full bg-cyan-500 px-3 text-sm font-semibold text-black hover:bg-cyan-400">
+                  <Button asChild className="min-h-11 rounded-full px-3 text-sm font-semibold">
                     <Link to={primaryAction.href} onClick={handlePrimaryActionClick}>
                       {primaryAction.label}
                     </Link>
                   </Button>
                 )}
                 {isFinishedState && (
-                  <Button asChild variant="outline" className="h-9 rounded-full border-neutral-700 bg-neutral-900 px-3 text-sm text-neutral-100 hover:bg-neutral-800">
+                  <Button asChild variant="outline" className="min-h-11 rounded-full px-3 text-sm">
                     <Link to={primaryAction.href} onClick={() => trackAction(primaryAction.key)}>
                       {t.statsCta}
                     </Link>
@@ -614,19 +624,19 @@ export function FirstListingCoach() {
                         className={cn(
                           'h-5 w-5',
                           complete
-                            ? 'text-emerald-300'
+                            ? 'text-emerald-800'
                             : active
-                              ? 'text-cyan-300'
-                              : 'text-neutral-600'
+                              ? 'text-clay'
+                              : 'text-muted-foreground'
                         )}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <Icon className={cn('h-3.5 w-3.5', complete ? 'text-emerald-300' : 'text-neutral-500')} />
-                        <p className="text-sm font-medium text-white">{title}</p>
+                        <Icon className={cn('h-3.5 w-3.5', complete ? 'text-emerald-800' : 'text-muted-foreground')} />
+                        <p className="text-sm font-medium text-foreground">{title}</p>
                       </div>
-                      <p className="mt-0.5 text-xs leading-5 text-neutral-400">{body}</p>
+                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{body}</p>
                     </div>
                   </div>
                 );
@@ -636,22 +646,25 @@ export function FirstListingCoach() {
         </div>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="pointer-events-auto flex items-center gap-2">
         <Button
+          ref={launcherRef}
           type="button"
           className={cn(
             'h-12 rounded-full border px-3 pr-4 shadow-xl shadow-black/30 backdrop-blur-xl',
             isSnoozed
-              ? 'border-neutral-700 bg-neutral-900/95 text-neutral-200 hover:bg-neutral-800'
+              ? 'border-border bg-card text-foreground hover:bg-muted'
               : isFinishedState
-                ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/20'
-                : 'border-cyan-400/30 bg-neutral-950/95 text-white hover:bg-neutral-900'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                : 'border-border bg-card text-foreground hover:bg-muted'
           )}
           onClick={toggleCoach}
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? 'first-listing-coach' : undefined}
         >
           {isLoading ? (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-900">
-              <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+              <Loader2 className="h-4 w-4 animate-spin text-clay" />
             </span>
           ) : (
             <LauncherIcon complete={isFinishedState} />

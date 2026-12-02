@@ -24,23 +24,23 @@ export function PlanBadge({ plan, size = 'md' }: PlanBadgeProps) {
   const planConfig = {
     start: {
       label: t.planStarter,
-      bgClass: 'bg-neutral-800/50 border-neutral-600',
-      textClass: 'text-neutral-300',
+      bgClass: 'bg-muted border-border',
+      textClass: 'text-foreground',
     },
     plus: {
       label: t.planPro,
-      bgClass: 'bg-cyan-500/10 border-cyan-400/30',
-      textClass: 'text-cyan-400',
+      bgClass: 'bg-clay/10 border-clay/20',
+      textClass: 'text-clay',
     },
     scale: {
       label: t.planBusiness,
-      bgClass: 'bg-purple-500/10 border-purple-400/30',
-      textClass: 'text-purple-400',
+      bgClass: 'bg-muted border-border',
+      textClass: 'text-foreground',
     },
     unlimited: {
       label: t.planUnlimited,
-      bgClass: 'bg-emerald-500/10 border-emerald-400/30',
-      textClass: 'text-emerald-400',
+      bgClass: 'bg-emerald-50 border-emerald-200',
+      textClass: 'text-emerald-800',
     },
   };
 
@@ -49,7 +49,7 @@ export function PlanBadge({ plan, size = 'md' }: PlanBadgeProps) {
   return (
     <span
       className={`
-        inline-flex items-center rounded-full border font-semibold uppercase tracking-wide
+        inline-flex items-center rounded-full border font-semibold
         ${sizeClasses[size]} ${config.bgClass} ${config.textClass}
       `}
     >

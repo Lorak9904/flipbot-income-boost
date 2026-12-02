@@ -21,7 +21,7 @@ export function CheckoutDisclosure(props: CheckoutDisclosureProps) {
   return (
     <p
       data-testid={`checkout-disclosure-${props.variant}`}
-      className="mt-3 text-xs leading-5 text-neutral-400"
+      className="mt-3 text-xs leading-5 text-muted-foreground"
     >
       {props.variant === 'subscription'
         ? language === 'pl'
@@ -30,11 +30,11 @@ export function CheckoutDisclosure(props: CheckoutDisclosureProps) {
         : language === 'pl'
           ? 'Cena pokazana w Stripe Checkout jest płatnością jednorazową, bez opłat cyklicznych. Kontynuując, potwierdzasz zapoznanie się z '
           : 'The price shown in Stripe Checkout is a one-time payment with no recurring charge. By continuing, you acknowledge the '}
-      <Link to={termsPath} target="_blank" className="text-cyan-300 underline underline-offset-2">
+      <Link to={termsPath} target="_blank" className="text-clay underline underline-offset-2">
         {termsLabel}
       </Link>
       {language === 'pl' ? ' i ' : ' and '}
-      <Link to={privacyPath} target="_blank" className="text-cyan-300 underline underline-offset-2">
+      <Link to={privacyPath} target="_blank" className="text-clay underline underline-offset-2">
         {privacyLabel}
       </Link>
       .

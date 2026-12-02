@@ -4,12 +4,12 @@ export const articlesIndexTranslations: Translations = {
   en: {
     // SEO
     pageTitle: 'Marketplace Automation and Pricing Tutorials | FlipIt',
-    pageDescription: 'Learn how to price, prepare, and automate marketplace listings with FlipIt. Tutorials for eBay pricing, Allegro selling, Etsy listing workflows, Vinted relisting, crosslisting, and multi-platform workflows.',
+    pageDescription: 'Practical guides to catalogue expansion, batch listing, inventory safety, marketplace-specific fields, pricing, and review-first selling workflows.',
     
     // Hero
     heroLabel: 'Learning Center',
     heroTitle: 'Marketplace Automation and Pricing Tutorials',
-    heroSubtitle: 'Step-by-step guides to help you price items, prepare listings, and sell across eBay, Allegro, Etsy, Vinted, OLX, and Facebook Marketplace.',
+    heroSubtitle: 'Practical answers for moving a catalogue, preparing product batches, handling marketplace fields, checking prices, and keeping stock under control.',
     
     // Articles
     articlesTitle: 'Featured Tutorials',
@@ -63,12 +63,12 @@ export const articlesIndexTranslations: Translations = {
   pl: {
     // SEO
     pageTitle: 'Poradniki automatyzacji i wyceny marketplace | FlipIt',
-    pageDescription: 'Dowiedz się, jak wyceniać, przygotowywać i automatyzować oferty marketplace z FlipIt. Poradniki o eBay, Allegro, Etsy, Vinted, crosslistingu i sprzedaży wieloplatformowej.',
+    pageDescription: 'Praktyczne poradniki o rozwoju katalogu, pracy partiami, bezpieczeństwie stanów, wymaganiach marketplace, wycenie i sprawdzaniu ofert.',
     
     // Hero
     heroLabel: 'Centrum wiedzy',
     heroTitle: 'Poradniki automatyzacji i wyceny marketplace',
-    heroSubtitle: 'Przewodniki krok po kroku, które pomogą Ci wyceniać produkty, przygotowywać oferty i sprzedawać na eBay, Allegro, Etsy, Vinted, OLX i Facebook Marketplace.',
+    heroSubtitle: 'Konkretne odpowiedzi o przenoszeniu katalogu, przygotowaniu partii produktów, polach wymaganych przez platformy, wycenie i kontroli stanów.',
     
     // Articles
     articlesTitle: 'Polecane poradniki',

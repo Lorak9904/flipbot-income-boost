@@ -290,13 +290,13 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto bg-neutral-900 border-neutral-800">
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold text-white flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-cyan-400" />
+            <DialogTitle className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <Sparkles className="h-6 w-6 text-clay" />
               {t.planManagement}
             </DialogTitle>
-            <DialogDescription className="text-neutral-400">
+            <DialogDescription className="text-muted-foreground">
               {currentPlan && (
                 <>
                   {t.currentPlan}: <PlanBadge plan={currentPlan} size="sm" />
@@ -307,15 +307,15 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
 
           <div className="mt-2 flex flex-wrap items-end justify-center gap-5">
             <div className="flex flex-col items-center gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t.billingLabel || 'Billing'}
               </p>
-              <div className="inline-flex rounded-lg border border-neutral-700 bg-neutral-800/40 p-1">
+              <div className="inline-flex rounded-lg border border-control bg-background p-1">
                 <Button
                   type="button"
                   size="sm"
                   variant={billingCycle === 'monthly' ? 'default' : 'ghost'}
-                  className={billingCycle === 'monthly' ? 'bg-cyan-500 hover:bg-cyan-600 text-white' : 'text-neutral-300'}
+                  className={billingCycle === 'monthly' ? 'bg-primary hover:bg-primary/90 text-primary-foreground' : 'text-foreground'}
                   onClick={() => setBillingCycle('monthly')}
                 >
                   {t.billingMonthly || 'Monthly'}
@@ -324,7 +324,7 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                   type="button"
                   size="sm"
                   variant={billingCycle === 'annual' ? 'default' : 'ghost'}
-                  className={billingCycle === 'annual' ? 'bg-cyan-500 hover:bg-cyan-600 text-white' : 'text-neutral-300'}
+                  className={billingCycle === 'annual' ? 'bg-primary hover:bg-primary/90 text-primary-foreground' : 'text-foreground'}
                   onClick={() => setBillingCycle('annual')}
                 >
                   {t.billingAnnual || 'Annual'}
@@ -339,13 +339,13 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
           </div>
 
           {hasStripeSubscription && (
-            <div className="mt-4 rounded-lg border border-cyan-500/30 bg-cyan-500/5 p-4">
-              <p className="text-sm text-neutral-300">
+            <div className="mt-4 rounded-lg border border-border bg-background p-4">
+              <p className="text-sm text-foreground">
                 {t.portalManagedNotice || 'Your subscription is active. Plan and billing cycle changes are managed in Stripe Billing Portal.'}
               </p>
               <Button
                 type="button"
-                className="mt-3 bg-cyan-500 text-white hover:bg-cyan-600"
+                className="mt-3 bg-primary text-primary-foreground hover:bg-primary/90"
                 disabled={processing}
                 onClick={openBillingPortal}
               >
@@ -381,16 +381,15 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                   className={`
                     relative rounded-xl p-6 border-2 transition-all
                     ${isCurrent 
-                      ? 'border-cyan-500 bg-cyan-500/5' 
-                      : 'border-neutral-700 bg-neutral-800/30 hover:border-neutral-600'
+                      ? 'border-clay bg-background'
+                      : 'border-control bg-input hover:border-control'
                     }
-                    ${plan.id === 'plus' ? 'md:scale-105 md:shadow-lg md:shadow-cyan-500/10' : ''}
                   `}
                 >
                   {/* Featured badge for Plus */}
                   {showMostPopular && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <Badge className="bg-gradient-to-r from-cyan-500 to-purple-500 text-white">
+                      <Badge className="bg-primary text-primary-foreground">
                         {t.mostPopular}
                       </Badge>
                     </div>
@@ -399,7 +398,7 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                   {/* Current plan badge */}
                   {isCurrent && (
                     <div className="absolute -top-3 right-4">
-                      <Badge className="bg-cyan-500 text-white">
+                      <Badge className="bg-primary text-primary-foreground">
                         {hasStripeSubscription && currentBillingCycle
                           ? `${t.currentlyActive} (${currentBillingCycle === 'annual' ? (t.billingAnnual || 'Annual') : (t.billingMonthly || 'Monthly')})`
                           : t.currentlyActive}
@@ -409,21 +408,21 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                   
                   {/* Plan header */}
                   <div className="text-center mb-6">
-                    <h3 className="text-2xl font-bold text-white mb-2">{plan.name}</h3>
-                    <div className="text-3xl font-bold text-cyan-400 mb-1">{displayedPrice}</div>
+                    <h3 className="text-2xl font-bold text-foreground mb-2">{plan.name}</h3>
+                    <div className="text-3xl font-bold text-clay mb-1">{displayedPrice}</div>
                     {plan.id !== 'start' && (
-                      <p className="text-xs text-neutral-400">
+                      <p className="text-xs text-muted-foreground">
                         {billingCycle === 'monthly' ? t.perMonth : (t.perYear || 'per year')}
                       </p>
                     )}
                   </div>
                   
                   {/* Features list */}
-                  <ul className="space-y-3 mb-6 border-t border-neutral-700 pt-6">
+                  <ul className="space-y-3 mb-6 border-t border-control pt-6">
                     {plan.features.map((feature, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-sm">
-                        <Check className="h-4 w-4 text-cyan-400 mt-0.5 flex-shrink-0" />
-                        <span className="text-neutral-300">{feature}</span>
+                        <Check className="h-4 w-4 text-clay mt-0.5 flex-shrink-0" />
+                        <span className="text-foreground">{feature}</span>
                       </li>
                     ))}
                   </ul>
@@ -433,12 +432,12 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                     className={`
                       w-full
                       ${isCurrent
-                        ? 'bg-neutral-700 cursor-default' 
+                        ? 'bg-muted text-muted-foreground cursor-default'
                         : isPortalManaged
-                          ? 'bg-neutral-700 hover:bg-neutral-600'
+                          ? 'bg-muted text-foreground hover:bg-border'
                           : action === 'upgrade'
-                          ? 'bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600'
-                          : 'bg-neutral-700 hover:bg-neutral-600'
+                          ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                          : 'bg-muted text-foreground hover:bg-border'
                       }
                     `}
                     disabled={isCurrent || processing}
@@ -462,15 +461,15 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
           </div>
 
           {currentPlan === 'unlimited' && (
-            <div className="mt-6 p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-lg">
-              <p className="text-sm text-neutral-300 mb-3">
+            <div className="mt-6 p-4 bg-confirmed-surface border border-confirmed/25 rounded-lg">
+              <p className="text-sm text-foreground mb-3">
                 {t.buyAddonCredits || 'Buy add-on image credits'}
               </p>
               <CheckoutDisclosure variant="one-time" />
               <div className="flex flex-wrap gap-3">
                 <Button
                   variant="outline"
-                  className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                  className="border-confirmed/35 text-confirmed hover:bg-confirmed-surface"
                   disabled={processing}
                   onClick={() => purchaseImageAddon('image_50')}
                 >
@@ -478,7 +477,7 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
                 </Button>
                 <Button
                   variant="outline"
-                  className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                  className="border-confirmed/35 text-confirmed hover:bg-confirmed-surface"
                   disabled={processing}
                   onClick={() => purchaseImageAddon('image_100')}
                 >
@@ -489,11 +488,11 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
           )}
           
           {/* Additional info */}
-          <div className="mt-6 p-4 bg-cyan-500/5 border border-cyan-500/20 rounded-lg">
-            <p className="text-sm text-neutral-300">
+          <div className="mt-6 p-4 bg-background border border-border rounded-lg">
+            <p className="text-sm text-foreground">
               <strong>{t.securePaymentsTitle}</strong> — {t.securePaymentsDescription}
             </p>
-            <p className="text-xs text-neutral-400 mt-2">
+            <p className="text-xs text-muted-foreground mt-2">
               {t.needHelp}
             </p>
           </div>
@@ -502,19 +501,18 @@ export function PlanManagementDialog({ open, onOpenChange }: PlanManagementDialo
       
       {/* Confirmation dialog */}
       <AlertDialog open={confirmDialog.open} onOpenChange={(open) => setConfirmDialog({ ...confirmDialog, open })}>
-        <AlertDialogContent className="bg-neutral-900 border-neutral-800">
+        <AlertDialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:translate-y-0 max-sm:rounded-b-none">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-white">
+            <AlertDialogTitle className="text-foreground">
               {confirmDialog.action === 'upgrade'
                 ? t.confirmUpgrade.replace('{plan}', plans.find(p => p.id === confirmDialog.targetPlan)?.name || '')
                 : t.confirmDowngrade.replace('{plan}', plans.find(p => p.id === confirmDialog.targetPlan)?.name || '')
               }
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-neutral-400">
+            <AlertDialogDescription className="text-muted-foreground">
               {confirmDialog.action === 'upgrade'
                 ? t.confirmUpgradeMessage
-                    .replace('{price}', getDisplayedPrice(plans.find(p => p.id === confirmDialog.targetPlan) || plans[0]))
-                    .replace('{credits}', plans.find(p => p.id === confirmDialog.targetPlan)?.credits || '')
+                    .replace('{allowance}', plans.find(p => p.id === confirmDialog.targetPlan)?.features[0] || '')
                 : t.confirmDowngradeMessage
               }
             </AlertDialogDescription>
