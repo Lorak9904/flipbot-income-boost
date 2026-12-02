@@ -73,7 +73,7 @@ const UserMenu = () => {
               {user?.name?.charAt(0).toUpperCase()}
             </div>
           )}
-          <span className="hidden sm:inline">{user?.name?.split(' ')[0]}</span>
+          <span className="hidden max-w-24 truncate sm:inline">{user?.name?.split(' ')[0]}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>

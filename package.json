@@ -15,6 +15,7 @@
     "test:api-contract": "node --test scripts/api-contract.test.cjs",
     "test:shared-shell": "node --test scripts/shared-shell.test.cjs",
     "test:logged-in-ui": "node --test scripts/logged-in-ui.test.cjs",
+    "test:draft-intake": "node --test scripts/draft-intake.test.cjs",
     "test:vinted-recovery": "node --test scripts/vinted-recovery.test.cjs",
     "test:facebook-publish-result": "node --test scripts/facebook-publish-result.test.cjs",
     "test:e2e": "node ./scripts/run-e2e-local.cjs",

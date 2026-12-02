@@ -55,7 +55,7 @@ const LoginPage = () => {
     ) {
       return returnTo;
     }
-    return localized('/');
+    return localized('/user/items');
   }, [localized, returnTo]);
 
   // Registration password validation (matches backend)

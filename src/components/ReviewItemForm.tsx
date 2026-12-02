@@ -2245,8 +2245,8 @@ const ReviewItemForm = ({
   };
 
   const reviewCopy = interfaceLanguage === 'pl'
-    ? { navigation: 'Sekcje ogłoszenia', preview: 'Podgląd ogłoszenia', noPhoto: 'Brak zdjęcia', marketplaces: 'Platformy', reviewMarketplaces: 'Sprawdź platformy', backToPhotos: 'Wróć do zdjęć' }
-    : { navigation: 'Listing sections', preview: 'Listing preview', noPhoto: 'No photo yet', marketplaces: 'Marketplaces', reviewMarketplaces: 'Review marketplaces', backToPhotos: 'Back to photos' };
+    ? { navigation: 'Sekcje ogłoszenia', details: 'Szczegóły', preview: 'Podgląd ogłoszenia', noPhoto: 'Brak zdjęcia', marketplaces: 'Platformy', reviewMarketplaces: 'Sprawdź platformy', backToPhotos: 'Wróć do zdjęć' }
+    : { navigation: 'Listing sections', details: 'Details', preview: 'Listing preview', noPhoto: 'No photo yet', marketplaces: 'Marketplaces', reviewMarketplaces: 'Review marketplaces', backToPhotos: 'Back to photos' };
   const mainPhoto = data.images.find(photo => imageUrl(photo));
   const price = String(data.price ?? '').trim() ? Number(data.price) : NaN;
   const jumpToSection = (id: string) => {
@@ -2274,7 +2274,7 @@ const ReviewItemForm = ({
       <nav aria-label={reviewCopy.navigation} className="flex flex-wrap gap-2 border-b border-border">
         {[
           ['review-photos-heading', t.sections.images],
-          ['review-details-heading', t.sections.itemDetails],
+          ['review-details-heading', reviewCopy.details],
           ...(showPlatformPreparation ? [['review-marketplaces-heading', reviewCopy.marketplaces]] : []),
         ].map(([id, label]) => (
           <button key={id} type="button" aria-current={reviewSection === id ? "location" : undefined} aria-controls={id} className="min-h-11 rounded-t-md border-b-2 border-transparent px-3 text-sm font-medium hover:border-clay hover:text-clay focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-[current=location]:border-clay aria-[current=location]:text-clay" onClick={() => jumpToSection(id)}>{label}</button>
@@ -2444,17 +2444,17 @@ const ReviewItemForm = ({
 
       {/* Sticky Action Buttons - Mobile Optimized */}
       <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:relative sm:bg-transparent sm:border-0 sm:p-0 z-50">
-        <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-between max-w-7xl mx-auto">
+        <div className={`mx-auto flex max-w-7xl gap-3 sm:flex-row sm:justify-between ${mode === 'add' ? 'items-center' : 'flex-col-reverse'}`}>
           <BackButtonGhost
             type="button" 
             onClick={onBack} 
             disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
-            className="h-12 sm:h-10 w-full sm:w-auto text-base sm:text-sm"
+            className={`h-12 sm:h-10 sm:w-auto text-base sm:text-sm ${mode === 'add' ? 'shrink-0' : 'w-full'}`}
           >
             {t.buttons.back}
           </BackButtonGhost>
           
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-1 flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             {(mode === 'republish' || (!isPublishingMode && canSaveAndUpdateMarketplaces)) && (
               <SecondaryAction
                 type="button"

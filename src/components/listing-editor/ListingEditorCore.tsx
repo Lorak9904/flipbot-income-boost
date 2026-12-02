@@ -1,5 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/contexts/AuthContext';
+import { ListingIntake } from '@/components/listing-editor/ListingIntake';
+import { Card, CardContent } from '@/components/ui/card';
 import type { GeneratedItemDataWithVinted, Platform } from '@/types/item';
 import type { ReviewItemFormMode } from '@/components/review-item-form-mode';
 import type { PlatformHealthResponse } from '@/lib/api/platform-health';
@@ -22,9 +24,7 @@ interface ListingEditorCoreProps {
   step: 'add' | 'review';
   pageTitle: string;
   reviewTitle: string;
-  addCardTitle: string;
   addCardDescription: string;
-  reviewCardTitle: string;
   reviewCardDescription: string;
   language: string;
   generatedData: GeneratedItemDataWithVinted | null;
@@ -53,9 +53,7 @@ export function ListingEditorCore({
   step,
   pageTitle,
   reviewTitle,
-  addCardTitle,
   addCardDescription,
-  reviewCardTitle,
   reviewCardDescription,
   language,
   generatedData,
@@ -75,6 +73,7 @@ export function ListingEditorCore({
   reviewSnapshot,
   shouldPersistDraft,
 }: ListingEditorCoreProps) {
+  const { user } = useAuth();
   const reducedMotion = useReducedMotion();
   const pl = language === 'pl';
   const steps = pl ? ['Zdjęcia i szczegóły', 'Sprawdź i opublikuj'] : ['Photos & details', 'Review & publish'];
@@ -97,15 +96,26 @@ export function ListingEditorCore({
             ))}
           </ol>
         )}
-        <motion.h1 variants={fadeUp} className="mb-6 text-[30px] font-bold leading-tight md:text-[38px]">
+        <motion.h1 variants={fadeUp} className="mb-2 text-[30px] font-bold leading-tight md:text-[38px]">
           {step === 'add' ? pageTitle : reviewTitle}
         </motion.h1>
+        <p className="mb-5 text-sm text-muted-foreground">{step === 'add' ? addCardDescription : reviewCardDescription}</p>
 
         {step === 'add' ? (
           <Card className="border-border bg-card shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-foreground">{addCardTitle}</CardTitle>
-              <CardDescription className="text-muted-foreground">{addCardDescription}</CardDescription>
+            <CardContent className="p-4 sm:p-6">
+              {user ? (
+                <ListingIntake
+                  key={user.id}
+                  userId={user.id}
+                  onComplete={onComplete}
+                  language={language}
+                  initialSnapshot={addItemSnapshot}
+                  shouldPersistDraft={shouldPersistDraft}
+                />
+              ) : (
+                <AddItemForm onComplete={onComplete} language={language} />
+              )}
               {showNoPlatformConnectionNotice && (
                 <PlatformConnectionNotice
                   title={platformConnectionNotice.title}
@@ -113,23 +123,11 @@ export function ListingEditorCore({
                   ctaLabel={platformConnectionNotice.ctaLabel}
                 />
               )}
-            </CardHeader>
-            <CardContent>
-              <AddItemForm
-                onComplete={onComplete}
-                language={language}
-                initialSnapshot={addItemSnapshot}
-                shouldPersistDraft={shouldPersistDraft}
-              />
             </CardContent>
           </Card>
         ) : (
           <Card className="border-border bg-card shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-foreground">{reviewCardTitle}</CardTitle>
-              <CardDescription className="text-muted-foreground">{reviewCardDescription}</CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 sm:p-6">
               {generatedData && (
                 <ReviewItemForm
                   initialData={generatedData}

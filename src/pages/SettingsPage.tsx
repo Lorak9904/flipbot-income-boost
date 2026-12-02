@@ -274,6 +274,13 @@ const SettingsPage = () => {
 
       <section className="pb-16">
         <div className="container mx-auto max-w-3xl px-4">
+          <div className="mb-5">
+            <CreditsBalanceCard
+              onManagePlan={() => setShowPlanManagement(true)}
+              onViewHistory={() => setShowTransactionHistory(true)}
+            />
+          </div>
+
           <form onSubmit={handleSave} noValidate>
             {/* Profile */}
             <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
@@ -367,12 +374,12 @@ const SettingsPage = () => {
           </form>
 
           {/* Password Change */}
-          <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
-            <h2 className="mb-6 text-xl font-semibold flex items-center gap-2">
-              <Lock className="h-5 w-5 text-clay" />
+          <details className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <summary className="cursor-pointer text-xl font-semibold">
+              <Lock className="mx-1 inline size-5 text-clay" aria-hidden="true" />
               {t.passwordTitle}
-            </h2>
-            <form className="space-y-6" onSubmit={handlePasswordChange} noValidate>
+            </summary>
+            <form className="mt-6 space-y-6" onSubmit={handlePasswordChange} noValidate>
               <div className="space-y-2">
                 <Label htmlFor="currentPassword">{t.currentPasswordLabel}</Label>
                 <Input 
@@ -424,7 +431,7 @@ const SettingsPage = () => {
                 {changingPassword ? t.changingPasswordButton : t.changePasswordButton}
               </Button>
             </form>
-          </div>
+          </details>
 
           {/* Marketplace Connections - Simplified (Task 3) */}
           <div className="mb-5 rounded-lg border border-border bg-card p-5 sm:p-6">
@@ -441,15 +448,6 @@ const SettingsPage = () => {
 
           <div className="mb-5">
             <FirstListingGuideCard source="settings" />
-          </div>
-
-          {/* Subscription & Credits - NEW SECTION */}
-          <div className="mb-5"
-          >
-            <CreditsBalanceCard
-              onManagePlan={() => setShowPlanManagement(true)}
-              onViewHistory={() => setShowTransactionHistory(true)}
-            />
           </div>
 
           {/* Danger Zone */}

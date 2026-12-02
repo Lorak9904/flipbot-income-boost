@@ -22,6 +22,7 @@ interface ImageUploaderProps {
   onChange: (images: ItemImage[]) => void;
   isDisabled?: boolean;
   language?: string;
+  compactGallery?: boolean;
   onEnhanceImage?: (image: ItemImage) => void;
   enhancingImageId?: string | null;
 }
@@ -39,6 +40,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   onChange,
   isDisabled = false,
   language = 'en',
+  compactGallery = false,
   onEnhanceImage,
   enhancingImageId = null,
 }) => {
@@ -483,9 +485,11 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
     setDragOverIndex(null);
   };
 
+  const showCover = compactGallery && images.length === 1;
+
   return (
     <div className="w-full space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className={compactGallery ? (images.length > 1 ? "grid grid-cols-2 gap-3" : "grid gap-3") : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"}>
         {images.map((image, index) => (
           <div 
             key={image.id} 
@@ -496,7 +500,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             onDragEnd={handleDragEnd}
             onDrop={(e) => handleDrop(e, index)}
           >
-            <AspectRatio ratio={1} className="overflow-hidden rounded-lg bg-muted">
+            <AspectRatio ratio={showCover ? 1.8 : 1} className="overflow-hidden rounded-lg bg-muted">
               <button
                 type="button"
                 data-photo-id={image.id}
@@ -514,7 +518,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <img
                   src={image.url || image.preview}
                   alt={copy.photoAlt(index + 1)}
-                  className="w-full h-full object-cover pointer-events-none"
+                  className={showCover ? "size-full bg-header object-contain pointer-events-none" : "size-full object-cover pointer-events-none"}
                   onError={() => console.error(`Failed to load image: ${image.url || image.preview}`)}
                 />
               ) : (
@@ -605,7 +609,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
             />
             <button
               type="button"
-              className={`border-2 border-dashed rounded-lg flex flex-col items-center justify-center p-4 w-full h-full min-h-[150px] bg-input text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+              className={`border-2 border-dashed rounded-lg flex items-center justify-center w-full h-full ${showCover ? "min-h-11 gap-2 px-3 py-2" : "min-h-[150px] flex-col p-4"} bg-input text-foreground transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 isDragging
                   ? "border-primary bg-primary/10"
                   : "border-control hover:border-primary hover:bg-muted"
@@ -616,11 +620,11 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
               onClick={() => fileInputRef.current?.click()}
               disabled={isDisabled || uploading}
             >
-              <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+              <Upload className={showCover ? "size-4 text-muted-foreground" : "mb-2 size-8 text-muted-foreground"} />
               <span className="text-sm text-foreground">
-                {uploading ? copy.uploading : copy.upload}
+                {uploading ? copy.uploading : showCover ? copy.addMore : copy.upload}
               </span>
-              <span className="text-xs text-muted-foreground mt-1">
+              <span className={showCover ? "sr-only" : "text-xs text-muted-foreground mt-1"}>
                 {copy.limit}
               </span>
             </button>

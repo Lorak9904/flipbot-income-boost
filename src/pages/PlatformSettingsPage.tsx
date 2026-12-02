@@ -1114,104 +1114,6 @@ const PlatformSettingsPage = () => {
 
       <section className="pb-16">
         <div className="container mx-auto max-w-5xl px-4">
-          <div className="grid gap-x-5 lg:grid-cols-2">
-            {/* Pricing Adjustments */}
-            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-clay" />
-                {t.pricingTitle}
-              </h2>
-              <p className="text-muted-foreground text-sm mb-6">{t.pricingDescription}</p>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="margin">{t.marginLabel}</Label>
-                  <Input
-                    id="margin"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={settings.margin}
-                    onChange={(e) => setSettings(prev => ({ ...prev, margin: e.target.value }))}
-                    placeholder={t.marginPlaceholder}
-                    className="bg-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{t.marginHelperText}</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="surcharge">{t.surchargeLabel}</Label>
-                  <Input
-                    id="surcharge"
-                    type="number"
-                    step="0.01"
-                    value={settings.surcharge}
-                    onChange={(e) => setSettings(prev => ({ ...prev, surcharge: e.target.value }))}
-                    placeholder={t.surchargePlaceholder}
-                    className="bg-input"
-                  />
-                  <p className="text-xs text-muted-foreground">{t.surchargeHelperText}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Address Override */}
-            <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold flex items-center gap-2">
-                  <MapPin className="h-5 w-5 text-clay" />
-                  {t.addressTitle}
-                </h2>
-                <Button type="button" variant="outline" className="min-h-11" onClick={handleSyncAddress} disabled={syncing}>
-                  <RefreshCw className={syncing ? 'size-4 motion-safe:animate-spin' : 'size-4'} aria-hidden="true" />
-                  {t.syncAddressButton}
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-sm mb-6">{t.addressDescription}</p>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
-                  <Input
-                    id="addressCity"
-                    value={settings.address_city}
-                    onChange={(e) => setSettings(prev => ({ ...prev, address_city: e.target.value }))}
-                    placeholder={t.addressCityPlaceholder}
-                    className="bg-input"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
-                  <Input
-                    id="addressPostalCode"
-                    value={settings.address_postal_code}
-                    onChange={(e) => setSettings(prev => ({ ...prev, address_postal_code: e.target.value }))}
-                    placeholder={t.addressPostalCodePlaceholder}
-                    className="bg-input"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
-                  <Input
-                    id="addressCountry"
-                    value={settings.address_country}
-                    onChange={(e) => setSettings(prev => ({ ...prev, address_country: e.target.value }))}
-                    placeholder={t.addressCountryPlaceholder}
-                    className="bg-input"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
-                  <Input
-                    id="addressStreet"
-                    value={settings.address_street}
-                    onChange={(e) => setSettings(prev => ({ ...prev, address_street: e.target.value }))}
-                    placeholder={t.addressStreetPlaceholder}
-                    className="bg-input"
-                  />
-                </div>
-              </div>
-            </div>
-
-          </div>
-
           {platform === 'allegro' && (
             <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6"
             >
@@ -1551,7 +1453,7 @@ const PlatformSettingsPage = () => {
                     </span>
                   </div>
                   <div className="grid gap-2 md:grid-cols-2">
-                    {ebayReadiness.sections.map((section) => {
+                    {[...ebayReadiness.sections].sort((a, b) => Number(a.status === 'ready') - Number(b.status === 'ready')).map((section) => {
                       const actionLabel = getEbayReadinessActionLabel(section);
                       const isReady = section.status === 'ready';
                       const isBlocked = section.status === 'blocked_by_app_config' || section.status === 'reconnect_required';
@@ -1888,17 +1790,117 @@ const PlatformSettingsPage = () => {
             </div>
           )}
 
-          {/* Save Button */}
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              className="min-h-11"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? t.savingButton : t.saveButton}
-            </Button>
-          </div>
+          <details key={platform} open={platform !== 'ebay'} className="mb-5 rounded-xl border border-border bg-card p-4">
+            <summary className="cursor-pointer py-2 font-semibold">{getCurrentLanguage() === 'pl' ? 'Ustawienia ceny i adresu' : 'Price and address settings'}</summary>
+            <div className="grid gap-x-5 lg:grid-cols-2">
+              {/* Pricing Adjustments */}
+              <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+                <h2 className="mb-4 text-xl font-semibold flex items-center gap-2">
+                  <DollarSign className="h-5 w-5 text-clay" />
+                  {t.pricingTitle}
+                </h2>
+                <p className="text-muted-foreground text-sm mb-6">{t.pricingDescription}</p>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="margin">{t.marginLabel}</Label>
+                    <Input
+                      id="margin"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={settings.margin}
+                      onChange={(e) => setSettings(prev => ({ ...prev, margin: e.target.value }))}
+                      placeholder={t.marginPlaceholder}
+                      className="bg-input"
+                    />
+                    <p className="text-xs text-muted-foreground">{t.marginHelperText}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="surcharge">{t.surchargeLabel}</Label>
+                    <Input
+                      id="surcharge"
+                      type="number"
+                      step="0.01"
+                      value={settings.surcharge}
+                      onChange={(e) => setSettings(prev => ({ ...prev, surcharge: e.target.value }))}
+                      placeholder={t.surchargePlaceholder}
+                      className="bg-input"
+                    />
+                    <p className="text-xs text-muted-foreground">{t.surchargeHelperText}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Address Override */}
+              <div className="mb-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-xl font-semibold flex items-center gap-2">
+                    <MapPin className="h-5 w-5 text-clay" />
+                    {t.addressTitle}
+                  </h2>
+                  <Button type="button" variant="outline" className="min-h-11" onClick={handleSyncAddress} disabled={syncing}>
+                    <RefreshCw className={syncing ? 'size-4 motion-safe:animate-spin' : 'size-4'} aria-hidden="true" />
+                    {t.syncAddressButton}
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-sm mb-6">{t.addressDescription}</p>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="addressCity">{t.addressCityLabel}</Label>
+                    <Input
+                      id="addressCity"
+                      value={settings.address_city}
+                      onChange={(e) => setSettings(prev => ({ ...prev, address_city: e.target.value }))}
+                      placeholder={t.addressCityPlaceholder}
+                      className="bg-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="addressPostalCode">{t.addressPostalCodeLabel}</Label>
+                    <Input
+                      id="addressPostalCode"
+                      value={settings.address_postal_code}
+                      onChange={(e) => setSettings(prev => ({ ...prev, address_postal_code: e.target.value }))}
+                      placeholder={t.addressPostalCodePlaceholder}
+                      className="bg-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="addressCountry">{t.addressCountryLabel}</Label>
+                    <Input
+                      id="addressCountry"
+                      value={settings.address_country}
+                      onChange={(e) => setSettings(prev => ({ ...prev, address_country: e.target.value }))}
+                      placeholder={t.addressCountryPlaceholder}
+                      className="bg-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="addressStreet">{t.addressStreetLabel}</Label>
+                    <Input
+                      id="addressStreet"
+                      value={settings.address_street}
+                      onChange={(e) => setSettings(prev => ({ ...prev, address_street: e.target.value }))}
+                      placeholder={t.addressStreetPlaceholder}
+                      className="bg-input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            {/* Save Button */}
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                className="min-h-11"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? t.savingButton : t.saveButton}
+              </Button>
+            </div>
+          </details>
         </div>
       </section>
     </div>

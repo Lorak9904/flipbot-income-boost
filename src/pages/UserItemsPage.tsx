@@ -500,7 +500,7 @@ const UserItemsPage = () => {
       />
       <div className="min-h-screen bg-background text-foreground">
 
-        <div className="relative container mx-auto px-4 py-12 md:py-16">
+        <div className="relative container mx-auto px-4 py-7 md:py-12">
           <motion.div
             initial="hidden"
             animate="visible"
@@ -524,7 +524,7 @@ const UserItemsPage = () => {
 
         {/* Statistics Cards */}
         {statsLoading ? (
-          <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5">
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:mb-8 sm:gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5">
             {[...Array(4)].map((_, i) => (
               <StatCardSkeleton key={i} />
             ))}
@@ -535,7 +535,7 @@ const UserItemsPage = () => {
             animate="visible"
             variants={fadeUp}
             custom={1}
-            className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5"
+            className="mb-5 grid grid-cols-2 gap-2 sm:mb-8 sm:gap-4 md:grid-cols-4 max-sm:mb-4 max-sm:gap-1.5"
           >
             <StatCard
               label={t.stats.totalItems}
@@ -554,7 +554,7 @@ const UserItemsPage = () => {
             />
             <StatCard
               label={t.stats.successRate}
-              value={`${(stats.publish_success_rate ?? 0).toFixed(1)}%`}
+              value={(stats.publish_success_rate > 0 || stats.total_errors > 0) ? `${(stats.publish_success_rate ?? 0).toFixed(1)}%` : "—"}
 
             />
           </motion.div>
@@ -566,9 +566,9 @@ const UserItemsPage = () => {
           animate="visible"
           variants={fadeUp}
           custom={3}
-          className="mb-6 flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:flex-wrap sm:items-center"
+          className="mb-6 grid grid-cols-2 gap-3 rounded-lg border border-border bg-card p-4 sm:flex sm:flex-wrap sm:items-center"
         >
-          <div className="flex items-center gap-2">
+          <div className="col-span-2 flex items-center gap-2">
             <Filter className="h-4 w-4 text-clay" />
             <span className="text-sm font-medium text-foreground">{t.filters.label}</span>
           </div>
@@ -607,7 +607,7 @@ const UserItemsPage = () => {
               <SelectItem value="etsy">{t.filters.etsy}</SelectItem>
             </SelectContent>
           </Select>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="col-span-2 flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -673,9 +673,13 @@ const UserItemsPage = () => {
                     : t.empty.description.noItems}
                 </p>
                 <AddItemButton 
-                  onClick={goToAddItemPage}
+                  onClick={hasActiveFilters ? () => setSearchParams(previous => {
+                    const params = new URLSearchParams(previous);
+                    for (const key of ['page', 'status', 'platform']) params.delete(key);
+                    return params;
+                  }) : goToAddItemPage}
                 >
-                  {t.empty.addButton}
+                  {hasActiveFilters ? t.empty.clearFilters : t.empty.addFirst}
                 </AddItemButton>
               </div>
             </Card>
@@ -711,9 +715,14 @@ const UserItemsPage = () => {
                     <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-start-auto">
                       <PlatformLifecycleChips item={item} copy={t.lifecycle} />
                     </div>
-                    <Badge className={`col-start-2 w-fit sm:col-start-auto ${getListingStatusClasses(item.status)}`}>
-                      {t.item.statuses[item.status]}
-                    </Badge>
+                    <div className="col-start-2 flex flex-wrap items-center gap-3 sm:col-start-auto">
+                      <Badge className={getListingStatusClasses(item.status)}>{t.item.statuses[item.status]}</Badge>
+                      {item.status === 'draft' && (
+                        <Button asChild size="sm" variant="outline" className="min-h-11">
+                          <Link to={getLocalizedPathForCurrentLanguage(buildListingEditorUrl({ mode: 'edit', itemId: item.uuid }))}>{t.item.finishDraft}</Link>
+                        </Button>
+                      )}
+                    </div>
                   </article>
                 );
               })}

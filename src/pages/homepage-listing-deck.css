@@ -1,0 +1,90 @@
+.listing-deck-frame {
+  overflow: clip;
+  overflow-clip-margin: 10px;
+}
+
+@property --listing-split {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-comparison-hint] {
+    animation: listing-divider-hint 1.2s ease-in-out .5s;
+  }
+}
+
+@keyframes listing-divider-hint {
+  from, to { --listing-split: 50%; }
+  32% { --listing-split: 38%; }
+  72% { --listing-split: 58%; }
+}
+
+.listing-deck-progress {
+  background: linear-gradient(currentColor, currentColor) bottom / 100% 100% no-repeat border-box;
+  animation: listing-dot-drain 3s linear both;
+}
+
+@keyframes listing-dot-drain {
+  from { background-size: 100% 100%; }
+  to { background-size: 100% 0%; }
+}
+
+.listing-deck {
+  isolation: isolate;
+  --deck-duration: 680ms;
+  --deck-rest: translate(3px, -14px) rotate(-.65deg) scale(.98);
+  --deck-meet: translate(4px, -10px) rotate(.35deg);
+  --deck-pass: translate(3px, -8px) rotate(.25deg);
+}
+
+.listing-deck-card {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  min-width: 0;
+  transform-origin: 28% top;
+}
+
+.listing-deck-card > div {
+  height: 100%;
+}
+
+.listing-deck-card[data-state="hidden"] {
+  visibility: hidden;
+}
+
+.listing-deck-card[data-state="back"] {
+  z-index: 0;
+  transform: var(--deck-rest);
+}
+
+.listing-deck-card[data-state="front"] {
+  z-index: 1;
+}
+
+.listing-deck-card[data-state="incoming"] {
+  z-index: 2;
+  animation: listing-card-rise var(--deck-duration) ease-in-out both;
+}
+
+.listing-deck-card[data-state="outgoing"] {
+  z-index: 3;
+  animation: listing-card-yield var(--deck-duration) ease-in-out both;
+}
+
+/* Align the two outlines during the short handoff so the visible edge stays continuous. */
+@keyframes listing-card-rise {
+  from { transform: var(--deck-rest); }
+  28% { transform: translate(11px, -22px) rotate(.85deg) scale(.995); }
+  48% { transform: var(--deck-meet); }
+  58% { transform: var(--deck-pass); }
+  to { transform: none; }
+}
+
+@keyframes listing-card-yield {
+  from { transform: none; opacity: 1; }
+  28% { transform: translate(-10px, 5px) rotate(-1deg) scale(.985); }
+  48% { transform: var(--deck-meet); opacity: 1; }
+  58%, to { transform: var(--deck-pass); opacity: 0; }
+}

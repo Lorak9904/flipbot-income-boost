@@ -3,33 +3,42 @@ import { getCurrentLanguage } from '@/components/language-utils';
 export function getHomepageListingExamples(bag) {
   const pl = getCurrentLanguage() === 'pl';
   const chair = {
-    itemName: pl ? 'Dębowy fotel' : 'Oak lounge chair',
-    description: pl ? 'Rama z litego dębu i oliwkowe obicie. Niewielkie ślady używania na podłokietnikach.' : 'Solid oak frame with an olive upholstered seat. Light wear on the arms.',
+    itemName: pl ? 'Fotel bujany z giętego drewna' : 'Bentwood rocking chair',
+    description: pl ? 'Plecionka na siedzisku i oparciu. Na ciemnych drewnianych płozach widać drobne przetarcia.' : 'Woven cane seat and back. The dark wooden runners have light scuffs along their edges.',
     category: pl ? 'Dom › Meble › Fotele' : 'Home › Furniture › Armchairs',
-    photo: '/homepage/motion-chair.webp',
+    originalImageSrc: '/homepage/bentwood-rocker-original.webp',
+    imageSrc: '/homepage/bentwood-rocker-enhanced.webp',
     selected: ['OLX', 'Facebook Marketplace'],
-    attributes: pl ? ['Dąb', 'Oliwkowy', 'Fotel', 'Dobry'] : ['Oak', 'Olive', 'Lounge chair', 'Good'],
+    attributes: pl ? ['Gięte drewno', 'Ciemnobrązowy', 'Fotel bujany', 'Dobry'] : ['Bentwood', 'Dark brown', 'Rocking chair', 'Good'],
   };
   const headphones = {
     itemName: pl ? 'Bezprzewodowe słuchawki nauszne' : 'Wireless over-ear headphones',
     description: pl ? 'Grafitowe słuchawki z miękkimi nausznikami i regulowanym pałąkiem.' : 'Charcoal wireless headphones with padded earcups and an adjustable headband.',
     category: pl ? 'Elektronika › Audio › Słuchawki' : 'Electronics › Audio › Headphones',
-    photo: '/homepage/motion-headphones.webp',
+    originalImageSrc: '/homepage/headphones-original.webp',
+    imageSrc: '/homepage/headphones-enhanced.webp',
     selected: ['eBay', 'Allegro'],
     attributes: pl ? ['Bezprzewodowe', 'Grafitowy', 'Nauszne', 'Bardzo dobry'] : ['Wireless', 'Charcoal', 'Over-ear', 'Very good'],
     firstLabel: pl ? 'Łączność' : 'Connection',
   };
+  const jacket = {
+    itemName: pl ? 'Skórzana kurtka vintage' : 'Vintage leather jacket',
+    description: pl ? 'Ciemnobrązowa kurtka lotnicza z haftowaną naszywką. Skóra ma przetarcia, a w jednym ze ściągaczy przy rękawie jest mała dziurka.' : 'Dark brown flight jacket with an embroidered patch. The leather is scuffed and one ribbed cuff has a small hole.',
+    category: pl ? 'Odzież › Okrycia wierzchnie › Kurtki skórzane' : 'Clothing › Outerwear › Leather jackets',
+    originalImageSrc: '/homepage/leather-jacket-floor.webp',
+    imageSrc: '/homepage/leather-jacket-hanger.webp',
+    selected: ['Vinted', 'eBay'],
+    attributes: pl ? ['Skóra', 'Ciemnobrązowy', 'Lotnicza', 'Zadowalający'] : ['Leather', 'Dark brown', 'Flight jacket', 'Fair'],
+  };
   return [
     { ...bag, selected: ['OLX', 'Vinted'] },
-    ...[chair, headphones].map(item => ({
+    ...[chair, headphones, jacket].map(item => ({
       ...bag,
       ...item,
       draftTitle: item.itemName,
-      originalImageSrc: item.photo,
-      imageSrc: item.photo,
       imageSrcSet: undefined,
       imageAlt: item.itemName,
-      simulatedEnhancement: true,
+      squarePhoto: true,
       attributes: bag.attributes.map((attribute, index) => ({
         label: index === 0 && item.firstLabel ? item.firstLabel : attribute.label,
         value: item.attributes[index],

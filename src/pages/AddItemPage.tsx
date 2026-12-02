@@ -259,9 +259,7 @@ const AddItemPage = () => {
       step={step}
       pageTitle={t.pageTitle}
       reviewTitle={t.reviewTitle}
-      addCardTitle={t.addCard.title}
       addCardDescription={t.addCard.description}
-      reviewCardTitle={t.reviewCard.title}
       reviewCardDescription={t.reviewCard.description}
       language={language}
       generatedData={generatedData}

@@ -15,7 +15,7 @@ import {
 import { NotificationAction } from '@/components/ui/notification-action';
 import { ItemFormData, ItemImage, GeneratedItemDataWithVinted } from '@/types/item';
 import ImageUploader from './ImageUploader';
-import { Loader2, CreditCard, AlertCircle } from 'lucide-react';
+import { Loader2, CreditCard, AlertCircle, Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getTranslations, getCurrentLanguage } from '@/components/language-utils';
 import { addItemFormTranslations } from '@/utils/translations/add-item-form-translations';
@@ -39,6 +39,7 @@ interface AddItemFormProps {
   initialData?: Partial<GeneratedItemDataWithVinted>;
   initialSnapshot?: AddItemFormSnapshot;
   shouldPersistDraft?: boolean;
+  onAddAnother?: (snapshot: AddItemFormSnapshot) => void;
 }
 
 interface SupportAction {
@@ -87,11 +88,12 @@ const AddItemForm = ({
   initialData,
   initialSnapshot,
   shouldPersistDraft = false,
+  onAddAnother,
 }: AddItemFormProps) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [images, setImages] = useState<ItemImage[]>([]);
-  const [generateEnhancedImage, setGenerateEnhancedImage] = useState(true);
+  const [generateEnhancedImage, setGenerateEnhancedImage] = useState(false);
   const [insufficientCreditsError, setInsufficientCreditsError] = useState<{
     required: number;
     available: number;
@@ -335,19 +337,20 @@ const AddItemForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+    <form onSubmit={handleSubmit(onSubmit)} className="grid items-start gap-5 md:grid-cols-2">
       {/* Images - REQUIRED */}
-      <div>
-        <h3 className="text-lg font-medium mb-4 text-foreground">
-          {t.sections.uploadImages} <span className="text-destructive">*</span>
+      <div className="min-w-0 rounded-lg bg-preview p-4 text-inverse sm:p-5">
+        <h3 className="text-lg font-medium mb-4">
+          {t.sections.uploadImages}
         </h3>
         <ImageUploader
           images={images}
           onChange={setImages}
           isDisabled={isSubmitting}
+          compactGallery
           language={language || user?.language}
         />
-        {images.length === 0 && <p className="text-sm text-muted-foreground mt-2">
+        {images.length === 0 && <p className="text-sm text-inverse/80 mt-2">
           {t.toast.noImagesDesc}
         </p>}
       </div>
@@ -411,13 +414,13 @@ const AddItemForm = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+          <div className="flex items-center justify-between gap-3 p-4 bg-muted rounded-lg border border-border">
             <div className="flex-1">
-              <Label htmlFor="enhance-toggle" className="text-foreground cursor-pointer flex items-center gap-2">
+              <Label htmlFor="enhance-toggle" className="text-foreground cursor-pointer flex flex-wrap items-center gap-x-2">
                 {t.imageEnhancement.label}
                 <span className="text-xs font-normal text-clay flex items-center gap-1">
                   <CreditCard className="h-3 w-3" />
-                  {generateEnhancedImage ? t.imageEnhancement.oneCredit : t.imageEnhancement.free}
+                  {t.imageEnhancement.oneCredit}
                 </span>
               </Label>
               <p className="text-xs text-muted-foreground mt-1">
@@ -434,7 +437,7 @@ const AddItemForm = ({
                 }
                 setGenerateEnhancedImage(checked);
               }}
-              disabled={isSubmitting || (credits && credits.image_remaining !== null && credits.image_remaining < 1)}
+              disabled={isSubmitting || (!generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1)}
             />
           </div>
           
@@ -454,7 +457,7 @@ const AddItemForm = ({
       </div>
 
       {isSubmitting && (
-        <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4">
+        <div role="status" className="md:col-span-2 flex items-start gap-3 rounded-lg border border-border bg-muted p-4">
           <Loader2 className="mt-0.5 size-5 shrink-0 text-clay motion-safe:animate-spin" aria-hidden="true" />
           <div className="space-y-1">
             <p className="font-semibold">{t.buttons.preparingTitle}</p>
@@ -462,8 +465,23 @@ const AddItemForm = ({
           </div>
         </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row">
-
+      <div className="md:col-span-2 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+        {onAddAnother && <Button
+          type="button"
+          variant="secondary"
+          className="min-h-11"
+          disabled={isSubmitting || hasPendingImages}
+          onClick={() => onAddAnother({
+            title: watch('title') || '',
+            expectedPrice: watch('expected_price') || '',
+            currency: selectedCurrency,
+            images,
+            generateEnhancedImage,
+          })}
+        >
+          <Plus className="h-4 w-4" />
+          {t.buttons.addAnother}
+        </Button>}
         <Button
           type="submit"
           disabled={
@@ -472,7 +490,7 @@ const AddItemForm = ({
             hasPendingImages ||
             (generateEnhancedImage && credits && credits.image_remaining !== null && credits.image_remaining < 1)
           }
-          className="min-h-11 w-full sm:flex-1"
+          className="min-h-11 sm:min-w-40"
         >
           {isSubmitting ? (
             <>

@@ -628,7 +628,7 @@ test('protected route redirects to login when unauthenticated', async ({ page })
   await expect(page).toHaveURL('/login?returnTo=%2Fuser%2Fitems');
 });
 
-test('email login flow stores token and redirects home', async ({ page }) => {
+test('email login flow stores token and opens My Listings', async ({ page }) => {
   await preparePage(page, { authenticated: false });
 
   await page.route('**/api/auth/login/email/', async (route) => {
@@ -653,7 +653,7 @@ test('email login flow stores token and redirects home', async ({ page }) => {
   await page.locator('#password').fill('strong-pass-123');
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/user/items');
   const token = await page.evaluate(() => localStorage.getItem('flipit_token'));
   expect(token).toBe('test-access-token');
 });
@@ -701,9 +701,13 @@ test('marketplace capabilities gate writes and explain integration maturity', as
   await preparePage(page, { authenticated: true });
 
   await page.goto('/connect-accounts');
-  await expect(page.getByText('Official marketplace API').first()).toBeVisible();
-  await expect(page.getByText('Session-based connection').first()).toBeVisible();
-  await expect(page.getByText('Experimental').first()).toBeVisible();
+  await expect(page.getByText('Publishing from FlipIt unavailable').first()).toBeVisible();
+  await page.getByRole('button', { name: 'OLX connection actions' }).click();
+  await expect(page.getByRole('menu')).toContainText('Official marketplace API');
+  await expect(page.getByRole('menu')).toContainText('Experimental');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Vinted connection actions' }).click();
+  await expect(page.getByRole('menu')).toContainText('Session-based connection');
 
   await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish`);
   await expect(page.getByRole('checkbox', { name: 'OLX Experimental' })).toBeVisible();
@@ -906,7 +910,7 @@ test('authenticated user items preserves the shared visual foundation', async ({
 
     const foundation = await page.evaluate(() => {
       const backgroundStyle = getComputedStyle(document.body);
-      const navigationContainer = document.querySelector('nav > .container');
+      const navigationContainer = document.querySelector('nav')?.firstElementChild;
       const navigationBounds = navigationContainer?.getBoundingClientRect();
       const visibleNavigationGroups = navigationContainer
         ? Array.from(navigationContainer.children)
@@ -1120,9 +1124,10 @@ test('empty user items add button opens add page without modal', async ({ page }
     });
   });
 
-  await page.goto('/user/items');
+  await page.goto('/user/items?status=blocked');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL('/user/items');
-  await page.getByRole('button', { name: 'Add Listing' }).click();
+  await page.getByRole('button', { name: 'Add your first item' }).click();
 
   await expect(page).toHaveURL('/add-item');
   expect(new URL(page.url()).searchParams.has('modal')).toBe(false);

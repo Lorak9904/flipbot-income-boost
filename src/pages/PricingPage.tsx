@@ -17,6 +17,7 @@ import {
   type BillingCurrency,
   type PaidPlan,
   formatPlanPrice,
+  getAnnualDiscountRange,
   getPlanPrice,
   getInitialBillingCurrency,
   normalizeBillingCurrency,
@@ -182,6 +183,7 @@ const PricingPage = () => {
     void startCheckout(checkout.plan, checkout.cycle, checkout.currency);
   };
 
+  const annualDiscount = getAnnualDiscountRange(billingCurrency);
   const annualSavings = (plan: PaidPlan) => {
     const saved = 12 * getPlanPrice(plan, billingCurrency, 'monthly') - getPlanPrice(plan, billingCurrency, 'annual');
     return saved > 0 ? t.annualSavings.replace('{amount}', `${saved} ${billingCurrency.toUpperCase()}`) : undefined;
@@ -318,6 +320,7 @@ const PricingPage = () => {
               onChange={setBillingCycle}
               monthlyLabel={t.monthly}
               annualLabel={t.annual}
+              savingsLabel={annualDiscount && t.annualDiscount.replace('{percent}', annualDiscount)}
             />
             <CurrencySelector
               currency={billingCurrency}

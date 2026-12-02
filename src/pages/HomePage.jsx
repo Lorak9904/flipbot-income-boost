@@ -55,11 +55,12 @@ const READINESS_LOGOS = {
   Allegro: { src: '/platform-logos/allegro-icon.svg', className: 'h-5 w-5' },
   Etsy: { src: '/platform-logos/etsy-icon.svg', className: 'h-5 w-5' },
 };
-function ListingWorkspace({ t, reviewPath }) {
-  const [comparisonPosition, setComparisonPosition] = useState(58);
+function ListingWorkspace({ t, reviewPath, firstExample, showHint, onComparisonUse, onComparisonHold }) {
+  const [comparisonPosition, setComparisonPosition] = useState(50);
   const selectedMarketplaces = t.workspace.selected ?? [];
   const updateComparisonFromPointer = (event) => {
     if (event.pointerType !== 'mouse') return;
+    onComparisonUse();
     const bounds = event.currentTarget.getBoundingClientRect();
     const nextPosition = ((event.clientX - bounds.left) / bounds.width) * 100;
     setComparisonPosition(Math.min(100, Math.max(0, nextPosition)));
@@ -84,18 +85,19 @@ function ListingWorkspace({ t, reviewPath }) {
           </div>
           <div
             onPointerMove={updateComparisonFromPointer}
-            className="relative aspect-[4/3] cursor-ew-resize touch-pan-y overflow-hidden rounded-lg bg-neutral-950 outline-none ring-ring transition-shadow focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-card"
+            data-comparison-hint={showHint || undefined}
+            style={{ '--listing-split': `${comparisonPosition}%` }}
+            className={`relative ${t.workspace.squarePhoto ? 'aspect-square' : 'aspect-[4/3]'} cursor-ew-resize touch-pan-y overflow-hidden rounded-lg bg-neutral-950 outline-none ring-ring transition-shadow focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-card`}
           >
             <img
               src={t.workspace.originalImageSrc}
               sizes={HERO_IMAGE_SIZES}
               alt={t.workspace.imageAlt}
-              width="1200"
-              height="900"
+              width={t.workspace.squarePhoto ? 768 : 1200}
+              height={t.workspace.squarePhoto ? 768 : 900}
               loading="eager"
               decoding="async"
-              fetchpriority={t.workspace.simulatedEnhancement ? 'auto' : 'high'}
-              style={t.workspace.simulatedEnhancement ? { filter: 'brightness(.83) saturate(.85)' } : undefined}
+              fetchpriority={firstExample ? 'high' : 'low'}
               className="absolute inset-0 h-full w-full object-cover"
             />
             <img
@@ -104,17 +106,17 @@ function ListingWorkspace({ t, reviewPath }) {
               sizes={HERO_IMAGE_SIZES}
               alt=""
               aria-hidden="true"
-              width="1200"
-              height="900"
+              width={t.workspace.squarePhoto ? 768 : 1200}
+              height={t.workspace.squarePhoto ? 768 : 900}
               loading="eager"
               decoding="async"
               className="absolute inset-0 h-full w-full object-cover"
-              style={{ clipPath: `inset(0 0 0 ${comparisonPosition}%)` }}
+              style={{ clipPath: 'inset(0 0 0 var(--listing-split))' }}
             />
             <div
               aria-hidden="true"
               className="absolute inset-y-0 z-10 w-px bg-white shadow-[0_0_0_1px_rgba(8,11,12,0.5)]"
-              style={{ left: `${comparisonPosition}%` }}
+              style={{ left: 'var(--listing-split)' }}
             >
               <span className="absolute left-1/2 top-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-preview text-inverse shadow-lg">
                 <MoveHorizontal className="h-4 w-4" />
@@ -131,7 +133,25 @@ function ListingWorkspace({ t, reviewPath }) {
               min="0"
               max="100"
               value={comparisonPosition}
-              onChange={(event) => setComparisonPosition(Number(event.target.value))}
+              onFocus={event => {
+                if (showHint) {
+                  const split = getComputedStyle(event.currentTarget.parentElement).getPropertyValue('--listing-split');
+                  setComparisonPosition(Math.round(parseFloat(split)));
+                }
+                onComparisonUse();
+              }}
+              onPointerDown={event => {
+                if (!event.isPrimary || event.button !== 0) return;
+                onComparisonUse();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                onComparisonHold(true);
+              }}
+              onLostPointerCapture={() => onComparisonHold(false)}
+              onKeyDown={() => onComparisonHold(true)}
+              onChange={event => {
+                onComparisonUse();
+                setComparisonPosition(Number(event.target.value));
+              }}
               aria-label={t.workspace.comparisonControl}
               className="absolute inset-0 z-30 h-full w-full cursor-ew-resize opacity-0"
             />
@@ -229,6 +249,7 @@ function ListingWorkspace({ t, reviewPath }) {
 const HomePage = () => {
   const t = getTranslations(homePageTranslations);
   const language = getCurrentLanguage();
+  const examples = getHomepageListingExamples(t.workspace);
   const localized = (path) => getLocalizedPathForLanguage(path, language);
   const seo = getSeoMetadata('home', language);
   const pageTitle = seo?.title ?? t.pageTitle;
@@ -295,9 +316,9 @@ const HomePage = () => {
               <p className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck className="h-4 w-4 text-clay" aria-hidden="true" />{t.heroReassurance}</p>
             </div>
             <HomepageListingDeck
-              examples={getHomepageListingExamples(t.workspace)}
+              examples={examples}
               labels={t.workspace}
-              renderListing={workspace => <ListingWorkspace key={workspace.itemName} t={{ ...t, workspace }} reviewPath={localized('/login?register=1')} />}
+              renderListing={(workspace, comparison) => <ListingWorkspace t={{ ...t, workspace }} {...comparison} reviewPath={localized('/login?register=1')} />}
             />
           </div>
         </div>

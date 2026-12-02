@@ -81,14 +81,14 @@ const Navbar = () => {
     >
       {/* Subtle top glow for enhanced visual appeal */}
       
-      <div className="container mx-auto px-4 max-sm:px-[18px] flex items-center justify-between h-14 xl:h-[68px]">
-        <Link to={localized('/')} className="flex items-center gap-2 rounded-sm text-[21px] font-bold text-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta md:text-2xl">
+      <div className="mx-auto flex h-14 w-full max-w-[1680px] items-center justify-between gap-4 px-4 max-sm:px-[18px] xl:h-[68px] xl:justify-start xl:gap-6">
+        <Link to={localized('/')} className="flex shrink-0 items-center gap-2 rounded-sm text-[21px] font-bold text-inverse focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta md:text-2xl">
           <img src="/brand/folded-palm.svg" alt="" width="36" height="31" className="h-auto w-[29px] md:w-9" />
           <span>FlipIt</span>
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden xl:flex items-center gap-2">
+        <div className="hidden items-center gap-1 whitespace-nowrap xl:flex">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
@@ -97,7 +97,7 @@ const Navbar = () => {
                 key={item.name}
                 to={item.path}
                 aria-current={active ? 'page' : undefined}
-                className="group relative flex items-center gap-2 rounded-md px-3 py-2 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terracotta aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-terracotta"
+                className={`group relative ${isAuthenticated && primaryNavItems.includes(item) ? 'hidden min-[1664px]:flex' : 'flex'} items-center gap-2 rounded-md px-2 py-2 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terracotta aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-terracotta`}
               >
                 {Icon && (
                   <Icon 
@@ -132,7 +132,7 @@ const Navbar = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="border-border bg-popover text-popover-foreground">
-              {resourceItems.map((item) => {
+              {(isAuthenticated ? [...primaryNavItems, ...resourceItems] : resourceItems).map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.path);
                 return (
@@ -140,7 +140,7 @@ const Navbar = () => {
                     <Link
                       to={item.path}
                       aria-current={active ? 'page' : undefined}
-                      className="flex w-full items-center gap-2 text-foreground aria-[current=page]:text-clay"
+                      className={`flex w-full items-center gap-2 text-foreground aria-[current=page]:text-clay ${primaryNavItems.includes(item) ? 'min-[1664px]:hidden' : ''}`}
                     >
                       {Icon && <Icon className="h-4 w-4" />}
                       {item.name}
@@ -153,7 +153,7 @@ const Navbar = () => {
         </div>
 
         {/* Right side: Credits + Language toggle + Auth/User */}
-        <div className="hidden xl:flex items-center gap-2">
+        <div className="ml-auto hidden items-center gap-2 whitespace-nowrap xl:flex">
           {/* Credits Widget - Only for authenticated users */}
           {isAuthenticated && credits && (
             <TooltipProvider>
@@ -259,7 +259,7 @@ const Navbar = () => {
             className="border-t border-white/5 bg-header xl:hidden"
             id="mobile-navigation"
           >
-            <div className="flex flex-col gap-2 px-4 py-4">
+            <div className="flex max-h-[calc(100dvh-3.5rem)] flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-4">
               {/* Mobile Credits Widget */}
               {isAuthenticated && credits && (
                 <TooltipProvider>

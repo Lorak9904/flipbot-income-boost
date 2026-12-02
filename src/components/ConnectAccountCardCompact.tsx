@@ -456,16 +456,6 @@ const ConnectAccountCard = ({
                   <h3 className="font-semibold text-base text-foreground truncate">
                     {platformName}
                   </h3>
-                  {capabilitySet && (
-                    <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                      <Badge className="border-border bg-popover px-1.5 py-0 text-[10px] text-muted-foreground">
-                        {capabilityStatusLabel(language, capabilitySet.overall_status)}
-                      </Badge>
-                      <span className="truncate text-[10px] text-muted-foreground">
-                        {integrationMethodLabel(language, capabilitySet.integration_method)}
-                      </span>
-                    </div>
-                  )}
                   {connectedOlxAccounts.length > 0 && (
                     <ul className="mt-1 flex flex-wrap gap-1">
                       {connectedOlxAccounts.map(account => {
@@ -480,8 +470,11 @@ const ConnectAccountCard = ({
                       })}
                     </ul>
                   )}
+                  {canConnect && capabilitySet?.capabilities.publish?.available === false && (
+                    <p className="mt-1 text-xs text-muted-foreground">{language === 'pl' ? 'Publikacja z FlipIt niedostępna' : 'Publishing from FlipIt unavailable'}</p>
+                  )}
                   {!canConnect && capabilityReason && (
-                    <p className="mt-1 truncate text-[10px] text-attention" title={capabilityReason}>
+                    <p className="mt-1 text-xs text-attention" title={capabilityReason}>
                       {capabilityReason}
                     </p>
                   )}
@@ -563,6 +556,11 @@ const ConnectAccountCard = ({
                   align="end"
                   className="bg-popover border-border"
                 >
+                  {capabilitySet && (
+                    <div className="border-b border-border px-2 py-2 text-xs text-muted-foreground">
+                      {integrationMethodLabel(language, capabilitySet.integration_method)} · {capabilityStatusLabel(language, capabilitySet.overall_status)}
+                    </div>
+                  )}
                   {isConnected ? (
                     <>
                       <DropdownMenuItem

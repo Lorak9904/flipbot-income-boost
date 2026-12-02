@@ -18,6 +18,8 @@ test(`${viewport.name} pricing controls remain accessible and preserve billing b
 
   const annual = page.getByRole('button', { name: 'Annual', exact: true });
   const monthly = page.getByRole('button', { name: 'Monthly', exact: true });
+  await expect(annual.getByText('Save ≈20%')).toBeVisible();
+  await expect(annual).toHaveAccessibleDescription('Save ≈20%');
   await annual.click();
   await expect(annual).toHaveAttribute('aria-pressed', 'true');
   await expect(monthly).toHaveAttribute('aria-pressed', 'false');

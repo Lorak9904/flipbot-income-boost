@@ -1,6 +1,7 @@
 export const imageUploaderTranslations = {
   en: {
     upload: "Click or drag photos here",
+    addMore: "Add more photos",
     uploading: "Uploading...",
     compressing: "Compressing...",
     limit: "Up to 10 photos, 25 MB each",
@@ -14,6 +15,7 @@ export const imageUploaderTranslations = {
   },
   pl: {
     upload: "Kliknij lub przeciągnij zdjęcia tutaj",
+    addMore: "Dodaj kolejne zdjęcia",
     uploading: "Przesyłanie...",
     compressing: "Kompresowanie...",
     limit: "Do 10 zdjęć, maks. 25 MB każde",
