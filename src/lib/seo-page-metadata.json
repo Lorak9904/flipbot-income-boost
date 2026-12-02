@@ -1,5 +1,6 @@
 {
   "home": {
+    "lastModified": "2026-12-03",
     "en": { "title": "AI Crosslisting for Marketplace Sellers | FlipIt", "description": "Create marketplace-specific listing drafts from product photos, review every detail, and use the actions currently available for each provider." },
     "pl": { "title": "Crosslisting i ogłoszenia z AI dla sprzedawców | FlipIt", "description": "Twórz ze zdjęć szkice dopasowane do platform, sprawdzaj wszystkie dane i korzystaj z operacji dostępnych dla danego dostawcy." }
   },
@@ -8,6 +9,7 @@
     "pl": { "title": "Przewodnik po automatyzacji sprzedaży online | FlipIt", "description": "Praktyczny przewodnik po szkicach z AI, crosslistingu, dopasowaniu kategorii, cenach i publikacji zatwierdzanej przez sprzedawcę." }
   },
   "articles": {
+    "lastModified": "2026-12-03",
     "en": { "title": "Marketplace Selling Guides | FlipIt", "description": "Practical guides to catalogue expansion, batch listing, marketplace fields, pricing, inventory safety, and review-first selling workflows." },
     "pl": { "title": "Poradniki sprzedaży na marketplace | FlipIt", "description": "Praktyczne poradniki o rozwoju katalogu, wystawianiu partiami, polach platform, wycenie, stanach i sprawdzaniu ofert." }
   },
@@ -100,6 +102,7 @@
     "pl": { "title": "Procesy sprzedawcy | FlipIt", "description": "Zobacz praktyczne sposoby przygotowania, sprawdzania i zarządzania szkicami ogłoszeń w FlipIt." }
   },
   "pricing": {
+    "lastModified": "2026-12-03",
     "en": { "title": "FlipIt Pricing for Marketplace Sellers", "description": "Compare FlipIt plan limits, AI image credits, billing cycles, and provider-dependent marketplace workflows before choosing a plan." },
     "pl": { "title": "Cennik FlipIt dla sprzedawców online", "description": "Porównaj limity planów FlipIt, kredyty na zdjęcia AI, okresy rozliczeniowe i operacje zależne od integracji." }
   },
