@@ -150,7 +150,7 @@ const App = () => {
               <Footer />
               <CookieBanner />
               <FirstListingCoach />
-              <TawkChat />
+              {import.meta.env.VITE_ENABLE_TAWK_CHAT !== 'false' && <TawkChat />}
               {/* <WaitlistBadge /> */}
             </div>
           </BrowserRouter>
