@@ -246,7 +246,7 @@ test('consented account can withdraw and leaves no identity or later optional re
   )).toBe(1);
   await page.getByRole('button', { name: 'Withdraw optional consent' }).click();
   const requestCountAfterWithdrawal = postHogRequests.length;
-  await page.getByRole('link', { name: 'Pricing', exact: true }).first().click();
+  await page.locator('footer').getByRole('link', { name: 'How It Works', exact: true }).click();
   await page.waitForTimeout(750);
 
   expect(postHogRequests).toHaveLength(requestCountAfterWithdrawal);
