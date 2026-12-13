@@ -146,13 +146,22 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
 }
 
 function localizedNav(language) {
-  const labels = language === 'pl'
-    ? { home: 'Strona główna', guide: 'Jak to działa', articles: 'Poradniki', pricing: 'Cennik', faq: 'FAQ' }
-    : { home: 'Home', guide: 'How it works', articles: 'Guides', pricing: 'Pricing', faq: 'FAQ' };
-  const keys = ['home', 'howItWorks', 'articles', 'pricing', 'faq'];
-  const labelKeys = ['home', 'guide', 'articles', 'pricing', 'faq'];
-  return keys
-    .map((key, index) => `<a href="${escapeHtml(pagePath(key, language))}">${escapeHtml(labels[labelKeys[index]])}</a>`)
+  const links = {
+    home: { en: 'Home', pl: 'Strona główna' },
+    howItWorks: { en: 'How it works', pl: 'Jak to działa' },
+    priceChecker: { en: 'Used item price checker', pl: 'Wycena używanego przedmiotu' },
+    guide: { en: 'Marketplace automation guide', pl: 'Przewodnik po automatyzacji ogłoszeń' },
+    articles: { en: 'Guides', pl: 'Poradniki' },
+    successStories: { en: 'Seller workflows', pl: 'Procesy sprzedawcy' },
+    pricing: { en: 'Pricing', pl: 'Cennik' },
+    faq: { en: 'FAQ', pl: 'FAQ' },
+    getStarted: { en: 'Get started', pl: 'Zacznij' },
+    terms: { en: 'Terms', pl: 'Regulamin' },
+    privacy: { en: 'Privacy policy', pl: 'Polityka prywatności' },
+    cookies: { en: 'Cookies policy', pl: 'Polityka cookies' },
+  };
+  return Object.entries(links)
+    .map(([key, label]) => `<a href="${escapeHtml(pagePath(key, language))}">${escapeHtml(label[language])}</a>`)
     .join('');
 }
 
@@ -216,7 +225,7 @@ function fallbackMarkup(routeKey, language, metadata) {
         ${answerMarkup(routeKey, language)}
         ${routeKey === 'articles' ? articleIndexMarkup(language) : ''}
       </main>
-      <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}</nav>
+      <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}<a href="${pagePath(routeKey, language === 'pl' ? 'en' : 'pl')}">${language === 'pl' ? 'English' : 'Polski'}</a></nav>
     </div>`;
 }
 
