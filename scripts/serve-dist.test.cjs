@@ -59,6 +59,27 @@ function assertPublicPage(body, { title, canonical, language, alternate }) {
   assert.match(body, /id="seo-prerender"/);
 }
 
+test('declares a square PNG favicon and serves the matching image', async () => {
+  assert.match(HOMEPAGE_HTML, /<link rel="icon" type="image\/png" href="\/brand\/icon-192.png" sizes="192x192"/);
+  const response = await fetch(`${baseUrl}/brand/icon-192.png`);
+  assert.equal(response.status, 200);
+  const png = Buffer.from(await response.arrayBuffer());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [192, 192]);
+});
+
+test('links all public pages from the two homepages and guide indexes without JavaScript', async () => {
+  for (const language of ['en', 'pl']) {
+    const home = await request(routes.home[language]);
+    const guides = await request(routes.articles[language]);
+    const article = await request(routes.productRelisterVinted[language]);
+    assert.ok(home.body.includes(`<a href="${routes.home[language === 'pl' ? 'en' : 'pl']}"`));
+    assert.ok(article.body.includes(`<a href="${routes.priceChecker[language]}"`));
+    for (const route of Object.values(routes).filter(route => route.indexable)) {
+      assert.ok((home.body + guides.body).includes(`<a href="${route[language]}"`), route[language]);
+    }
+  }
+});
+
 test('links every published guide from the initial HTML of its localized index', async () => {
   for (const language of ['en', 'pl']) {
     const { response, body } = await request(routes.articles[language]);
