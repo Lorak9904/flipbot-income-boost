@@ -1,4 +1,5 @@
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import { etsyListingToolTranslations } from './translations/etsy-listing-tool.translations';
@@ -17,36 +18,8 @@ const keywords = [
 ];
 
 const EtsyListingToolArticle = () => {
-  const t = getTranslations(etsyListingToolTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('etsyListingTool', language)}`;
-
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-06-26',
-    dateModified: '2026-06-26',
-    keywords,
-  };
+  const language = usePageLanguage();
+  const t = etsyListingToolTranslations[language];
 
   const sections = [
     {
@@ -92,7 +65,7 @@ const EtsyListingToolArticle = () => {
       text: t.relatedLink2,
       href: getLocalizedPathForLanguage('/articles/how-to-sell-on-allegro', language),
     },
-    { text: t.relatedLink3, href: '/automated-reselling-platform-guide' },
+    { text: t.relatedLink3, href: getRoutePath('guide', language) },
   ];
 
   const cta = {
@@ -109,11 +82,8 @@ const EtsyListingToolArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'etsyListingTool'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

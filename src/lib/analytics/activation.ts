@@ -1,10 +1,14 @@
 import type { Platform } from '@/types/item';
+import posthogClient from 'posthog-js';
+import { hasOptionalCookieConsent } from '../cookie-consent';
+import { isOptionalAnalyticsReady } from './optional-consent';
 
 type PostHogLike = {
   capture: (eventName: string, properties?: Record<string, unknown>) => void;
 } | null | undefined;
 
 export type ActivationEventName =
+  | 'registration_completed'
   | 'account_connected'
   | 'draft_created'
   | 'publish_attempted'
@@ -26,6 +30,17 @@ export function captureActivationEvent(
     source: 'flipit_web',
     ...properties,
   });
+}
+
+export function captureRegistration(method: 'email' | 'google' | 'facebook', created: boolean) {
+  if (created !== true || !isOptionalAnalyticsReady()) return;
+
+  try {
+    if (!hasOptionalCookieConsent()) return;
+    captureActivationEvent(posthogClient, 'registration_completed', { registration_method: method });
+  } catch {
+    // A blocked analytics client must never turn a successful signup into an error.
+  }
 }
 
 export function captureFirstLiveListingCreated(

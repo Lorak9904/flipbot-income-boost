@@ -24,7 +24,7 @@ export const articlesIndexTranslations: Translations = {
     article2Badge: 'Crosslisting',
     
     article3Title: 'Product Relister for Vinted',
-    article3Description: 'Prepare a Vinted draft, then complete the action in Vinted. FlipIt\'s Vinted connection is session-based and publishing is unavailable.',
+    article3Description: 'Turn your photos and measurements into a draft, check it against the item and publish it yourself on Vinted.',
     article3Badge: 'Preparation',
 
     article4Title: 'How to Sell on Allegro',
@@ -82,8 +82,8 @@ export const articlesIndexTranslations: Translations = {
     article2Description: 'Dopasuj przedmiot z Vinted do Facebook Marketplace, a publikację wykonaj ręcznie, ponieważ FlipIt obecnie nie publikuje na Facebooku.',
     article2Badge: 'Crosslisting',
     
-    article3Title: 'Jak przenieść lub odświeżyć ogłoszenie na Vinted',
-    article3Description: 'Przygotuj szkic Vinted, a operację dokończ w Vinted. Połączenie jest sesyjne, a publikacja w FlipIt niedostępna.',
+    article3Title: 'Jak przygotować szkic ogłoszenia na Vinted',
+    article3Description: 'Zacznij od własnych zdjęć i wymiarów, sprawdź gotowy opis i opublikuj ogłoszenie samodzielnie na Vinted.',
     article3Badge: 'Przygotowanie',
 
     article4Title: 'Jak sprzedawać na Allegro',

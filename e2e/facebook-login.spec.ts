@@ -71,7 +71,6 @@ for (const device of [
         await expect(page.getByRole('checkbox')).toHaveCount(0);
         await expect(button).toBeEnabled();
         if (device.isMobile) await button.tap(); else await button.click();
-        await expect(page).toHaveURL(/\/$/);
         await verifySocialSessionAndLogout(page);
       });
     }

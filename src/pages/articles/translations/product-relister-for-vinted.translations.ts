@@ -1,29 +1,30 @@
-import { Translations } from '@/components/language-utils';
+import type { Translations } from '@/components/language-utils';
+import metadata from '../../../lib/seo-page-metadata.json';
 
 export const productRelisterTranslations: Translations = {
   en: {
     // SEO
-    pageTitle: 'Product Relister for Vinted: Move and Refresh Listings | FlipIt',
-    pageDescription: 'Prepare a Vinted draft from your own photos or product details you enter manually. Check required fields and duplicates before completing the action in Vinted.',
+    pageTitle: metadata.productRelisterVinted.en.title,
+    pageDescription: metadata.productRelisterVinted.en.description,
     
     // Hero
-    heroLabel: 'Vinted Listing Management',
+    heroLabel: 'Listing preparation',
     heroTitle: 'Product Relister for Vinted',
-    heroTitleHighlight: '— prepare a reviewed draft',
-    heroSubtitle: 'Turn existing product details into a Vinted draft, then check the category, required fields, photos, and price before completing publication in Vinted.',
-    heroBadge1: 'Relisting drafts',
-    heroBadge2: 'Review before publishing',
-    heroBadge3: 'Cross-listing prep',
+    heroTitleHighlight: '– From Photos to Draft',
+    heroSubtitle: 'Prepare a Vinted draft from your own photos or product details you enter manually. FlipIt suggests a title and description. You check the details and publish in Vinted.',
+    heroBadge1: 'Your own photos',
+    heroBadge2: 'Draft in FlipIt',
+    heroBadge3: 'Publish in Vinted',
     
     // Highlights
-    highlightsTitle: 'What a useful Vinted relister should do',
-    highlight1: 'Turn existing product photos into a fresh listing draft.',
-    highlight2: 'Improve stale titles and descriptions before you relist.',
-    highlight3: 'Adapt the same item for Facebook Marketplace, OLX, eBay, Allegro, or Etsy when needed.',
+    highlightsTitle: 'What to gather before you start',
+    highlight1: 'A clear photo of the whole item, a label photo and close-ups of any damage.',
+    highlight2: 'The exact size, measurements and condition, checked against the item.',
+    highlight3: 'Your asking price and the size of the packed parcel.',
     
     // Related
     relatedLinksTitle: 'Related Tutorials',
-    relatedLink1: 'Vinted Relisting Tool',
+    relatedLink1: 'Already listed on Vinted? Decide whether to edit or relist',
     relatedLink2: 'Cross List Vinted to Facebook Marketplace',
     relatedLink3: 'Automated Reselling Platform Guide',
     
@@ -35,34 +36,34 @@ export const productRelisterTranslations: Translations = {
     
     // CTA
     ctaTitle: 'Prepare a Vinted draft',
-    ctaDescription: 'Upload photos once, review the draft, then complete the Vinted action manually or adapt the draft for another marketplace workflow.',
+    ctaDescription: 'Pick one item, add its photos and check the suggested title and description against the item before you publish on Vinted.',
     ctaButtonText: 'Start with FlipIt',
     ctaFooterText: 'Already using FlipIt?',
     ctaFooterLinkText: 'Go to dashboard',
   },
   pl: {
     // SEO
-    pageTitle: 'Jak przenieść lub odświeżyć ogłoszenie na Vinted | FlipIt',
-    pageDescription: 'Przygotuj szkic Vinted z własnych zdjęć lub ręcznie podanych danych produktu. Sprawdź wymagane pola i duplikaty, a operację dokończ w Vinted.',
+    pageTitle: metadata.productRelisterVinted.pl.title,
+    pageDescription: metadata.productRelisterVinted.pl.description,
     
     // Hero
-    heroLabel: 'Przenoszenie i odświeżanie ofert Vinted',
-    heroTitle: 'Przygotuj nowy szkic Vinted',
-    heroTitleHighlight: 'z danych, które już masz',
-    heroSubtitle: 'Wykorzystaj zdjęcia i informacje z istniejącej oferty, sprawdź kategorię, wymagane pola, cenę i zdjęcia, a publikację dokończ w Vinted.',
-    heroBadge1: 'Szkice do wznowienia',
-    heroBadge2: 'Akceptacja przed publikacją',
-    heroBadge3: 'Przygotowanie na inne platformy',
+    heroLabel: 'Przygotowanie ogłoszenia',
+    heroTitle: 'Jak przygotować szkic ogłoszenia',
+    heroTitleHighlight: 'na Vinted ze zdjęć',
+    heroSubtitle: 'Przygotuj szkic Vinted z własnych zdjęć lub ręcznie podanych danych produktu. FlipIt podpowie tytuł i opis. Ty sprawdzasz szczegóły i wystawiasz przedmiot na Vinted.',
+    heroBadge1: 'Własne zdjęcia',
+    heroBadge2: 'Szkic w FlipIt',
+    heroBadge3: 'Publikacja na Vinted',
     
     // Highlights
-    highlightsTitle: 'W czym powinno pomóc dobre narzędzie do Vinted?',
-    highlight1: 'Przygotowuje świeży szkic ogłoszenia na podstawie istniejących zdjęć.',
-    highlight2: 'Pomaga poprawić stary tytuł i opis przed ponownym wystawieniem.',
-    highlight3: 'Ułatwia przerobienie tego samego produktu pod Facebook Marketplace, OLX, eBay, Allegro albo Etsy.',
+    highlightsTitle: 'Co przygotować przed dodaniem zdjęć?',
+    highlight1: 'Zdjęcie całego przedmiotu, zdjęcie metki i zbliżenia ewentualnych uszkodzeń.',
+    highlight2: 'Rozmiar z metki, wymiary i informacje o stanie przedmiotu.',
+    highlight3: 'Cenę oraz wymiary przedmiotu po zapakowaniu.',
     
     // Related
     relatedLinksTitle: 'Powiązane poradniki',
-    relatedLink1: 'Narzędzie do odświeżania Vinted',
+    relatedLink1: 'Masz już ogłoszenie na Vinted? Sprawdź, kiedy wystarczy je poprawić',
     relatedLink2: 'Crosslisting z Vinted na Facebook Marketplace',
     relatedLink3: 'Przewodnik po automatycznej platformie sprzedaży',
     
@@ -74,7 +75,7 @@ export const productRelisterTranslations: Translations = {
     
     // CTA
     ctaTitle: 'Przygotuj szkic Vinted',
-    ctaDescription: 'Dodaj zdjęcia raz, sprawdź szkic, a następnie wykonaj operację ręcznie w Vinted albo dopasuj szkic do innej integracji.',
+    ctaDescription: 'Dodaj zdjęcia jednego przedmiotu. Porównaj proponowany tytuł i opis z tym, co widzisz na metce, zanim wystawisz ogłoszenie na Vinted.',
     ctaButtonText: 'Zacznij z FlipIt',
     ctaFooterText: 'Już używasz FlipIt?',
     ctaFooterLinkText: 'Przejdź do panelu',

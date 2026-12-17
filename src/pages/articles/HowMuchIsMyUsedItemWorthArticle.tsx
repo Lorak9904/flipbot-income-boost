@@ -1,4 +1,4 @@
-import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import { howMuchIsMyUsedItemWorthTranslations } from './translations/how-much-is-my-used-item-worth.translations';
@@ -15,9 +15,8 @@ const keywords = [
 ];
 
 export default function HowMuchIsMyUsedItemWorthArticle() {
-  const t = getTranslations(howMuchIsMyUsedItemWorthTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('usedItemValueGuide', language)}`;
+  const language = usePageLanguage();
+  const t = howMuchIsMyUsedItemWorthTranslations[language];
   const sections = Array.from({ length: 7 }, (_, index) => ({
     heading: t[`section${index + 1}Title`],
     bodyParagraphs: [t[`section${index + 1}Para1`], t[`section${index + 1}Para2`]],
@@ -29,22 +28,8 @@ export default function HowMuchIsMyUsedItemWorthArticle() {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'usedItemValueGuide'}
       keywords={keywords}
-      articleStructuredData={{
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: t.pageTitle,
-        description: t.pageDescription,
-        author: { '@type': 'Organization', name: 'FlipIt', url: 'https://myflipit.live' },
-        publisher: { '@type': 'Organization', name: 'FlipIt' },
-        mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-        datePublished: '2026-07-13',
-        dateModified: '2026-07-13',
-        keywords,
-      }}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

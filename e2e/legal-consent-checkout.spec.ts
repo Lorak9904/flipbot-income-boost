@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { gunzipSync } from 'node:zlib';
 import { verifySocialSessionAndLogout } from './social-session';
 import { buildGoogleLoginPayload } from '../src/lib/legal-acceptance';
 
@@ -169,6 +170,77 @@ const isPostHogRequest = (url: string) => {
   return host === 'eu.i.posthog.com' || host === 'eu.posthog.com' || host === 'posthog.invalid';
 };
 
+for (const [provider, created, consent] of [
+  ['email', true, 'accepted'],
+  ['google', true, 'accepted'],
+  ['facebook', true, 'accepted'],
+  ['google', false, 'accepted'],
+  ['facebook', true, 'essential'],
+] as const) {
+  test(`registration analytics for ${provider} created=${created} consent=${consent}`, async ({ page }) => {
+    const registrations: Record<string, unknown>[] = [];
+    page.on('request', request => {
+      if (!isPostHogRequest(request.url())) return;
+      const body = request.postDataBuffer();
+      if (!body) return;
+      const payload = (body[0] === 0x1f ? gunzipSync(body) : body).toString();
+      const encoded = new URLSearchParams(payload).get('data');
+      const raw = encoded ? Buffer.from(encoded, 'base64').toString() : payload;
+      if (!raw.includes('"registration_completed"')) return;
+      const event = JSON.parse(raw);
+      if (event.event === 'registration_completed') registrations.push(event.properties);
+    });
+    await page.addInitScript(choice => {
+      if (location.hostname !== '127.0.0.1') return;
+      localStorage.setItem('flipit_cookie_consent', choice);
+      // The SDK drops WebDriver events. Simulate a regular visitor on the local fixture only.
+      Object.defineProperty(navigator, 'webdriver', { value: false });
+      Object.defineProperty(navigator, 'userAgent', { value: navigator.userAgent.replace('HeadlessChrome', 'Chrome') });
+      Object.defineProperty(navigator, 'userAgentData', { value: undefined });
+    }, consent);
+    await installMockGoogle(page);
+    await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: {} }));
+    await page.route('**/api/auth/facebook/config/**', route =>
+      route.fulfill({ json: { app_id: '123', version: 'v25.0' } }));
+    await page.route('https://connect.facebook.net/en_US/sdk.js', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.FB={init(){},login(done){done({authResponse:{accessToken:'test-only'}})}};window.fbAsyncInit();`,
+    }));
+    const user = { id: 8, name: 'Test Seller', email: 'seller@example.com', language: 'en', provider };
+    await page.route('**/api/auth/register/', route => route.fulfill({ status: 201, json: user }));
+    await page.route(`**/api/auth/login/${provider}/`, route => route.fulfill({
+      json: { created, userData: user, token: makeJwtToken(), refresh_token: 'refresh' },
+    }));
+
+    await page.goto('/articles/vinted-relisting-tool?token=test-only', { referer: 'https://www.google.com/' });
+    const signup = provider === 'email' || !created;
+    await page.getByRole('link', { name: signup ? 'Sign up' : 'Log in', exact: true }).first().click();
+    if (provider === 'email') {
+      await page.getByLabel('Name', { exact: true }).fill(user.name);
+      await page.getByLabel('Email Address').fill(user.email);
+      await page.getByLabel('Password', { exact: true }).fill('SafePhrase!42');
+      await page.getByRole('button', { name: 'Create Account', exact: true }).click();
+      await expect(page.getByText('Registration successful! You can now log in.')).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: provider === 'google' ? 'Mock Google' : 'Sign in with Facebook' }).first().click();
+      await expect(page).toHaveURL(/\/user\/items/);
+    }
+
+    const shouldCapture = created && consent === 'accepted';
+    await expect.poll(() => registrations.length).toBe(shouldCapture ? 1 : 0);
+    if (shouldCapture) {
+      expect(registrations[0]).toMatchObject({
+        source: 'flipit_web',
+        registration_method: provider,
+        $session_entry_pathname: '/articles/vinted-relisting-tool',
+        $session_entry_referrer: 'https://www.google.com/',
+      });
+      expect(JSON.stringify(registrations[0])).not.toContain(user.email);
+      expect(JSON.stringify(registrations[0])).not.toContain('test-only');
+    }
+  });
+}
+
 test('PostHog stays uninitialized before choice and for essential-only', async ({ page }) => {
   const postHogRequests: string[] = [];
   let essentialRouteObservations = 0;
@@ -246,7 +318,7 @@ test('consented account can withdraw and leaves no identity or later optional re
   )).toBe(1);
   await page.getByRole('button', { name: 'Withdraw optional consent' }).click();
   const requestCountAfterWithdrawal = postHogRequests.length;
-  await page.getByRole('link', { name: 'Pricing', exact: true }).first().click();
+  await page.locator('footer').getByRole('link', { name: 'How It Works', exact: true }).click();
   await page.waitForTimeout(750);
 
   expect(postHogRequests).toHaveLength(requestCountAfterWithdrawal);

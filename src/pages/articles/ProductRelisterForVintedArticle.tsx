@@ -1,6 +1,6 @@
-import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
-import { getRoutePath } from '@/lib/localized-routes';
 import { productRelisterTranslations } from './translations/product-relister-for-vinted.translations';
 import questionContent from './content/product-relister-vinted.questions.json';
 
@@ -20,37 +20,9 @@ const keywords = [
 ];
 
 const ProductRelisterForVintedArticle = () => {
-  const t = getTranslations(productRelisterTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('productRelisterVinted', language)}`;
+  const language = usePageLanguage();
+  const t = productRelisterTranslations[language];
   
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-01-06',
-    dateModified: '2026-07-15',
-    keywords,
-  };
-
   const answerContent = questionContent[language];
   const sections = answerContent.sections;
 
@@ -80,11 +52,8 @@ const ProductRelisterForVintedArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'productRelisterVinted'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

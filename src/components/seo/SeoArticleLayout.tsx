@@ -1,7 +1,9 @@
 import { ReadingLayout } from '@/components/ReadingLayout';
 import { Link } from 'react-router-dom';
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage, getLocalizedPathForLanguage } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getRoutePath, type LocalizedRouteKey } from '@/lib/localized-routes';
+import { getSeoMetadata } from '@/lib/seo-metadata';
 import { MarketingCtaBanner } from '@/components/marketing/MarketingCtaBanner';
 
 interface Section {
@@ -31,11 +33,8 @@ interface CTA {
 
 interface SeoArticleLayoutProps {
   // SEO props
-  title: string;
-  description: string;
-  canonicalUrl: string;
+  routeKey: LocalizedRouteKey;
   keywords: string[];
-  articleStructuredData: Record<string, unknown>;
   
   // Hero props
   heroLabel: string;
@@ -63,11 +62,8 @@ interface SeoArticleLayoutProps {
 }
 
 export const SeoArticleLayout = ({
-  title,
-  description,
-  canonicalUrl,
+  routeKey,
   keywords,
-  articleStructuredData,
   heroLabel,
   heroTitle,
   heroTitleHighlight,
@@ -83,9 +79,25 @@ export const SeoArticleLayout = ({
   highlightsTitle,
   highlights,
 }: SeoArticleLayoutProps) => {
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
+  const { title, description, lastModified, datePublished } = getSeoMetadata(routeKey, language);
+  const canonicalUrl = `https://myflipit.live${getRoutePath(routeKey, language)}`;
+  const publisher = { '@type': 'Organization', name: 'FlipIt', url: 'https://myflipit.live' };
+  const articleStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    author: publisher,
+    publisher,
+    mainEntityOfPage: canonicalUrl,
+    datePublished,
+    dateModified: lastModified,
+    inLanguage: language,
+    keywords,
+  };
   const polish = language === 'pl';
-  const guidesPath = getLocalizedPathForLanguage('/articles', language);
+  const guidesPath = getRoutePath('articles', language);
   const guidesLabel = polish ? 'Poradniki' : 'Seller guides';
   const onThisPage = polish ? 'W tym poradniku' : 'In this guide';
   const highlightsLabel = language === 'pl' ? 'Najważniejsze punkty' : 'Key Points';
@@ -122,6 +134,11 @@ export const SeoArticleLayout = ({
         structuredData={allStructuredData}
         language={language}
       />
+      {import.meta.env.SSR && faqStructuredData && (
+        <script type="application/ld+json" data-seo-prerender
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData).replace(/</g, '\\u003c') }}
+        />
+      )}
 
       <nav aria-label={polish ? 'Ścieżka nawigacji' : 'Breadcrumb'} className="mb-6 text-sm text-muted-foreground">
         <Link to={guidesPath} className="text-clay underline underline-offset-2">{guidesLabel}</Link>

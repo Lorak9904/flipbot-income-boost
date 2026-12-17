@@ -1,7 +1,8 @@
 ﻿import { Link } from 'react-router-dom';
 import { ReadingLayout } from '@/components/ReadingLayout';
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { guideTranslations } from './guide-translations';
 import { MarketingCtaBanner } from '@/components/marketing/MarketingCtaBanner';
 import { getRoutePath } from '@/lib/localized-routes';
@@ -25,8 +26,8 @@ const keywords = [
 ];
 
 const AutomatedResellingPlatformGuide = () => {
-  const t = getTranslations(guideTranslations);
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
+  const t = guideTranslations[language];
   const getLocalized = (path: string) => getLocalizedPathForLanguage(path, language);
 
   const seo = getSeoMetadata('guide', language);
@@ -57,7 +58,7 @@ const AutomatedResellingPlatformGuide = () => {
       '@id': canonicalUrl,
     },
     datePublished: '2025-09-23',
-    dateModified: '2025-09-23',
+    dateModified: seo.lastModified,
     keywords,
   };
 

@@ -3,7 +3,8 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ReadingLayout } from '@/components/ReadingLayout';
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage, type Language } from '@/components/language-utils';
+import type { Language } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
 import type { ReactNode } from 'react';
 
 const SITE_URL = 'https://myflipit.live';
@@ -72,7 +73,7 @@ const markdownComponents: Components = {
 };
 
 export function LegalDocumentPage({ documents, dateModified, afterContent }: LegalDocumentPageProps) {
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
   const copy = documents[language] ?? documents.en;
   const formattedModifiedDate = new Intl.DateTimeFormat(language === 'pl' ? 'pl-PL' : 'en-GB', {
     dateStyle: 'long',
@@ -134,7 +135,7 @@ export function LegalDocumentPage({ documents, dateModified, afterContent }: Leg
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
           {copy.content}
         </ReactMarkdown>
-        {afterContent}
+        {!import.meta.env.SSR && afterContent}
       </ReadingLayout>
     </div>
   );
