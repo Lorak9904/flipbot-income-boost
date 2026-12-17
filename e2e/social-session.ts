@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 export async function verifySocialSessionAndLogout(page: Page) {
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/user\/items$/);
   await page.reload();
   const menuToggle = page.locator('[aria-controls="mobile-navigation"]');
   if (await menuToggle.isVisible()) await menuToggle.click();

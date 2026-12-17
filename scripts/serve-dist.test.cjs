@@ -95,6 +95,44 @@ test('links every published guide from the initial HTML of its localized index',
   }
 });
 
+test('every public route has readable localized HTML before JavaScript runs', async () => {
+  for (const [key, route] of Object.entries(routes)) {
+    if (!route.indexable) continue;
+    for (const language of ['en', 'pl']) {
+      const url = route[language];
+      const { response, body } = await request(url);
+      assert.equal(response.status, 200, url);
+      const main = body.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? '';
+      assert.equal(main.match(/<h1\b/g)?.length, 1, url);
+      assert.ok(body.includes(`<html lang="${language}">`), url);
+      assert.ok(body.includes(`rel="canonical" href="https://myflipit.live${url}"`), url);
+      assert.doesNotMatch(main, /\bundefined\b|\[object Object\]/, url);
+      if (key === 'articles') continue;
+      assert.match(main, /<h2\b/, url);
+      assert.ok(main.match(/<p\b/g)?.length >= 2, url);
+      if (metadata[key].type !== 'article') continue;
+
+      const sections = [...main.matchAll(/<section[^>]*id="guide-section-(\d+)"[^>]*>([\s\S]*?)<\/section>/g)];
+      assert.ok(sections.length >= 2, url);
+      for (const [, id, content] of sections) {
+        assert.ok(main.includes(`href="#guide-section-${id}"`), url);
+        assert.match(content, /<h2[^>]*>[^<]+<\/h2>/, url);
+        assert.match(content, /<p[^>]*>[^<]+<\/p>/, url);
+      }
+      const schemas = [...body.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+        .flatMap(([, json]) => { const data = JSON.parse(json); return data['@graph'] ?? [data]; });
+      const article = schemas.find(item => item['@type'] === 'Article');
+      assert.equal(article.inLanguage, language, url);
+      assert.equal(article.headline, metadata[key][language].title, url);
+      assert.equal(article.dateModified, metadata[key].lastModified, url);
+      assert.ok(article.datePublished <= article.dateModified, url);
+      for (const [, href] of main.matchAll(/href="(\/[^"]*)"/g)) {
+        assert.equal(href.startsWith('/pl/'), language === 'pl', `${url} links to ${href}`);
+      }
+    }
+  }
+});
+
 test('serves route-specific English and Polish public HTML', async () => {
   const pricing = await request('/pricing?source=raw-test');
   assert.equal(pricing.response.status, 200);

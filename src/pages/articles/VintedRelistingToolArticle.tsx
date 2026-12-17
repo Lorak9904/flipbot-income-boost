@@ -1,6 +1,6 @@
-import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
-import { getRoutePath } from '@/lib/localized-routes';
 import { vintedRelistingToolTranslations } from './translations/vinted-relisting-tool.translations';
 
 const keywords = [
@@ -16,37 +16,9 @@ const keywords = [
 ];
 
 const VintedRelistingToolArticle = () => {
-  const t = getTranslations(vintedRelistingToolTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('vintedRelisting', language)}`;
+  const language = usePageLanguage();
+  const t = vintedRelistingToolTranslations[language];
   
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-01-06',
-    dateModified: '2026-07-13',
-    keywords,
-  };
-
   const sections = [
     {
       heading: t.section1Title,
@@ -112,11 +84,8 @@ const VintedRelistingToolArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'vintedRelisting'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

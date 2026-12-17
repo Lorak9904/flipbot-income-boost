@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { socialLoginFrame } from "./social-login-styles";
+import { captureRegistration } from "@/lib/analytics/activation";
 import {
   AuthApiError,
   buildGoogleLoginPayload,
@@ -53,6 +54,7 @@ export default function LoginWithGmail({
 
               const { token, refresh_token, userData } = response.data;
               setUserAndTokens(userData, token, refresh_token);
+              captureRegistration('google', response.data.created);
             } catch (err) {
               const payload = axios.isAxiosError(err) ? err.response?.data : null;
               const code = getAuthErrorCode(payload);

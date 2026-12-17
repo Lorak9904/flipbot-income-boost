@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
 
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '../components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { getRoutePath } from '@/lib/localized-routes';
 import { getSeoMetadata } from '@/lib/seo-metadata';
 import { successStoriesTranslations } from './successstories-translations';
 
 const SuccessStoriesPage = () => {
-  const t = getTranslations(successStoriesTranslations);
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
+  const t = successStoriesTranslations[language];
   const seo = getSeoMetadata('successStories', language);
   const localized = (path: string) => getLocalizedPathForLanguage(path, language);
   const workflows = [

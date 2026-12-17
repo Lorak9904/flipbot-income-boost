@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { googleLogout } from '@react-oauth/google'; // <-- Add this import
+import { captureRegistration } from '@/lib/analytics/activation';
 import {
   AuthApiError,
   currentLegalAcceptance,
@@ -280,9 +281,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new AuthApiError(code || 'registration_failed');
       }
 
-      // Do NOT set user or token after registration
-      // User must log in after registering
-      return await response.json();
+      const account = await response.json();
+      captureRegistration('email', response.status === 201);
+      return account;
     } catch (error) {
       console.error("Registration failed:", error);
       throw error;

@@ -198,9 +198,19 @@ test('listing routes and PostHog URLs never retain item IDs or query strings', (
     properties: {
       $current_url: 'https://myflipit.live/user/items/private-id?token=private',
       $pathname: '/user/items/private-id',
+      $session_entry_url: 'https://myflipit.live/articles/example?token=private',
+      $session_entry_referrer: 'https://www.google.com/search?q=private',
+    },
+    $set_once: {
+      $initial_current_url: 'https://myflipit.live/articles/example?code=private',
+      $initial_referrer: '$direct',
     },
   });
   expect(event.event).toBe('$pageview');
   expect(event.properties.$current_url).toBe('https://myflipit.live/user/items/:item_id');
   expect(event.properties.$pathname).toBe('/user/items/:item_id');
+  expect(event.properties.$session_entry_url).toBe('https://myflipit.live/articles/example');
+  expect(event.properties.$session_entry_referrer).toBe('https://www.google.com/search');
+  expect(event.$set_once.$initial_current_url).toBe('https://myflipit.live/articles/example');
+  expect(event.$set_once.$initial_referrer).toBe('$direct');
 });

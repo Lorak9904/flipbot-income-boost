@@ -7,12 +7,9 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const SITE_URL = 'https://myflipit.live';
-const DEFAULT_LAST_MODIFIED = '2026-07-12';
 const DEFAULT_IMAGE = `${SITE_URL}/flipit-social-preview.png`;
 const routeManifest = require('../src/lib/localized-routes.json');
 const pageMetadata = require('../src/lib/seo-page-metadata.json');
-const productRelisterQuestions = require('../src/pages/articles/content/product-relister-vinted.questions.json');
-const customerProblemArticles = require('../src/pages/articles/content/customer-problem-articles.content.json');
 
 const baseHtmlPath = path.join(DIST_DIR, 'index.html');
 if (!fs.existsSync(baseHtmlPath)) {
@@ -41,7 +38,9 @@ function pagePath(routeKey, language) {
 }
 
 function lastModified(routeKey) {
-  return pageMetadata[routeKey]?.lastModified || DEFAULT_LAST_MODIFIED;
+  const date = pageMetadata[routeKey]?.lastModified;
+  if (!date) throw new Error(`Missing lastModified for ${routeKey}`);
+  return date;
 }
 
 function alternateLinks(routeKey) {
@@ -63,14 +62,8 @@ function stripManagedHead(html) {
     .replace(/\s*<style\s+data-seo-prerender[^>]*>[\s\S]*?<\/style>(?:\s*)/gi, '\n');
 }
 
-function articleAnswerContent(routeKey, language) {
-  return routeKey === 'productRelisterVinted'
-    ? productRelisterQuestions[language]
-    : customerProblemArticles[routeKey]?.[language];
-}
-
 function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
-  const routeType = pageMetadata[routeKey]?.type === 'article' ? 'Article' : 'WebPage';
+  const routeType = pageMetadata[routeKey].datePublished ? 'Article' : 'WebPage';
   const graph = [
     {
       '@type': 'Organization',
@@ -97,7 +90,12 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
       inLanguage: language,
       isPartOf: { '@id': `${SITE_URL}/#website` },
       publisher: { '@id': `${SITE_URL}/#organization` },
-      ...(routeType === 'Article' ? { dateModified: lastModified(routeKey) } : {}),
+      ...(routeType === 'Article' ? {
+        author: { '@id': `${SITE_URL}/#organization` },
+        datePublished: pageMetadata[routeKey].datePublished,
+        dateModified: lastModified(routeKey),
+        mainEntityOfPage: canonicalUrl,
+      } : {}),
     },
   ];
 
@@ -126,22 +124,6 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
     });
   }
 
-  const answerContent = articleAnswerContent(routeKey, language);
-  if (answerContent?.faq?.length) {
-    graph.push({
-      '@type': 'FAQPage',
-      '@id': `${canonicalUrl}#faq`,
-      mainEntity: answerContent.faq.map((item) => ({
-        '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.a,
-        },
-      })),
-    });
-  }
-
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
@@ -165,45 +147,6 @@ function localizedNav(language) {
     .join('');
 }
 
-function answerMarkup(routeKey, language) {
-  const content = articleAnswerContent(routeKey, language);
-  if (!content) return '';
-
-  const highlights = content.highlights?.length
-    ? `
-        <section>
-          <h2>${escapeHtml(content.highlightsTitle)}</h2>
-          <ul>${content.highlights.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-        </section>`
-    : '';
-  const sections = content.sections
-    .map((section) => `
-        <section>
-          <h2>${escapeHtml(section.heading)}</h2>
-          ${section.bodyParagraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}
-        </section>`)
-    .join('');
-  const faqTitle = language === 'pl' ? 'Najczęstsze pytania' : 'Frequently asked questions';
-  const faq = `
-        <section>
-          <h2>${escapeHtml(faqTitle)}</h2>
-          ${content.faq.map((item) => `<h3>${escapeHtml(item.q)}</h3><p>${escapeHtml(item.a)}</p>`).join('')}
-        </section>`;
-  const sources = `
-        <section>
-          <h2>${escapeHtml(content.sourcesTitle)}</h2>
-          <ul>${content.sources.map((source) => `<li><a href="${escapeHtml(source.href)}">${escapeHtml(source.text)}</a></li>`).join('')}</ul>
-        </section>`;
-  const relatedLinks = content.relatedLinks?.length
-    ? `
-        <section>
-          <h2>${escapeHtml(content.relatedLinksTitle)}</h2>
-          <ul>${content.relatedLinks.map((link) => `<li><a href="${escapeHtml(pagePath(link.routeKey, language))}">${escapeHtml(link.text)}</a></li>`).join('')}</ul>
-        </section>`
-    : '';
-  return `${highlights}${sections}${faq}${relatedLinks}${sources}`;
-}
-
 function articleIndexMarkup(language) {
   const links = Object.entries(routeManifest.routes)
     .filter(([key, route]) => route.indexable && pageMetadata[key]?.type === 'article')
@@ -214,22 +157,23 @@ function articleIndexMarkup(language) {
   return `<ul>${links.join('')}</ul>`;
 }
 
-function fallbackMarkup(routeKey, language, metadata) {
+function fallbackMarkup(routeKey, language, metadata, renderPublic) {
+  const summary = `
+        <h1>${escapeHtml(metadata.title.replace(/\s*\|\s*FlipIt$/i, ''))}</h1>
+        <p>${escapeHtml(metadata.description)}</p>`;
+  const page = routeKey === 'articles'
+    ? summary + articleIndexMarkup(language)
+    : renderPublic(routeKey, language, summary);
   const navLabel = language === 'pl' ? 'Główna nawigacja' : 'Primary navigation';
   return `
     <div id="seo-prerender" class="seo-prerender">
       <header><a class="seo-prerender__brand" href="${pagePath('home', language)}"><img src="/brand/folded-palm.svg" width="32" height="28" alt="" />FlipIt</a></header>
-      <main>
-        <h1>${escapeHtml(metadata.title.replace(/\s*\|\s*FlipIt$/i, ''))}</h1>
-        <p>${escapeHtml(metadata.description)}</p>
-        ${answerMarkup(routeKey, language)}
-        ${routeKey === 'articles' ? articleIndexMarkup(language) : ''}
-      </main>
+      <main>${page}</main>
       <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}<a href="${pagePath(routeKey, language === 'pl' ? 'en' : 'pl')}">${language === 'pl' ? 'English' : 'Polski'}</a></nav>
     </div>`;
 }
 
-function buildPage(routeKey, language) {
+function buildPage(routeKey, language, renderPublic) {
   const metadata = pageMetadata[routeKey]?.[language];
   if (!metadata) throw new Error(`Missing SEO metadata for ${routeKey}.${language}`);
 
@@ -245,7 +189,7 @@ function buildPage(routeKey, language) {
     <meta name="description" content="${escapeHtml(metadata.description)}" />
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     ${alternates.map((item) => `<link rel="alternate" hreflang="${item.language}" href="${escapeHtml(item.url)}" />`).join('\n    ')}
-    <meta property="og:type" content="${pageMetadata[routeKey]?.type === 'article' ? 'article' : 'website'}" />
+    <meta property="og:type" content="${pageMetadata[routeKey].datePublished ? 'article' : 'website'}" />
     <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(metadata.description)}" />
@@ -260,18 +204,22 @@ function buildPage(routeKey, language) {
     <script type="application/ld+json" data-seo-prerender>${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>
     <style data-seo-prerender>
       .seo-prerender{min-height:100vh;background:#efede7;color:#252524;font:16px/1.6 Inter,system-ui,sans-serif}
-      .seo-prerender header,.seo-prerender main,.seo-prerender nav{padding-inline:max(1rem,calc((100vw - 72rem)/2))}
-      .seo-prerender header{display:flex;min-height:56px;align-items:center;background:#181818}
+      .seo-prerender>header,.seo-prerender>main,.seo-prerender>nav{padding-inline:max(1rem,calc((100vw - 72rem)/2))}
+      .seo-prerender>header{display:flex;min-height:56px;align-items:center;background:#181818}
       .seo-prerender__brand{display:inline-flex;align-items:center;gap:8px;color:#f3f4ee;font-size:1.25rem;font-weight:700;text-decoration:none}
-      .seo-prerender main{box-sizing:content-box;max-width:44rem;padding-block:2rem}
-      .seo-prerender h1{font-size:clamp(2rem,4vw,2.5rem);line-height:1.2;font-weight:700}.seo-prerender p{color:#625f58}
-      .seo-prerender nav{display:flex;flex-wrap:wrap;gap:1rem;padding-block:1.5rem}.seo-prerender nav a,.seo-prerender main a{color:#854c3c;text-decoration:underline}
+      .seo-prerender>main{box-sizing:content-box;max-width:44rem;padding-block:2rem}
+      .seo-prerender>main>h1{font-size:clamp(2rem,4vw,2.5rem);line-height:1.2;font-weight:700}.seo-prerender>main>p{color:#625f58}
+      .seo-prerender>nav{display:flex;flex-wrap:wrap;gap:1rem;padding-block:1.5rem}.seo-prerender>nav a,.seo-prerender>main:not(:has(> .container)) a{color:#854c3c;text-decoration:underline}
+      .seo-prerender>main:has(> .container){max-width:none;padding-inline:0}
+      .seo-prerender>main:not(:has(> .container)) :is(h2,h3,dt){font-weight:600;margin-top:1.25rem}
+      .seo-prerender>main:not(:has(> .container)) h2{font-size:1.25rem}
+      .seo-prerender>main:not(:has(> .container)) :is(p,li,dd){margin-block:.5rem}
     </style>`;
 
   let html = stripManagedHead(baseHtml)
     .replace(/<html\s+lang=["'][^"']*["']>/i, `<html lang="${language}">`)
-    .replace('</head>', `${managedHead}\n  </head>`);
-  html = html.replace('<div id="root"></div>', `${fallbackMarkup(routeKey, language, metadata)}\n    <div id="root"></div>`);
+    .replace('</head>', () => `${managedHead}\n  </head>`);
+  html = html.replace('<div id="root"></div>', () => `${fallbackMarkup(routeKey, language, metadata, renderPublic)}\n    <div id="root"></div>`);
   return html;
 }
 
@@ -300,7 +248,7 @@ function buildAppShell() {
     <meta name="robots" content="noindex, nofollow" />`;
   return stripManagedHead(baseHtml)
     .replace(/<html\s+lang=["'][^"']*["']>/i, '<html lang="en">')
-    .replace('</head>', `${managedHead}\n  </head>`);
+    .replace('</head>', () => `${managedHead}\n  </head>`);
 }
 
 function buildSitemap() {
@@ -316,23 +264,31 @@ function buildSitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
-let pageCount = 0;
-for (const [routeKey, definition] of Object.entries(routeManifest.routes)) {
-  if (!definition.indexable || definition.en.includes(':') || !pageMetadata[routeKey]) continue;
-  for (const language of ['en', 'pl']) {
-    writePage(definition[language], buildPage(routeKey, language));
-    pageCount += 1;
+async function prerender() {
+  const { renderPublic } = await import('../dist-ssr/render-public.js');
+  let pageCount = 0;
+  for (const [routeKey, definition] of Object.entries(routeManifest.routes)) {
+    if (!definition.indexable || definition.en.includes(':')) continue;
+    for (const language of ['en', 'pl']) {
+      writePage(definition[language], buildPage(routeKey, language, renderPublic));
+      pageCount += 1;
+    }
   }
+
+  for (const alias of routeManifest.legacyAliases) {
+    writePage(alias.path, buildLegacyAlias(alias));
+  }
+
+  fs.writeFileSync(path.join(DIST_DIR, 'app.html'), buildAppShell(), 'utf8');
+
+  const sitemap = buildSitemap();
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemap, 'utf8');
+  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemap, 'utf8');
+
+  console.log(`Prerendered ${pageCount} localized public pages and ${routeManifest.legacyAliases.length} legacy redirects.`);
 }
 
-for (const alias of routeManifest.legacyAliases) {
-  writePage(alias.path, buildLegacyAlias(alias));
-}
-
-fs.writeFileSync(path.join(DIST_DIR, 'app.html'), buildAppShell(), 'utf8');
-
-const sitemap = buildSitemap();
-fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemap, 'utf8');
-fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemap, 'utf8');
-
-console.log(`Prerendered ${pageCount} localized public pages and ${routeManifest.legacyAliases.length} legacy redirects.`);
+prerender().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

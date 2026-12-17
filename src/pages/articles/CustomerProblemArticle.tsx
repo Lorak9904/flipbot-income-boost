@@ -1,4 +1,4 @@
-import { getCurrentLanguage } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import {
@@ -11,45 +11,13 @@ interface CustomerProblemArticleProps {
 }
 
 const CustomerProblemArticle = ({ articleKey }: CustomerProblemArticleProps) => {
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
   const content = getCustomerProblemArticleContent(articleKey, language);
-  const canonicalUrl = `https://myflipit.live${getRoutePath(articleKey, language)}`;
-
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: content.pageTitle.replace(/\s*\|\s*FlipIt$/i, ''),
-    description: content.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-08-20',
-    dateModified: '2026-08-20',
-    inLanguage: language,
-    keywords: content.keywords,
-  };
 
   return (
     <SeoArticleLayout
-      title={content.pageTitle}
-      description={content.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={articleKey}
       keywords={content.keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={content.heroLabel}
       heroTitle={content.heroTitle}
       heroTitleHighlight={content.heroTitleHighlight}

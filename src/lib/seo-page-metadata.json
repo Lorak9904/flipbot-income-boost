@@ -1,128 +1,154 @@
 {
   "home": {
-    "lastModified": "2026-12-03",
+    "lastModified": "2026-12-17",
     "en": { "title": "AI Crosslisting for Marketplace Sellers | FlipIt", "description": "Create marketplace-specific listing drafts from product photos, review every detail, and use the actions currently available for each provider." },
     "pl": { "title": "Crosslisting i ogłoszenia z AI dla sprzedawców | FlipIt", "description": "Twórz ze zdjęć szkice dopasowane do platform, sprawdzaj wszystkie dane i korzystaj z operacji dostępnych dla danego dostawcy." }
   },
   "guide": {
+    "lastModified": "2026-12-17",
+    "datePublished": "2025-09-23",
     "en": { "title": "Marketplace Automation Guide for Resellers | FlipIt", "description": "A practical guide to AI-assisted listing drafts, crosslisting, category mapping, pricing, and seller-approved marketplace workflows." },
     "pl": { "title": "Przewodnik po automatyzacji sprzedaży online | FlipIt", "description": "Praktyczny przewodnik po szkicach z AI, crosslistingu, dopasowaniu kategorii, cenach i publikacji zatwierdzanej przez sprzedawcę." }
   },
   "articles": {
-    "lastModified": "2026-12-03",
+    "lastModified": "2026-12-17",
     "en": { "title": "Marketplace Selling Guides | FlipIt", "description": "Practical guides to catalogue expansion, batch listing, marketplace fields, pricing, inventory safety, and review-first selling workflows." },
     "pl": { "title": "Poradniki sprzedaży na marketplace | FlipIt", "description": "Praktyczne poradniki o rozwoju katalogu, wystawianiu partiami, polach platform, wycenie, stanach i sprawdzaniu ofert." }
   },
   "priceChecker": {
     "type": "tool",
-    "lastModified": "2026-07-13",
+    "lastModified": "2026-12-17",
     "en": { "title": "Free Used Item Price Checker | FlipIt", "description": "Estimate a used item price from comparable active eBay listings. Search by details or photo, remove weak matches, and review the median asking price." },
     "pl": { "title": "Darmowa wycena używanych przedmiotów | FlipIt", "description": "Sprawdź cenę używanego przedmiotu na podstawie podobnych aktywnych ofert eBay. Wyszukaj po opisie lub zdjęciu i zobacz medianę cen." }
   },
   "vintedRelisting": {
+    "datePublished": "2026-01-06",
     "type": "article",
-    "lastModified": "2026-07-13",
-    "en": { "title": "Vinted Relisting Tool: Prepare a Better Draft | FlipIt", "description": "Review an older Vinted listing, prepare a clearer draft, and check photos, category, condition, price, and duplicates before publishing." },
-    "pl": { "title": "Odświeżanie ogłoszeń Vinted: przygotuj lepszy szkic | FlipIt", "description": "Sprawdź starsze ogłoszenie Vinted, przygotuj czytelniejszy szkic i skontroluj zdjęcia, kategorię, stan, cenę oraz duplikaty." }
+    "lastModified": "2026-12-17",
+    "en": { "title": "Vinted Relisting Tool – Should You Edit or Relist? | FlipIt", "description": "See how to refresh an unsold Vinted listing with a better title, photos and measurements. Check for duplicates and make the changes yourself on Vinted." },
+    "pl": { "title": "Jak odświeżyć ogłoszenie na Vinted bez duplikatów? | FlipIt", "description": "Sprawdź, kiedy wystarczy edycja ogłoszenia na Vinted. Zobacz, jak poprawić tytuł, zdjęcia i opis na przykładzie kurtki. Zmiany wprowadzasz na Vinted." }
   },
   "crosslistVintedFacebook": {
+    "lastModified": "2026-12-17",
+    "datePublished": "2026-01-06",
     "type": "article",
     "en": { "title": "How to Cross-list Vinted to Facebook Marketplace Manually | FlipIt", "description": "Adapt Vinted item details for Facebook Marketplace, then publish manually. FlipIt does not currently publish to Facebook." },
     "pl": { "title": "Jak ręcznie zrobić crosslisting z Vinted na Facebook Marketplace | FlipIt", "description": "Dopasuj dane produktu z Vinted do Facebook Marketplace, a potem opublikuj ręcznie. FlipIt obecnie nie publikuje na Facebooku." }
   },
   "productRelisterVinted": {
+    "datePublished": "2026-01-06",
     "type": "article",
-    "lastModified": "2026-07-15",
-    "en": { "title": "Product Relister for Vinted: Prepare a Draft | FlipIt", "description": "Prepare and review a Vinted draft in FlipIt, then complete publication manually in Vinted. The connection is session-based, not an official API." },
-    "pl": { "title": "Jak przygotować szkic ogłoszenia Vinted | FlipIt", "description": "Przygotuj i sprawdź szkic w FlipIt, a publikację dokończ ręcznie w Vinted. Połączenie jest sesyjne, a nie przez oficjalne API." }
+    "lastModified": "2026-12-17",
+    "en": { "title": "Product Relister for Vinted – From Photos to Draft | FlipIt", "description": "Prepare a Vinted draft from your own photos or product details you enter manually. Check size, condition and parcel size, then publish on Vinted yourself." },
+    "pl": { "title": "Jak przygotować szkic ogłoszenia na Vinted ze zdjęć | FlipIt", "description": "Przygotuj szkic Vinted z własnych zdjęć lub ręcznie podanych danych produktu. Sprawdź rozmiar, stan i wielkość paczki. Ogłoszenie wystawiasz na Vinted." }
   },
   "sellOnAllegro": {
+    "lastModified": "2026-12-17",
+    "datePublished": "2026-02-01",
     "type": "article",
     "en": { "title": "How to Sell on Allegro: Listing Workflow Guide | FlipIt", "description": "Prepare clearer Allegro offers with the right category, required product details, pricing context, and seller approval before publication." },
     "pl": { "title": "Jak sprzedawać na Allegro: praktyczny poradnik | FlipIt", "description": "Przygotuj czytelne oferty Allegro z właściwą kategorią, wymaganymi danymi produktu, ceną i kontrolą przed publikacją." }
   },
   "priceForEbay": {
+    "datePublished": "2026-06-13",
     "type": "article",
-    "lastModified": "2026-07-13",
+    "lastModified": "2026-12-17",
     "en": { "title": "How to Price Items for eBay | FlipIt", "description": "Compare relevant active eBay listings, remove weak matches, and use median asking price as a practical starting point before listing." },
     "pl": { "title": "Jak wycenić przedmiot na eBay | FlipIt", "description": "Porównaj trafne aktywne oferty eBay, odrzuć słabe dopasowania i użyj mediany cen ofertowych jako punktu wyjścia." }
   },
   "ebayActiveVsSold": {
+    "datePublished": "2026-06-13",
     "type": "article",
-    "lastModified": "2026-07-13",
+    "lastModified": "2026-12-17",
     "en": { "title": "eBay Active Listings vs Sold Prices | FlipIt", "description": "Understand what active and sold eBay listings tell you, where each signal can mislead, and how to use both when pricing an item." },
     "pl": { "title": "Aktywne oferty eBay a ceny sprzedaży | FlipIt", "description": "Sprawdź, co pokazują aktywne i zakończone oferty eBay, kiedy mogą mylić i jak wykorzystać oba źródła przy wycenie." }
   },
   "usedItemValueGuide": {
+    "datePublished": "2026-07-13",
     "type": "article",
-    "lastModified": "2026-07-13",
+    "lastModified": "2026-12-17",
     "en": { "title": "How Much Is My Used Item Worth? | FlipIt", "description": "Learn how to price a used phone, laptop, chair, jewellery or another second-hand item with relevant active listings and condition context." },
     "pl": { "title": "Ile wart jest używany przedmiot? | FlipIt", "description": "Sprawdź, jak wycenić używany telefon, laptop, krzesło, biżuterię lub inną rzecz na podstawie trafnych aktywnych ofert i stanu." }
   },
   "olxCountryAutomation": {
+    "lastModified": "2026-12-17",
+    "datePublished": "2026-06-15",
     "type": "article",
     "en": { "title": "OLX Listing Automation by Country | FlipIt", "description": "See how OLX account and listing workflows differ by country and how to prepare offers without losing seller control." },
     "pl": { "title": "Automatyzacja ogłoszeń OLX w różnych krajach | FlipIt", "description": "Zobacz, czym różnią się konta i procesy OLX w poszczególnych krajach oraz jak przygotowywać oferty z kontrolą sprzedawcy." }
   },
   "etsyListingTool": {
+    "lastModified": "2026-12-17",
+    "datePublished": "2026-06-26",
     "type": "article",
     "en": { "title": "Etsy Listing Draft Tool | FlipIt", "description": "Prepare an Etsy listing draft for review. Etsy uses an official API beta workflow and requires configured FlipIt OAuth before provider actions are available." },
     "pl": { "title": "Narzędzie do szkiców ofert Etsy | FlipIt", "description": "Przygotuj szkic Etsy do sprawdzenia. Integracja beta korzysta z oficjalnego API i wymaga konfiguracji OAuth FlipIt." }
   },
   "shopifyToAllegro": {
+    "datePublished": "2026-08-20",
     "type": "article",
     "lastModified": "2026-08-20",
     "en": { "title": "Shopify to Allegro: Move Products Without Re-entering Data | FlipIt", "description": "Learn how to move selected Shopify or WooCommerce products to Allegro without rebuilding every offer, and where review and stock sync still matter." },
     "pl": { "title": "Shopify i WooCommerce na Allegro: jak przenieść produkty | FlipIt", "description": "Jak przenieść wybrane produkty z Shopify lub WooCommerce na Allegro bez przepisywania ofert oraz gdzie nadal potrzebna jest kontrola danych i stanów." }
   },
   "bulkMarketplaceListings": {
+    "datePublished": "2026-08-20",
     "type": "article",
     "lastModified": "2026-08-20",
     "en": { "title": "Bulk Marketplace Listings Without Copying Every Product | FlipIt", "description": "Learn how to prepare marketplace listings in controlled batches, validate missing fields and avoid multiplying catalogue errors." },
     "pl": { "title": "Masowe wystawianie ofert na marketplace | FlipIt", "description": "Jak przygotować oferty partiami, sprawdzić brakujące pola i nie powielać błędów w całym katalogu produktów." }
   },
   "reuseProductCatalogue": {
+    "datePublished": "2026-08-20",
     "type": "article",
     "lastModified": "2026-08-20",
     "en": { "title": "Reuse One Product Catalogue Across Marketplaces | FlipIt", "description": "Separate shared product facts from marketplace-specific fields so one catalogue can support Allegro, eBay, Etsy and other channels." },
     "pl": { "title": "Jeden katalog produktów na wielu marketplace'ach | FlipIt", "description": "Oddziel wspólne dane produktu od pól wymaganych przez platformy, aby jeden katalog mógł zasilać Allegro, eBay, Etsy i inne kanały." }
   },
   "stockSyncAcrossChannels": {
+    "datePublished": "2026-08-20",
     "type": "article",
     "lastModified": "2026-08-20",
     "en": { "title": "Stock Sync Across Marketplaces: Avoid Overselling | FlipIt", "description": "Learn how a clear stock authority, stable SKUs, webhooks, polling and sold-state rules reduce overselling across shops and marketplaces." },
     "pl": { "title": "Synchronizacja stanów między marketplace'ami | FlipIt", "description": "Jak ograniczyć podwójną sprzedaż dzięki jednemu źródłu stanu, stabilnym SKU, webhookom, odpytywaniu API i jasnym regułom dla sprzedanych produktów." }
   },
   "howItWorks": {
+    "lastModified": "2026-12-17",
     "en": { "title": "How FlipIt Crosslisting Works", "description": "See how FlipIt turns product photos into marketplace-specific drafts that you review and approve before publishing." },
     "pl": { "title": "Jak działa crosslisting w FlipIt", "description": "Zobacz, jak FlipIt zmienia zdjęcia produktu w szkice dopasowane do platform, które sprawdzasz i zatwierdzasz przed publikacją." }
   },
   "successStories": {
+    "lastModified": "2026-12-17",
     "en": { "title": "Seller Workflows | FlipIt", "description": "Explore practical ways to prepare, review, and manage marketplace listing drafts with FlipIt." },
     "pl": { "title": "Procesy sprzedawcy | FlipIt", "description": "Zobacz praktyczne sposoby przygotowania, sprawdzania i zarządzania szkicami ogłoszeń w FlipIt." }
   },
   "pricing": {
-    "lastModified": "2026-12-03",
+    "lastModified": "2026-12-17",
     "en": { "title": "FlipIt Pricing for Marketplace Sellers", "description": "Compare FlipIt plan limits, AI image credits, billing cycles, and provider-dependent marketplace workflows before choosing a plan." },
     "pl": { "title": "Cennik FlipIt dla sprzedawców online", "description": "Porównaj limity planów FlipIt, kredyty na zdjęcia AI, okresy rozliczeniowe i operacje zależne od integracji." }
   },
   "faq": {
+    "lastModified": "2026-12-17",
     "en": { "title": "FlipIt FAQ: Crosslisting and Marketplace Workflows", "description": "Answers about supported marketplaces, AI-generated drafts, seller approval, account connections, payments, privacy, and current product limits." },
     "pl": { "title": "FAQ FlipIt: crosslisting i obsługa marketplace", "description": "Odpowiedzi o obsługiwanych platformach, szkicach z AI, akceptacji sprzedawcy, połączeniach kont, płatnościach i ograniczeniach." }
   },
   "getStarted": {
+    "lastModified": "2026-12-17",
     "en": { "title": "Get Started with FlipIt", "description": "Create your FlipIt account, connect a supported marketplace, prepare your first listing draft, and review it before publication." },
     "pl": { "title": "Zacznij korzystać z FlipIt", "description": "Załóż konto FlipIt, połącz obsługiwaną platformę, przygotuj pierwszy szkic ogłoszenia i sprawdź go przed publikacją." }
   },
   "terms": {
+    "lastModified": "2026-06-28",
     "en": { "title": "Terms of Service | FlipIt", "description": "Terms for FlipIt accounts, marketplace connections, AI-assisted drafts, seller responsibility, billing, and support." },
     "pl": { "title": "Regulamin | FlipIt", "description": "Zasady korzystania z FlipIt: konto, połączenia z platformami, szkice z AI, odpowiedzialność sprzedawcy, płatności i wsparcie." }
   },
   "privacy": {
+    "lastModified": "2026-07-21",
     "en": { "title": "Privacy Policy | FlipIt", "description": "How FlipIt handles account data, marketplace credentials, listing content, AI processing, payments, analytics, cookies, and user rights." },
     "pl": { "title": "Polityka prywatności | FlipIt", "description": "Jak FlipIt przetwarza dane konta, dostęp do platform, treści ogłoszeń, AI, płatności, analitykę, cookies i prawa użytkownika." }
   },
   "cookies": {
+    "lastModified": "2026-07-21",
     "en": { "title": "Cookie Policy | FlipIt", "description": "How FlipIt uses essential storage, optional analytics, session replay, live chat, authentication, and third-party services." },
     "pl": { "title": "Polityka cookies | FlipIt", "description": "Jak FlipIt używa niezbędnych danych przeglądarki, opcjonalnej analityki, nagrań sesji, czatu, logowania i usług zewnętrznych." }
   }

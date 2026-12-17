@@ -1,4 +1,5 @@
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import { ebayActiveListingsVsSoldPricesTranslations } from './translations/ebay-active-listings-vs-sold-prices.translations';
@@ -15,36 +16,8 @@ const keywords = [
 ];
 
 const EbayActiveListingsVsSoldPricesArticle = () => {
-  const t = getTranslations(ebayActiveListingsVsSoldPricesTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('ebayActiveVsSold', language)}`;
-
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-06-13',
-    dateModified: '2026-07-13',
-    keywords,
-  };
+  const language = usePageLanguage();
+  const t = ebayActiveListingsVsSoldPricesTranslations[language];
 
   const sections = [
     {
@@ -97,7 +70,7 @@ const EbayActiveListingsVsSoldPricesArticle = () => {
       text: t.relatedLink3,
       href: getLocalizedPathForLanguage('/articles/cross-list-vinted-to-facebook-marketplace', language),
     },
-    { text: t.relatedLink4, href: '/automated-reselling-platform-guide' },
+    { text: t.relatedLink4, href: getRoutePath('guide', language) },
   ];
 
   const cta = {
@@ -114,11 +87,8 @@ const EbayActiveListingsVsSoldPricesArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'ebayActiveVsSold'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

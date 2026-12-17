@@ -1,6 +1,7 @@
 import { ListingWalkthrough } from '@/components/marketing/ListingWalkthrough';
 import { SEOHead } from '@/components/SEOHead';
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '../components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { getStartedTranslations } from './getstarted-translations';
 import { getRoutePath } from '@/lib/localized-routes';
 import { getSeoMetadata } from '@/lib/seo-metadata';
@@ -21,8 +22,8 @@ const keywords = [
 ];
 
 const GetStartedPage = () => {
-  const t = getTranslations(getStartedTranslations);
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
+  const t = getStartedTranslations[language];
 
   const seo = getSeoMetadata('getStarted', language);
   const pageTitle = seo?.title ?? t.pageTitle;

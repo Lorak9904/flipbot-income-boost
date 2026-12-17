@@ -1,4 +1,5 @@
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import { olxCountryAccountsTranslations } from './translations/olx-country-accounts.translations';
@@ -17,36 +18,8 @@ const keywords = [
 ];
 
 const OlxCountryAccountsArticle = () => {
-  const t = getTranslations(olxCountryAccountsTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('olxCountryAutomation', language)}`;
-
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-06-15',
-    dateModified: '2026-06-15',
-    keywords,
-  };
+  const language = usePageLanguage();
+  const t = olxCountryAccountsTranslations[language];
 
   const sections = [
     {
@@ -82,7 +55,7 @@ const OlxCountryAccountsArticle = () => {
 
   const relatedLinks = [
     { text: t.relatedLink1, href: getLocalizedPathForLanguage('/how-it-works', language) },
-    { text: t.relatedLink2, href: '/automated-reselling-platform-guide' },
+    { text: t.relatedLink2, href: getRoutePath('guide', language) },
     {
       text: t.relatedLink3,
       href: getLocalizedPathForLanguage('/articles/vinted-relisting-tool', language),
@@ -110,11 +83,8 @@ const OlxCountryAccountsArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'olxCountryAutomation'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

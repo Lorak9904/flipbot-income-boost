@@ -26,11 +26,11 @@ export const crossListVintedFbTranslations: Translations = {
     section1Para1: 'Crosslisting means preparing the same item for more than one marketplace. Each destination still has its own category, price, delivery, and policy requirements.',
     section1Para2: 'FlipIt can help prepare reusable listing copy. It does not make Vinted and Facebook equivalent, and it does not remove the need to review each destination separately.',
     
-    section2Title: 'Why Cross List Vinted to Facebook?',
+    section2Title: 'How to adapt a listing for local pickup',
     section2Para1: 'The two marketplaces use different listing forms and buyer flows. A description that works on Vinted may still need a different category, location, delivery choice, or price on Facebook Marketplace.',
-    section2Para2: 'Treat the second listing as a separate publication decision. Crosslisting does not guarantee visibility, enquiries, or a sale.',
+    section2Para2: 'Suppose your Vinted listing says “Black backpack, 20 L, small mark on the front pocket”. Keep the capacity, the mark and the photo that shows it. If you offer local pickup, add the area and collection times on Facebook. Leave out Vinted shipping instructions.',
     
-    section3Title: 'The manual Facebook step',
+    section3Title: 'How to publish the second listing on Facebook Marketplace',
     section3Para1: 'Prepare the Facebook title, description, category, price, photos, location, and delivery details, then enter them in Facebook Marketplace yourself.',
     section3Para2: 'Updates and sold-state changes are not synchronized between Vinted and Facebook. Keep both listings accurate and close stale offers manually.',
     
@@ -94,12 +94,12 @@ export const crossListVintedFbTranslations: Translations = {
     section1Para1: 'Crosslisting oznacza przygotowanie tego samego produktu dla więcej niż jednej platformy. Każde miejsce ma własne wymagania dotyczące kategorii, ceny, dostawy i treści.',
     section1Para2: 'FlipIt może pomóc przygotować dane do ponownego użycia. Nie sprawia jednak, że Vinted i Facebook działają tak samo, dlatego każdą ofertę trzeba sprawdzić osobno.',
     
-    section2Title: 'Dlaczego crosslistować z Vinted na Facebook?',
+    section2Title: 'Jak dostosować opis do odbioru osobistego?',
     section2Para1: 'Obie platformy mają inne formularze i ścieżki kupującego. Opis z Vinted może wymagać innej kategorii, lokalizacji, formy dostawy lub ceny na Facebook Marketplace.',
-    section2Para2: 'Drugą ofertę traktuj jako osobną decyzję. Crosslisting nie gwarantuje widoczności, wiadomości od kupujących ani sprzedaży.',
+    section2Para2: 'Załóżmy, że na Vinted sprzedajesz „Czarny plecak 20 l z małą plamką na przedniej kieszeni”. Zostaw pojemność, informację o plamce i zdjęcie, na którym ją widać. Jeśli proponujesz odbiór osobisty, na Facebooku dopisz dzielnicę i dogodne godziny odbioru. Pomiń instrukcje wysyłki przez Vinted.',
     
-    section3Title: 'Ręczny krok na Facebooku',
-    section3Para1: 'Przygotuj tytuł, opis, kategorię, cenę, zdjęcia, lokalizację i dostawę, a następnie wpisz te dane samodzielnie w Facebook Marketplace.',
+    section3Title: 'Jak opublikować drugie ogłoszenie na Facebook Marketplace?',
+    section3Para1: 'Na Facebook Marketplace dodaj zdjęcia, wpisz tytuł, opis i cenę. Wybierz kategorię, ustaw lokalizację i sposób dostawy. Przed publikacją sprawdź, czy wszystkie informacje są aktualne.',
     section3Para2: 'Zmiany i status sprzedaży nie synchronizują się między Vinted a Facebookiem. Aktualizuj obie oferty i ręcznie zamykaj nieaktualne ogłoszenia.',
     
     section4Title: 'Co FlipIt obsługuje dzisiaj',

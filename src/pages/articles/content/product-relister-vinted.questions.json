@@ -4,15 +4,15 @@
       {
         "heading": "What is a Vinted relister?",
         "bodyParagraphs": [
-          "A Vinted relister helps you prepare a fresh Vinted listing from product details and photos you already have. It should create a draft, flag missing Vinted fields, and leave the final category, condition, price, and publication decision to you.",
-          "Use it when an older item needs a clearer listing or when you are moving the same product from another marketplace. The useful part is not copying everything blindly; it is turning one set of product facts into a Vinted-ready draft you can check before it goes live."
+          "A product relister for Vinted helps you turn photos and details you already own into a new listing draft. In FlipIt, start with the photos or enter the details yourself. Check the suggested title, description and category before filling in the listing on Vinted.",
+          "For example, if you have already photographed a pair of trainers for eBay, keep the full pair in the first shot. Add close-ups of the size label, the soles and any marks. These photos give you a starting point for the draft."
         ]
       },
       {
         "heading": "Can you move a listing from eBay, OLX, or Facebook Marketplace to Vinted?",
         "bodyParagraphs": [
-          "Yes, but treat it as a new Vinted draft rather than a blind copy. Reuse facts you already know about the item, then match them to Vinted's category, brand, condition, size, color, price, and parcel fields.",
-          "Marketplace data is not interchangeable. An eBay condition code, an OLX category, or a Facebook description may mean something different on Vinted, so each destination draft needs a final check before publication."
+          "You can reuse your own photos and manually enter facts from a listing on another marketplace. FlipIt does not publish to Vinted. You choose the category, brand, condition, size, colour, price and parcel details in Vinted.",
+          "Suppose your old listing says “White trainers, size 6”. Look at the tongue label to check which sizing system it uses. If the label reads EU 39, use “White leather trainers, EU 39” only if you can also confirm the material. Describe visible heel wear and show it in a photo."
         ]
       },
       {
@@ -25,8 +25,8 @@
       {
         "heading": "Can you bulk upload listings to Vinted?",
         "bodyParagraphs": [
-          "Vinted's current help and catalog rules describe adding each item separately and keeping one listing per item. A batch workflow can still prepare many drafts, find missing information, and queue approved work, but it should not skip item-by-item review or create identical active listings.",
-          "For a larger transfer, the practical flow is: import the source listings, prepare Vinted-specific fields, review the exceptions, then publish only the drafts that are complete."
+          "You can prepare a batch of drafts in FlipIt. Publication on Vinted is manual. Check each item against its own photos and keep one listing per item.",
+          "For three pairs of similar shoes, keep each pair’s label and sole photos together. Compare the size and wear on each pair before you copy any details into Vinted. A repeated title is easy to spot, but a copied size can go unnoticed."
         ]
       },
       {
@@ -47,7 +47,7 @@
         "heading": "What should you check before publishing?",
         "bodyParagraphs": [
           "Confirm the destination category, every required field, the selected brand, condition, size, color, parcel size, price, and the photos that will actually be uploaded. A marketplace should show as ready only after its own requirements have been verified.",
-          "That final review is where a relisting tool earns trust: it should make missing information obvious, not hide it behind a generic success message."
+          "Pack the trainers in the box you intend to use and check its size against the parcel options. Look at the final Vinted preview to make sure the title, size field and label photo all say EU 39 before you publish."
         ]
       }
     ],
@@ -86,15 +86,15 @@
       {
         "heading": "Czym jest narzędzie do ponownego wystawiania na Vinted?",
         "bodyParagraphs": [
-          "Takie narzędzie pomaga przygotować nowy szkic oferty Vinted na podstawie zdjęć i danych produktu, które już masz. Powinno wskazać brakujące pola Vinted, ale decyzję o kategorii, stanie, cenie i publikacji zostawić Tobie.",
-          "Ma sens, gdy chcesz odświeżyć starszą ofertę albo przenieść ten sam produkt z innego marketplace'u. Nie chodzi o bezmyślne kopiowanie danych, tylko o przygotowanie szkicu Vinted, który sprawdzisz przed wystawieniem."
+          "W FlipIt przygotujesz szkic ogłoszenia na Vinted z własnych zdjęć lub informacji, które wpiszesz ręcznie. Sprawdź proponowany tytuł, opis i kategorię. Gotowe dane przenieś do formularza na Vinted i tam wystaw przedmiot.",
+          "Jeśli masz już zdjęcia butów z ogłoszenia na OLX, zacznij od ujęcia całej pary. Dodaj zbliżenie metki z rozmiarem, zdjęcia podeszew i śladów użytkowania. Na ich podstawie łatwiej sprawdzisz gotowy opis."
         ]
       },
       {
         "heading": "Czy można przenieść ogłoszenie z OLX, eBay lub Facebook Marketplace na Vinted?",
         "bodyParagraphs": [
-          "Tak, ale potraktuj je jak nowy szkic Vinted, a nie kopię jeden do jednego. Wykorzystaj pewne informacje o przedmiocie, a następnie dopasuj kategorię, markę, stan, rozmiar, kolor, cenę i wielkość paczki wymagane na Vinted.",
-          "Dane platform nie są zamienne. Stan przedmiotu z eBay, kategoria OLX albo opis z Facebook Marketplace mogą nie pasować do formularza Vinted, dlatego przed publikacją trzeba sprawdzić każdą ofertę."
+          "Tak. Możesz wykorzystać własne zdjęcia i ręcznie przepisać dane z ogłoszenia na innym portalu. FlipIt nie publikuje ofert na Vinted. W formularzu Vinted dobierasz kategorię, markę, stan, rozmiar, kolor, cenę i wielkość paczki.",
+          "Załóżmy, że na OLX tytuł brzmi „Białe buty sportowe, rozmiar 6”. Odczytaj z metki na języku, o jaką rozmiarówkę chodzi. Jeśli widzisz EU 39, wpisz „Białe buty sportowe, rozmiar 39”. Dopisz, czy zapiętki są przetarte, i pokaż ich stan na zdjęciu."
         ]
       },
       {
@@ -107,8 +107,8 @@
       {
         "heading": "Czy na Vinted można wystawiać wiele ogłoszeń naraz?",
         "bodyParagraphs": [
-          "Aktualna pomoc i zasady katalogu Vinted opisują dodawanie każdego przedmiotu osobno oraz jedno ogłoszenie dla jednego przedmiotu. Przy większej liczbie ofert można przygotować serię szkiców, wykryć brakujące dane i ustawić kolejkę zatwierdzonych ofert, ale nie należy pomijać kontroli każdej z nich ani tworzyć identycznych aktywnych ogłoszeń.",
-          "Przy większym przenoszeniu najlepiej działa prosty proces: import ofert źródłowych, przygotowanie pól Vinted, sprawdzenie wyjątków i publikacja tylko kompletnych szkiców."
+          "W FlipIt możesz przygotować kilka szkiców naraz. Na Vinted wystawiasz każdy przedmiot ręcznie. Sprawdź dane każdej rzeczy na podstawie jej zdjęć i pamiętaj o zasadzie jednego ogłoszenia na przedmiot.",
+          "Jeśli masz trzy podobne pary butów, do każdej dodaj zdjęcia jej metki i podeszew. Przed przeniesieniem opisu na Vinted porównaj rozmiary i ślady użytkowania. Łatwiej zauważyć powtórzony tytuł niż omyłkowo skopiowany rozmiar."
         ]
       },
       {
@@ -129,7 +129,7 @@
         "heading": "Co sprawdzić tuż przed publikacją?",
         "bodyParagraphs": [
           "Sprawdź kategorię docelową, wszystkie wymagane pola, markę, stan, rozmiar, kolor, wielkość paczki, cenę oraz zdjęcia, które rzeczywiście zostaną wysłane. Platforma powinna mieć status gotowości dopiero wtedy, gdy jej własne wymagania zostały potwierdzone.",
-          "Właśnie na tym etapie narzędzie do wystawiania powinno pomagać najbardziej: jasno pokazać braki zamiast ukrywać je pod ogólnym komunikatem o gotowości."
+          "Zapakuj buty do pudełka, w którym je wyślesz. Porównaj wymiary paczki z dostępnymi opcjami wysyłki. W podglądzie ogłoszenia upewnij się, że rozmiar 39 widnieje w tytule, w polu rozmiaru i na zdjęciu metki."
         ]
       }
     ],

@@ -1,4 +1,5 @@
-import { getCurrentLanguage, getLocalizedPathForLanguage, getTranslations } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { SeoArticleLayout } from '@/components/seo/SeoArticleLayout';
 import { getRoutePath } from '@/lib/localized-routes';
 import { sellOnAllegroTranslations } from './translations/sell-on-allegro.translations';
@@ -16,36 +17,8 @@ const keywords = [
 ];
 
 const SellOnAllegroArticle = () => {
-  const t = getTranslations(sellOnAllegroTranslations);
-  const language = getCurrentLanguage();
-  const canonicalUrl = `https://myflipit.live${getRoutePath('sellOnAllegro', language)}`;
-
-  const articleStructuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: t.pageTitle,
-    description: t.pageDescription,
-    author: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      url: 'https://myflipit.live',
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'FlipIt',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://myflipit.live/flipit-social-preview.png',
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': canonicalUrl,
-    },
-    datePublished: '2026-02-01',
-    dateModified: '2026-02-01',
-    keywords,
-  };
+  const language = usePageLanguage();
+  const t = sellOnAllegroTranslations[language];
 
   const sections = [
     {
@@ -88,7 +61,7 @@ const SellOnAllegroArticle = () => {
   const relatedLinks = [
     { text: t.relatedLink1, href: getLocalizedPathForLanguage('/articles/vinted-relisting-tool', language) },
     { text: t.relatedLink2, href: getLocalizedPathForLanguage('/articles/cross-list-vinted-to-facebook-marketplace', language) },
-    { text: t.relatedLink3, href: '/automated-reselling-platform-guide' },
+    { text: t.relatedLink3, href: getRoutePath('guide', language) },
   ];
 
   const cta = {
@@ -105,11 +78,8 @@ const SellOnAllegroArticle = () => {
 
   return (
     <SeoArticleLayout
-      title={t.pageTitle}
-      description={t.pageDescription}
-      canonicalUrl={canonicalUrl}
+      routeKey={'sellOnAllegro'}
       keywords={keywords}
-      articleStructuredData={articleStructuredData}
       heroLabel={t.heroLabel}
       heroTitle={t.heroTitle}
       heroTitleHighlight={t.heroTitleHighlight}

@@ -1,12 +1,13 @@
 import { ListingWalkthrough } from '@/components/marketing/ListingWalkthrough';
 import { SEOHead } from '@/components/SEOHead';
-import { getTranslations, getCurrentLanguage, getLocalizedPathForLanguage } from '../components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
+import { getLocalizedPathForLanguage } from '@/components/language-utils';
 import { howItWorksTranslations } from './howitworks-translations';
 import { getSeoMetadata } from '@/lib/seo-metadata';
 
 const HowItWorksPage = () => {
-  const t = getTranslations(howItWorksTranslations);
-  const language = getCurrentLanguage();
+  const language = usePageLanguage();
+  const t = howItWorksTranslations[language];
   const seo = getSeoMetadata('howItWorks', language);
   const pageTitle = seo?.title ?? t.heroTitle;
   const pageDescription = seo?.description ?? t.heroDescription;

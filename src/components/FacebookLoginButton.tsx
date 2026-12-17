@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getCurrentLanguage } from './language-utils';
 import { currentLegalAcceptance } from '@/lib/legal-acceptance';
+import { captureRegistration } from '@/lib/analytics/activation';
 import { PLATFORM_LOGOS } from '@/lib/platform-logos';
 import { loadFacebookLogin, type FacebookSDK } from '@/lib/facebook-login';
 import { socialLoginButton, socialLoginFrame, socialLoginIconFrame } from './social-login-styles';
@@ -65,6 +66,7 @@ export default function FacebookLoginButton({ mode = 'login' }: Props) {
         setMessage(pl ? 'Konto Facebook zostało połączone.' : 'Facebook account linked.');
       } else {
         setUserAndTokens(data.userData, data.token, data.refresh_token);
+        captureRegistration('facebook', data.created);
       }
     } catch { setMessage(unavailable); }
     finally { setBusy(false); }

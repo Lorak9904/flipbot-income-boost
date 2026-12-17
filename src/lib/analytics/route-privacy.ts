@@ -21,7 +21,7 @@ export const normalizeAnalyticsPath = (value: string): string => {
 };
 
 const sanitizeUrl = (value: unknown): unknown => {
-  if (typeof value !== 'string') return value;
+  if (typeof value !== 'string' || value === '$direct') return value;
   try {
     const url = new URL(value);
     return `${url.origin}${normalizeAnalyticsPath(url.pathname)}`;
@@ -30,12 +30,23 @@ const sanitizeUrl = (value: unknown): unknown => {
   }
 };
 
-export const sanitizePostHogEvent = <T extends { properties?: Record<string, unknown> }>(event: T): T => {
-  if (!event.properties) return event;
-
-  const properties = { ...event.properties };
-  for (const key of ['$current_url', '$referrer', '$pathname', '$prev_pageview_pathname']) {
+const sanitizeAttribution = (input: Record<string, unknown>) => {
+  const properties = { ...input };
+  for (const key of [
+    '$current_url', '$referrer', '$pathname', '$prev_pageview_pathname',
+    '$session_entry_url', '$session_entry_pathname', '$session_entry_referrer',
+    '$initial_current_url', '$initial_referrer', '$initial_pathname',
+  ]) {
     if (key in properties) properties[key] = sanitizeUrl(properties[key]);
   }
-  return { ...event, properties };
+  return properties;
 };
+
+export const sanitizePostHogEvent = <T extends {
+  properties?: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+}>(event: T): T => ({
+  ...event,
+  ...(event.properties && { properties: sanitizeAttribution(event.properties) }),
+  ...(event.$set_once && { $set_once: sanitizeAttribution(event.$set_once) }),
+});

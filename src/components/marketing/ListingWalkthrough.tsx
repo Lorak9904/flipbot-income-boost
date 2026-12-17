@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { getCurrentLanguage } from '@/components/language-utils';
+import { usePageLanguage } from '@/hooks/use-page-language';
 
 interface ListingWalkthroughProps {
   title: string;
@@ -12,7 +12,7 @@ interface ListingWalkthroughProps {
 }
 
 export function ListingWalkthrough({ title, description, stepsTitle, steps, action, numbered }: ListingWalkthroughProps) {
-  const polish = getCurrentLanguage() === 'pl';
+  const polish = usePageLanguage() === 'pl';
   const bag = polish ? 'Brązowa skórzana torebka na ramię' : 'Brown leather shoulder bag';
   const List = numbered ? 'ol' : 'ul';
 
