@@ -41,12 +41,20 @@ test('public pages keep their original content when JavaScript arrives', async t
       try {
         await heading.waitFor({ state: 'visible' });
         await heading.evaluate(node => { window.initialHeading = node; });
-        if (route === routes.priceChecker) await page.fill('#price-check-query', 'Sony WH-1000XM4');
+        if (route === routes.home) {
+          await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
+        }
+        if (route === routes.priceChecker) {
+          assert.ok((await page.innerText('#price-check-condition')).trim());
+          await page.fill('#price-check-query', 'Sony WH-1000XM4');
+          await page.press('#price-check-query', 'Enter');
+        }
       } finally {
         release();
       }
       await page.waitForSelector('head [data-flipit-seo]', { state: 'attached' });
       assert.deepEqual(errors, [], path);
+      if (route === routes.home) assert.equal(await page.evaluate(() => window.scrollY), 350);
       assert.ok(await heading.evaluate(node => window.initialHeading === node), path);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       if (route === routes.priceChecker) {

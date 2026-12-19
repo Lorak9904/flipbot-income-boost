@@ -52,15 +52,20 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   const [mode, setMode] = useState<PriceCheckSearchMode>('keyword');
   const [query, setQuery] = useState(initialQuery?.trim().slice(0, 100) || '');
   const [barcode, setBarcode] = useState('');
+  const [ready, setReady] = useState(false);
   // A visitor can type while the script is still downloading.
   useEffect(() => {
     if (inputRef.current?.value) setQuery(inputRef.current.value);
+    setReady(true);
   }, []);
   const [marketplace, setMarketplace] = useState(initialMarket || (language === 'pl' ? 'EBAY_PL' : 'EBAY_US'));
   useEffect(() => {
     if (!initialMarket) setMarketplace(defaultMarketplace(language));
   }, [initialMarket, language]);
   const [condition, setCondition] = useState(initialCondition || 'USED');
+  const conditions: Record<string, string> = {
+    USED: t.usedCondition, NEW: t.newCondition, ANY: t.anyCondition, UNSPECIFIED: t.unspecifiedCondition,
+  };
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
@@ -238,18 +243,17 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
               if (value) { setCondition(value); resetResult(); }
             }}>
               <SelectTrigger id="price-check-condition" className="h-11 border-control bg-input px-2 sm:px-3">
-                <SelectValue />
+                <SelectValue>{conditions[condition]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="USED">{t.usedCondition}</SelectItem>
-                <SelectItem value="NEW">{t.newCondition}</SelectItem>
-                <SelectItem value="ANY">{t.anyCondition}</SelectItem>
-                <SelectItem value="UNSPECIFIED">{t.unspecifiedCondition}</SelectItem>
+                {Object.entries(conditions).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>{label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           {mode !== 'image' && (
-            <Button type="submit" className="col-span-2 md:col-span-1 md:min-w-44">
+            <Button type="submit" disabled={!ready} className="col-span-2 md:col-span-1 md:min-w-44 disabled:opacity-100">
               {isSubmitting ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
               {isSubmitting ? t.submitting : t.submit}
             </Button>
