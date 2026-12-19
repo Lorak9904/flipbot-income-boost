@@ -42,6 +42,7 @@ export interface GeneratedItemData {
   size?: string;
   gender?: string;
   draft_id?: string;
+  pendingPlatforms?: Platform[];
   platform_listing_overrides?: PlatformOverrides;
   priceRange: {
     min: string;

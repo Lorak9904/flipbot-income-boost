@@ -124,6 +124,14 @@ const formatAllegroProductCategoryPath = (product: AllegroProductSearchResult): 
 
 const imageUrl = (image: ItemImage): string => image.url || image.preview || '';
 
+function focusPublishingResult() {
+  window.requestAnimationFrame(() => {
+    const heading = document.getElementById('publish-outcome-title');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  });
+}
+
 const ReviewItemForm = ({
   initialData,
   mode,
@@ -143,10 +151,9 @@ const ReviewItemForm = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
   const [reviewSection, setReviewSection] = useState("review-details-heading");
-  const [publishOutcomes, setPublishOutcomes] = useState<Partial<Record<Platform, PublishingOutcome>>>({});
   const [priceInvalid, setPriceInvalid] = useState(false);
   const [reviewingPriceFor, setReviewingPriceFor] = useState<Platform | null>(null);
-  const [resultItemId, setResultItemId] = useState<string>();
+  const [resultItemId, setResultItemId] = useState(initialData.draft_id || editItemId);
   const [publishConfirmationOpen, setPublishConfirmationOpen] = useState(false);
   const [submitIntent, setSubmitIntent] = useState<'save' | 'saveAndUpdate' | 'publish' | null>(null);
   const [regeneratingField, setRegeneratingField] = useState<RegeneratableItemField | null>(null);
@@ -171,6 +178,24 @@ const ReviewItemForm = ({
   const { data: credits } = useCredits();
   const queryClient = useQueryClient();
   const t = reviewItemFormTranslations[interfaceLanguage];
+  const pendingMessages: Partial<Record<Platform, string>> = {
+    olx: t.toast.olxPublicationPending,
+    etsy: t.toast.etsyPublicationPending,
+    allegro: t.toast.allegroPublicationPending,
+  };
+  const [publishOutcomes, setPublishOutcomes] = useState<Partial<Record<Platform, PublishingOutcome>>>(() => {
+    if (!isPublishingMode) return {};
+    return Object.fromEntries((data.pendingPlatforms || []).map(platform => [
+      platform, { status: 'unconfirmed', message: pendingMessages[platform], retryable: false },
+    ]));
+  });
+  const rememberPending = (platforms: Platform[]) => {
+    if (!platforms.length) return;
+    setData(current => ({
+      ...current,
+      pendingPlatforms: [...new Set([...(current.pendingPlatforms || []), ...platforms])],
+    }));
+  };
   const capabilityCopy = getPlatformCapabilityCopy(interfaceLanguage);
 
   const platformSelectionOptions = useMemo(
@@ -193,9 +218,12 @@ const ReviewItemForm = ({
     },
     [mode, platformSelectionOptions, publishPlatform, isPublishingMode, connectedPlatforms]
   );
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Platform[]>(
+  const [requestedPlatforms, setSelectedPlatforms] = useState<Platform[]>(
     () => initialSnapshot?.selectedPlatforms || defaultSelectedPlatforms
   );
+  const selectedPlatforms = useMemo(() => requestedPlatforms.filter(platform =>
+    !publishOutcomes[platform] || publishOutcomes[platform]?.retryable || reviewingPriceFor === platform
+  ), [requestedPlatforms, publishOutcomes, reviewingPriceFor]);
   const capabilitySelectionInitialized = useRef(!!initialSnapshot || !!capabilities);
 
   useEffect(() => {
@@ -1616,6 +1644,21 @@ const ReviewItemForm = ({
           return;
         }
 
+        if (response.status === 409) {
+          const blocked = selectedPlatforms.find(platform =>
+            error?.data?.code === (platform === 'olx' ? 'olx_publication_pending' : `${platform}_already_submitted`)
+          );
+          if (blocked && pendingMessages[blocked]) {
+            rememberPending([blocked]);
+            setPublishOutcomes(current => ({
+              ...current,
+              [blocked]: { status: 'unconfirmed', message: pendingMessages[blocked], retryable: false },
+            }));
+            focusPublishingResult();
+            return;
+          }
+        }
+
         const missingAttributes = error?.data?.missing_attributes as
           | Record<string, { missing?: Array<{ key?: string; label?: string }> }>
           | undefined;
@@ -1657,6 +1700,7 @@ const ReviewItemForm = ({
       if (result.platforms) {
         Object.entries(result.platforms).forEach(([platform, status]) => {
           const platformDetail = result.platform_details?.[platform];
+          if (platformDetail?.status === 'pending') return;
           const provenSuccess = isProvenPublishSuccess(platform, status, platformDetail);
           if (provenSuccess) {
             const typedPlatform = platform as Platform;
@@ -1702,6 +1746,10 @@ const ReviewItemForm = ({
       for (const platform of selectedPlatforms) {
         const status = result.platforms?.[platform];
         const detail = result.platform_details?.[platform];
+        if (detail?.status === 'pending') {
+          newOutcomes[platform] = { status: 'unconfirmed', message: pendingMessages[platform] || detail.message, retryable: false };
+          continue;
+        }
         const succeeded = successfulPlatforms.includes(platform);
         const failed = detail?.status === 'error' || status?.startsWith('error');
         const needsVerification = platform === 'vinted' && isVintedVerificationRequired(detail);
@@ -1717,9 +1765,12 @@ const ReviewItemForm = ({
         };
       }
       setResultItemId(result.uuid || payload.draft_id);
+      rememberPending(selectedPlatforms.filter(platform =>
+        pendingMessages[platform] && result.platform_details?.[platform]?.status === 'pending'
+      ));
       setPublishOutcomes(current => ({ ...current, ...newOutcomes }));
       setSelectedPlatforms(current => current.filter(platform => newOutcomes[platform]?.retryable));
-      window.requestAnimationFrame(() => document.getElementById('publish-outcome-title')?.focus());
+      focusPublishingResult();
 
       if (successfulPlatforms.length > 0) {
         captureFirstLiveListingCreated(posthog, user?.id, {
@@ -1884,6 +1935,7 @@ const ReviewItemForm = ({
             const platformName =
               t.platforms[typedPlatform] || typedPlatform.charAt(0).toUpperCase() + typedPlatform.slice(1);
             const publishCapability = getMarketplaceCapability(capabilities, typedPlatform, 'publish');
+            const publishLabel = publishCapability && capabilityStatusLabel(interfaceLanguage, typedPlatform, publishCapability.status);
             const reason = !isConnected
               ? t.marketplaceRequirements.notConnectedReason(platformName)
               : undefined;
@@ -1909,9 +1961,9 @@ const ReviewItemForm = ({
                 <div className="flex-1">
                   <div className="font-medium text-base text-foreground">
                     {platformName}
-                    {publishCapability && (
+                    {publishLabel && (
                       <Badge className="ml-2 border-border bg-muted text-foreground">
-                        {capabilityStatusLabel(interfaceLanguage, publishCapability.status)}
+                        {publishLabel}
                       </Badge>
                     )}
                   </div>
@@ -2459,7 +2511,7 @@ const ReviewItemForm = ({
           </BackButtonGhost>
           
           <div className="flex flex-1 flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            {(mode === 'republish' || (!isPublishingMode && canSaveAndUpdateMarketplaces)) && (
+            {(mode === 'republish' || (mode === 'add' && data.draft_id) || (!isPublishingMode && canSaveAndUpdateMarketplaces)) && (
               <SecondaryAction
                 type="button"
                 onClick={handleSaveChanges}
@@ -2626,18 +2678,18 @@ const ReviewItemForm = ({
             <AlertDialogDescription>{t.publishConfirmation.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <dl className="grid gap-3 rounded-lg border border-border bg-background p-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground">{t.labels.title}</dt>
-              <dd className="break-words font-medium">{data.title}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t.labels.price}</dt>
-              <dd className="font-medium">{data.price} {resolveCurrency(data.currency, language)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t.publishConfirmation.destinations}</dt>
-              <dd className="font-medium">{selectedPlatforms.map(platform => t.platforms[platform]).join(', ')}</dd>
-            </div>
+            {selectedPlatforms.map(platform => {
+              const fields = (platformOverrides[platform] as { field_overrides?: PlatformFieldOverrides })?.field_overrides;
+              return (
+                <div key={platform} className="min-w-0 space-y-1">
+                  <dt className="font-semibold">
+                    {t.platforms[platform]}{platform === 'olx' && ` · ${selectedOlxCountryCode}`}
+                  </dt>
+                  <dd className="break-words">{fields?.title || data.title}</dd>
+                  <dd className="font-medium">{fields?.price ?? data.price} {resolveCurrency(fields?.currency || data.currency, language)}</dd>
+                </div>
+              );
+            })}
             <div>
               <dt className="text-muted-foreground">{t.credits.publishingCost}</dt>
               <dd className="font-medium">{t.credits.oneCredit}</dd>

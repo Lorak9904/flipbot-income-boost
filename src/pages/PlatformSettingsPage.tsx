@@ -123,29 +123,29 @@ const PLATFORM_NAMES: Record<string, string> = {
 const ALLEGRO_NONE_VALUE = '__none__';
 
 const ETSY_WHO_MADE_OPTIONS = [
-  { value: 'i_did', label: 'I made it' },
-  { value: 'someone_else', label: 'Someone else made it' },
-  { value: 'collective', label: 'A member of my shop made it' },
+  { value: 'i_did', label: 'I made it', pl: 'Moje dzieło' },
+  { value: 'someone_else', label: 'Someone else made it', pl: 'Ktoś inny' },
+  { value: 'collective', label: 'A member of my shop made it', pl: 'Osoba z mojego sklepu' },
 ];
 
 const ETSY_WHEN_MADE_OPTIONS = [
-  { value: 'made_to_order', label: 'Made to order' },
+  { value: 'made_to_order', label: 'Made to order', pl: 'Na zamówienie' },
   { value: '2020_2026', label: '2020-2026' },
   { value: '2010_2019', label: '2010-2019' },
   { value: '2000_2009', label: '2000-2009' },
-  { value: '1990s', label: '1990s' },
-  { value: '1980s', label: '1980s' },
-  { value: '1970s', label: '1970s' },
-  { value: '1960s', label: '1960s' },
-  { value: '1950s', label: '1950s' },
-  { value: '1940s', label: '1940s' },
-  { value: '1930s', label: '1930s' },
-  { value: '1920s', label: '1920s' },
-  { value: '1910s', label: '1910s' },
-  { value: '1900s', label: '1900s' },
-  { value: '1800s', label: '1800s' },
-  { value: '1700s', label: '1700s' },
-  { value: 'before_1700', label: 'Before 1700' },
+  { value: '1990s', label: '1990s', pl: '1990–1999' },
+  { value: '1980s', label: '1980s', pl: '1980–1989' },
+  { value: '1970s', label: '1970s', pl: '1970–1979' },
+  { value: '1960s', label: '1960s', pl: '1960–1969' },
+  { value: '1950s', label: '1950s', pl: '1950–1959' },
+  { value: '1940s', label: '1940s', pl: '1940–1949' },
+  { value: '1930s', label: '1930s', pl: '1930–1939' },
+  { value: '1920s', label: '1920s', pl: '1920–1929' },
+  { value: '1910s', label: '1910s', pl: '1910–1919' },
+  { value: '1900s', label: '1900s', pl: '1900–1909' },
+  { value: '1800s', label: '1800s', pl: '1800–1899' },
+  { value: '1700s', label: '1700s', pl: '1700–1799' },
+  { value: 'before_1700', label: 'Before 1700', pl: 'Przed 1700 r.' },
 ];
 
 const emptyAllegroSellerSettings: AllegroSellerSettings = {
@@ -187,11 +187,17 @@ function getEtsyShippingProfileLabel(profile: EtsyShippingProfile): string {
 
 const PlatformSettingsPage = () => {
   const { platform } = useParams<{ platform: string }>();
+  const [attempt, setAttempt] = useState(0);
+  return <PlatformSettingsForm key={`${platform}-${attempt}`} platform={platform} retry={() => setAttempt(n => n + 1)} />;
+};
+
+const PlatformSettingsForm = ({ platform, retry }: { platform?: string; retry: () => void }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const t = getTranslations(platformSettingsTranslations);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [policiesLoading, setPoliciesLoading] = useState(false);
@@ -201,7 +207,9 @@ const PlatformSettingsPage = () => {
   const [ebayPolicyOptingIn, setEbayPolicyOptingIn] = useState(false);
   const [ebayReconnecting, setEbayReconnecting] = useState(false);
   const [allegroResourcesLoading, setAllegroResourcesLoading] = useState(false);
+  const [allegroResourcesUnavailable, setAllegroResourcesUnavailable] = useState(false);
   const [etsyResourcesLoading, setEtsyResourcesLoading] = useState(false);
+  const [etsyResourcesUnavailable, setEtsyResourcesUnavailable] = useState(false);
   
   const [settings, setSettings] = useState<PlatformSettings>({
     platform: platform || '',
@@ -256,11 +264,12 @@ const PlatformSettingsPage = () => {
 
   const loadAllegroSellerSetup = useCallback(async (includeSettings = true) => {
     setAllegroResourcesLoading(true);
+    let failed = false;
     const safeOptions = async (loader: () => Promise<AllegroResourceOption[]>) => {
       try {
         return await loader();
-      } catch (error) {
-        console.warn('Failed to load Allegro resource options:', error);
+      } catch {
+        failed = true;
         return [];
       }
     };
@@ -279,6 +288,7 @@ const PlatformSettingsPage = () => {
       safeOptions(getAllegroWarranties),
     ]);
 
+    if (includeSettings && !sellerSettings?.marketplace_id) throw new Error('Invalid Allegro seller settings');
     if (sellerSettings) {
       setAllegroSellerSettings({
         ...emptyAllegroSellerSettings,
@@ -299,31 +309,27 @@ const PlatformSettingsPage = () => {
       impliedWarranties,
       warranties,
     });
+    setAllegroResourcesUnavailable(failed);
     setAllegroResourcesLoading(false);
+    return !failed;
   }, []);
 
   const loadEtsySellerSetup = useCallback(async (includeSettings = true) => {
     setEtsyResourcesLoading(true);
 
-    const safeShippingProfiles = async () => {
-      try {
-        return await getEtsyShippingProfiles();
-      } catch (error) {
-        console.warn('Failed to load Etsy shipping profiles:', error);
-        return { shop_id: '', selected_shipping_profile_id: '', profiles: [] };
-      }
-    };
-
     const [sellerSettings, shippingProfiles] = await Promise.all([
       includeSettings ? getEtsySellerSettings() : Promise.resolve(null),
-      safeShippingProfiles(),
+      getEtsyShippingProfiles().catch(() => null),
     ]);
 
+    if (includeSettings && (!sellerSettings || !('shipping_profile_id' in sellerSettings))) {
+      throw new Error('Invalid Etsy seller settings');
+    }
     if (sellerSettings) {
       setEtsySellerSettings({
         ...emptyEtsySellerSettings,
         ...sellerSettings,
-        shipping_profile_id: sellerSettings.shipping_profile_id || shippingProfiles.selected_shipping_profile_id || '',
+        shipping_profile_id: sellerSettings.shipping_profile_id || shippingProfiles?.selected_shipping_profile_id || '',
         return_policy_id: sellerSettings.return_policy_id || '',
         readiness_state_id: sellerSettings.readiness_state_id || '',
         who_made: sellerSettings.who_made || emptyEtsySellerSettings.who_made,
@@ -331,17 +337,14 @@ const PlatformSettingsPage = () => {
         is_supply: Boolean(sellerSettings.is_supply),
         should_auto_renew: Boolean(sellerSettings.should_auto_renew),
       });
-    } else if (shippingProfiles.selected_shipping_profile_id) {
-      setEtsySellerSettings((prev) => ({
-        ...prev,
-        shipping_profile_id: shippingProfiles.selected_shipping_profile_id,
-      }));
     }
 
     setEtsyResources({
-      shippingProfiles: shippingProfiles.profiles || [],
+      shippingProfiles: shippingProfiles?.profiles || [],
     });
+    setEtsyResourcesUnavailable(!shippingProfiles);
     setEtsyResourcesLoading(false);
+    return !!shippingProfiles;
   }, []);
 
   const loadEbaySetup = useCallback(async (marketplaceId = 'EBAY_PL', includePolicies = true) => {
@@ -372,11 +375,9 @@ const PlatformSettingsPage = () => {
     const policyResources = policyResourcesResult.value;
     const locationResources = locationResourcesResult.value;
 
-    if (readiness) {
-      setEbayReadiness(readiness);
-    }
-
-    if (includePolicies && !policiesResult.failed) {
+    setEbayReadiness(readiness);
+    if (includePolicies) {
+      if (policiesResult.failed || !Array.isArray(policies)) throw new Error('Unable to load saved eBay policies');
       const policyRows = policies.length > 0
         ? policies.map((policy) => ({
             rowId: policy.marketplace_id,
@@ -415,6 +416,7 @@ const PlatformSettingsPage = () => {
       setPoliciesLoading(false);
     }
     setEbayResourcesLoading(false);
+    return !!readiness && !policyResourcesResult.failed && !locationResourcesResult.failed;
   }, []);
 
   // Validate platform param
@@ -429,7 +431,7 @@ const PlatformSettingsPage = () => {
     const loadSettings = async () => {
       try {
         const token = localStorage.getItem('flipit_token');
-        if (!token) return;
+        if (!token) throw new Error('Missing session');
 
         const response = await fetch(`/api/platforms/${platform}/settings/`, {
           headers: {
@@ -437,27 +439,27 @@ const PlatformSettingsPage = () => {
           },
         });
 
-        let loadedEbayMarketplaceId = 'EBAY_PL';
-        if (response.ok) {
-          const data = await response.json();
-          loadedEbayMarketplaceId = data.ebay_marketplace_id || 'EBAY_PL';
-          setSettings({
-            platform: data.platform || platform || '',
-            margin: String(data.margin || 1.0),
-            surcharge: String(data.surcharge || 0),
-            address_city: data.address_city || '',
-            address_postal_code: data.address_postal_code || '',
-            address_country: data.address_country || '',
-            address_street: data.address_street || '',
-            ebay_marketplace_id: data.ebay_marketplace_id || '',
-            ebay_payment_policy_id: data.ebay_payment_policy_id || '',
-            ebay_return_policy_id: data.ebay_return_policy_id || '',
-            ebay_fulfillment_policy_id: data.ebay_fulfillment_policy_id || '',
-          });
+        if (!response.ok) throw new Error('Unable to load saved settings');
+        const data = await response.json();
+        if (data?.platform !== platform || data.margin == null || data.surcharge == null) {
+          throw new Error('Invalid saved settings');
         }
+        setSettings({
+          platform: data.platform,
+          margin: String(data.margin),
+          surcharge: String(data.surcharge),
+          address_city: data.address_city || '',
+          address_postal_code: data.address_postal_code || '',
+          address_country: data.address_country || '',
+          address_street: data.address_street || '',
+          ebay_marketplace_id: data.ebay_marketplace_id || '',
+          ebay_payment_policy_id: data.ebay_payment_policy_id || '',
+          ebay_return_policy_id: data.ebay_return_policy_id || '',
+          ebay_fulfillment_policy_id: data.ebay_fulfillment_policy_id || '',
+        });
 
         if (platform === 'ebay') {
-          await loadEbaySetup(loadedEbayMarketplaceId, true);
+          await loadEbaySetup(data.ebay_marketplace_id || 'EBAY_PL', true);
         }
 
         if (platform === 'allegro') {
@@ -467,13 +469,8 @@ const PlatformSettingsPage = () => {
         if (platform === 'etsy') {
           await loadEtsySellerSetup(true);
         }
-      } catch (e) {
-        console.error('Failed to load platform settings:', e);
-        toast({
-          title: t.toastErrorTitle,
-          description: t.toastLoadError,
-          variant: 'destructive',
-        });
+      } catch {
+        setLoadFailed(true);
       } finally {
         setPoliciesLoading(false);
         setEbayResourcesLoading(false);
@@ -484,7 +481,7 @@ const PlatformSettingsPage = () => {
     };
 
     loadSettings();
-  }, [platform, isValidPlatform, loadAllegroSellerSetup, loadEbaySetup, loadEtsySellerSetup, t.toastErrorTitle, t.toastLoadError, toast]);
+  }, [platform, isValidPlatform, loadAllegroSellerSetup, loadEbaySetup, loadEtsySellerSetup]);
 
   // Redirect if invalid platform
   if (!isValidPlatform) {
@@ -502,6 +499,7 @@ const PlatformSettingsPage = () => {
   }
 
   const handleSave = async () => {
+    if (loading || loadFailed) return;
     setSaving(true);
     try {
       const token = localStorage.getItem('flipit_token');
@@ -652,7 +650,7 @@ const PlatformSettingsPage = () => {
 
   const handleRefreshEtsyResources = async () => {
     try {
-      await loadEtsySellerSetup(false);
+      if (!await loadEtsySellerSetup(false)) return;
       toast({
         title: t.etsyResourcesRefreshedTitle,
         description: t.etsyResourcesRefreshedDescription,
@@ -669,7 +667,7 @@ const PlatformSettingsPage = () => {
 
   const handleRefreshAllegroResources = async () => {
     try {
-      await loadAllegroSellerSetup(false);
+      if (!await loadAllegroSellerSetup(false)) return;
       toast({
         title: t.allegroResourcesRefreshedTitle,
         description: t.allegroResourcesRefreshedDescription,
@@ -698,7 +696,7 @@ const PlatformSettingsPage = () => {
 
   const handleRefreshEbayResources = async () => {
     try {
-      await loadEbaySetup(getActiveEbayMarketplaceId(), false);
+      if (!await loadEbaySetup(getActiveEbayMarketplaceId(), false)) return;
       toast({
         title: t.ebayResourcesRefreshedTitle,
         description: t.ebayResourcesRefreshedDescription,
@@ -1056,6 +1054,11 @@ const PlatformSettingsPage = () => {
               {allowEmpty && (
                 <SelectItem value={ALLEGRO_NONE_VALUE}>{t.allegroNoOptionalValue}</SelectItem>
               )}
+              {value && !options.some(option => option.id === value) && (
+                <SelectItem value={value} disabled>
+                  {t.allegroSavedResourceNotLoaded.replace('{id}', value)}
+                </SelectItem>
+              )}
               {options.map((option) => (
                 <SelectItem key={option.id} value={option.id}>
                   {option.name}
@@ -1083,6 +1086,21 @@ const PlatformSettingsPage = () => {
       <div className="min-h-[65vh] flex items-center justify-center bg-background text-foreground">
         <div role="status" aria-label={getCurrentLanguage() === 'pl' ? 'Wczytywanie ustawień' : 'Loading settings'} className="size-10 animate-spin rounded-full border-y-2 border-clay motion-reduce:animate-none" />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <section className="container mx-auto flex min-h-[65vh] flex-col items-center justify-center gap-4 px-4 py-12 text-center">
+        <h1 className="text-2xl font-bold">{t.pageHeading(platformName)}</h1>
+        <p role="alert">{t.toastLoadError}</p>
+        <div className="flex flex-col items-center gap-3">
+          <Button onClick={retry}>{t.retryButton}</Button>
+          <Button variant="outline" onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}>
+            {t.backToConnectedAccounts}
+          </Button>
+        </div>
+      </section>
     );
   }
 
@@ -1136,9 +1154,20 @@ const PlatformSettingsPage = () => {
                 </button>
               </div>
 
-              <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4 text-sm text-foreground">
-                {t.allegroResourceSetupHint}
-              </div>
+              {allegroResourcesUnavailable ? (
+                <div role="alert" className="mb-6 space-y-3 rounded-lg bg-attention-surface p-4 text-sm">
+                  <p>{getCurrentLanguage() === 'pl'
+                    ? 'Nie udało się pobrać wszystkich ustawień sprzedaży. Sprawdź uprawnienia konta Allegro i odśwież dane.'
+                    : 'Some seller settings could not be loaded. Check your Allegro permissions and refresh.'}</p>
+                  <Button type="button" variant="outline" onClick={() => navigate(getLocalizedPathForCurrentLanguage('/connect-accounts'))}>
+                    {getCurrentLanguage() === 'pl' ? 'Sprawdź połączenie z Allegro' : 'Check Allegro connection'}
+                  </Button>
+                </div>
+              ) : (
+                <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4 text-sm text-foreground">
+                  {t.allegroResourceSetupHint}
+                </div>
+              )}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -1254,6 +1283,7 @@ const PlatformSettingsPage = () => {
 
               <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4 text-sm text-foreground">
                 {t.etsyResourceSetupHint}
+                {etsyResourcesUnavailable && <p role="alert" className="mt-2">{t.etsyProfilesFailed}</p>}
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
@@ -1322,7 +1352,7 @@ const PlatformSettingsPage = () => {
                     <SelectContent className="bg-popover border-border text-foreground">
                       {ETSY_WHO_MADE_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                          {getCurrentLanguage() === 'pl' ? option.pl : option.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1345,7 +1375,7 @@ const PlatformSettingsPage = () => {
                     <SelectContent className="bg-popover border-border text-foreground">
                       {ETSY_WHEN_MADE_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
-                          {option.label}
+                          {getCurrentLanguage() === 'pl' && option.pl ? option.pl : option.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1442,6 +1472,7 @@ const PlatformSettingsPage = () => {
                 </button>
               </div>
 
+              {!ebayReadiness && !ebayResourcesLoading && <p role="alert">{t.ebayReadinessFailed}</p>}
               {ebayReadiness && (
                 <div className="mb-6 rounded-xl border border-border bg-clay/10 p-4">
                   <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

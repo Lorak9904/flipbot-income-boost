@@ -404,8 +404,8 @@
         {
           "heading": "Current FlipIt boundary",
           "bodyParagraphs": [
-            "FlipIt uses a shared item and marketplace-specific draft workflow, but its providers have different maturity and available actions. Allegro, eBay and Etsy use official API beta paths; OLX is experimental; Vinted and Facebook rely on limited session-based workflows.",
-            "No marketplace workflow is production-certified, and FlipIt does not yet provide a general external catalogue connector. Review the available action for the chosen provider before treating a draft as publishable."
+            "FlipIt lets you adapt the same item for each marketplace. For OLX, choose the country account and check the category and location before publishing. Allegro, eBay and Etsy use official APIs in beta. Vinted and Facebook have limited session-based connections.",
+            "FlipIt does not yet connect to a general external catalogue. Check which actions are available for each marketplace before publishing."
           ]
         }
       ],
@@ -490,8 +490,8 @@
         {
           "heading": "Obecny zakres FlipIt",
           "bodyParagraphs": [
-            "FlipIt korzysta ze wspólnego produktu i szkiców dopasowanych do platform, ale dostawcy mają różny poziom gotowości. Allegro, eBay i Etsy korzystają z oficjalnych ścieżek API w wersji beta, OLX jest eksperymentalny, a Vinted i Facebook mają ograniczone procesy sesyjne.",
-            "Żaden proces nie ma certyfikacji produkcyjnej, a FlipIt nie oferuje jeszcze ogólnego połączenia z zewnętrznym katalogiem. Przed publikacją trzeba sprawdzić operacje dostępne dla wybranego dostawcy."
+            "W FlipIt przygotujesz osobny szkic dla każdej platformy na podstawie tych samych danych produktu. Na OLX wybierz konto dla danego kraju i sprawdź kategorię oraz lokalizację przed publikacją. Integracje z Allegro, eBay i Etsy korzystają z oficjalnych API i są w wersji beta. Połączenia z Vinted i Facebookiem działają przez sesję i mają ograniczony zakres.",
+            "FlipIt nie obsługuje jeszcze dowolnego zewnętrznego katalogu. Przed publikacją sprawdź, jakie działania są dostępne dla wybranej platformy."
           ]
         }
       ],
@@ -578,7 +578,7 @@
         {
           "heading": "Current FlipIt boundary",
           "bodyParagraphs": [
-            "FlipIt does not currently provide live inventory and order synchronization across marketplaces. eBay and Etsy have beta status polling through import, while Allegro, OLX, Vinted and Facebook do not provide a certified sold-state workflow in FlipIt.",
+            "FlipIt does not currently provide live inventory and order synchronization across marketplaces. Importing from eBay or Etsy refreshes listing statuses. Check sales directly on Allegro, OLX, Vinted and Facebook. An inactive OLX advert alone does not prove a sale.",
             "Use FlipIt for listing preparation and provider-dependent actions, not as the stock authority. Keep the existing inventory system responsible for quantity until a specific connector has been built and tested."
           ]
         }
@@ -664,7 +664,7 @@
         {
           "heading": "Obecny zakres FlipIt",
           "bodyParagraphs": [
-            "FlipIt nie zapewnia obecnie bieżącej synchronizacji magazynu i zamówień między marketplace'ami. eBay i Etsy mają w FlipIt odpytywanie statusu w wersji beta przez import, natomiast Allegro, OLX, Vinted i Facebook nie mają certyfikowanego procesu stanu sprzedaży.",
+            "FlipIt nie zapewnia obecnie bieżącej synchronizacji magazynu i zamówień między platformami. Import z eBay lub Etsy odświeża statusy ofert. Sprzedaż na Allegro, OLX, Vinted i Facebooku sprawdzaj bezpośrednio w tych serwisach. Samo zniknięcie ogłoszenia z OLX nie oznacza sprzedaży.",
             "FlipIt służy do przygotowania ofert i operacji zależnych od dostawcy, a nie jako główne źródło stanu. Za liczbę sztuk powinien odpowiadać dotychczasowy system, dopóki konkretny konektor nie zostanie zbudowany i przetestowany."
           ]
         }

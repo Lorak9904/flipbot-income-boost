@@ -4,29 +4,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { getTranslations } from '@/components/language-utils';
 import { connectAccountsTranslations } from '@/pages/connect-accounts-translations';
-import { fetchPlatformHealth } from '@/lib/api/platform-health';
+import { fetchPlatformHealth, type PlatformHealthInfo } from '@/lib/api/platform-health';
 
 const HEALTH_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const NOTIFY_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const LAST_CHECK_KEY = 'flipit_platform_health_check_at';
 
 const buildNotifyKey = (platform: string) => `flipit_platform_health_notify_${platform}`;
-
-type HealthStatus = 'valid' | 'expired' | 'invalid' | null | undefined;
-
-type HealthPlatformInfo = {
-  connected?: boolean;
-  stored?: boolean;
-  status?: HealthStatus;
-  reason?: string | null;
-  invalid_reason?: string | null;
-  action_required?: string | null;
-};
-
-type HealthCheckResponse = {
-  checked_at?: string;
-  platforms?: Record<string, HealthPlatformInfo>;
-};
 
 const shouldRunHealthCheck = (now: number, lastCheck: number) => {
   if (!lastCheck) return true;
@@ -55,8 +39,9 @@ export default function SessionHealthCheck() {
 
     inFlightRef.current = true;
 
-    const notifyPlatform = (platform: 'olx' | 'ebay' | 'allegro' | 'etsy' | 'vinted', info?: HealthPlatformInfo) => {
-      if (!info?.stored) return;
+    const notifyPlatform = (platform: 'olx' | 'ebay' | 'allegro' | 'etsy' | 'vinted', info?: PlatformHealthInfo) => {
+      if (!info?.stored || info.app_configured === false || info.reason === 'app_config_missing'
+          || info.action_key === 'integration_pending' || info.action_key === 'retry') return;
 
       const status = info.status;
       if (!status || status === 'valid') return;
@@ -93,7 +78,7 @@ export default function SessionHealthCheck() {
       if (platform === 'etsy') {
         toast({
           title: t.toastEtsyReconnectTitle,
-          description: t.toastEtsyReconnectDescription,
+          description: info.reason === 'etsy_shop_required' ? t.toastEtsyShopRequired : t.toastEtsyReconnectDescription,
           variant: 'destructive',
         });
       }
@@ -116,8 +101,7 @@ export default function SessionHealthCheck() {
 
     const runHealthCheck = async () => {
       try {
-        const data = (await fetchPlatformHealth()) as HealthCheckResponse;
-        const platforms = data.platforms || {};
+        const { platforms } = await fetchPlatformHealth();
 
         notifyPlatform('olx', platforms.olx);
         notifyPlatform('ebay', platforms.ebay);

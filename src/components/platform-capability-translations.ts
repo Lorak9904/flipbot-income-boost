@@ -1,4 +1,5 @@
 import type { CapabilityStatus, IntegrationMethod } from '@/lib/api/platform-capabilities';
+import type { Platform } from '@/types/item';
 
 const copy = {
   en: {
@@ -47,7 +48,8 @@ export function getPlatformCapabilityCopy(language: string) {
   return language === 'pl' ? copy.pl : copy.en;
 }
 
-export function capabilityStatusLabel(language: string, status: CapabilityStatus): string {
+export function capabilityStatusLabel(language: string, platform: Platform, status: CapabilityStatus): string | null {
+  if (platform === 'olx' && status !== 'unavailable') return null;
   return getPlatformCapabilityCopy(language).status[status];
 }
 

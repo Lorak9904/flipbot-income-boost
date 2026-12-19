@@ -22,6 +22,7 @@ interface OlxAccountFixture {
 }
 
 interface OlxEditorOptions {
+  pendingOlx?: boolean;
   accounts?: OlxAccountFixture[];
   citySearchResults?: Array<{ id: number; name: string }>;
   failFirstCitySearch?: boolean;
@@ -111,7 +112,7 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     platform_listing_overrides: cloneJson(storedPlatformOverrides),
     marketplace_attributes: {},
     platforms: [],
-    publish_results: [],
+    publish_results: options.pendingOlx ? [{ platform: 'olx', status: 'pending', external_id: '99' }] : [],
   });
 
   await page.addInitScript(
@@ -191,9 +192,9 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
           facebook: { integration_method: 'session_based', overall_status: 'unavailable', capabilities: {} },
           olx: {
             integration_method: 'official_api',
-            overall_status: 'experimental',
+            overall_status: 'beta',
             capabilities: {
-              publish: { status: 'experimental', available: true, reason_code: 'implemented_not_certified' },
+              publish: { status: 'beta', available: true, reason_code: 'implemented_not_certified' },
             },
           },
           vinted: { integration_method: 'session_based', overall_status: 'unavailable', capabilities: {} },
@@ -341,6 +342,76 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     patchPayloads,
   };
 }
+
+test('OLX awaiting confirmation offers no duplicate publish or failure alert', async ({ page }) => {
+  await prepareOlxEditor(page, {
+    initialOlxOverrides: {
+      country_code: 'PL',
+      category_id: 100,
+      category_path: 'Fashion > Jackets',
+      location: { city_id: 11, city_name: 'Wroclaw' },
+      field_overrides: { title: 'OLX title with defect', price: 37, currency: 'PLN' },
+    },
+  });
+  await page.route('**/api/items/publish/', route => route.fulfill({
+    json: {
+      uuid: TEST_ITEM_UUID,
+      platforms: { olx: 'pending: Publication is unconfirmed.' },
+      platform_details: { olx: { status: 'pending', external_id: '99', status_code: 202 } },
+    },
+  }));
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
+  const olx = page.getByRole('checkbox', { name: 'OLX', exact: true });
+  await expect(olx).toBeChecked({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: /OLX Ready/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  const confirmation = page.getByRole('alertdialog');
+  await expect(confirmation).toContainText('OLX · PL');
+  await expect(confirmation).toContainText('OLX title with defect');
+  await expect(confirmation).toContainText('37 PLN');
+  await expect(confirmation).not.toContainText('49 PLN');
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
+
+  const outcome = page.getByRole('region', { name: 'Publishing result' });
+  await expect(outcome).toContainText('Unconfirmed');
+  await expect(outcome).toContainText('Check your adverts on OLX');
+  await expect(outcome.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  await expect(olx).toBeDisabled();
+  await expect(page.getByText(/Error publishing to olx|Published to olx/i)).toHaveCount(0);
+  await page.reload();
+  await expect(olx).toBeDisabled();
+  await expect(olx).not.toBeChecked();
+  await expect(outcome).toContainText('Unconfirmed');
+});
+
+test('OLX pending from an existing listing blocks a second submission', async ({ page }) => {
+  await prepareOlxEditor(page, { pendingOlx: true });
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
+  const olx = page.getByRole('checkbox', { name: 'OLX', exact: true });
+  await expect(olx).toBeDisabled();
+  await expect(olx).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
+  await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Check your adverts on OLX');
+});
+
+test('OLX pending conflict leaves no retry action', async ({ page }) => {
+  await prepareOlxEditor(page, {
+    initialOlxOverrides: {
+      country_code: 'PL', category_id: 100, category_path: 'Fashion > Jackets',
+      location: { city_id: 11, city_name: 'Wroclaw' },
+    },
+  });
+  await page.route('**/api/items/publish/', route => route.fulfill({
+    status: 409, json: { code: 'olx_publication_pending' },
+  }));
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
+  await expect(page.getByRole('button', { name: /OLX Ready/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  await page.getByRole('button', { name: 'Confirm and publish' }).click();
+  await expect(page.getByRole('checkbox', { name: 'OLX', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
+  await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Unconfirmed');
+});
 
 test('OLX city keyboard navigation keeps the active overflow option visible', async ({ page }) => {
   const citySearchResults = Array.from({ length: 12 }, (_, index) => ({

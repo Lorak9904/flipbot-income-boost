@@ -10,7 +10,7 @@ export const olxCountryAccountsTranslations: Translations = {
     heroTitle: 'OLX listing automation',
     heroTitleHighlight: 'by country',
     heroSubtitle:
-      'FlipIt helps sellers prepare OLX-ready drafts for supported country accounts. OLX uses an official API, but the workflow is experimental and not production-certified.',
+      'Connect the OLX account for the country where you sell. Import existing adverts or prepare a new one and check the category, location and price before publishing.',
     heroBadge1: 'Country account setup',
     heroBadge2: 'Review before publishing',
     heroBadge3: 'Category-aware drafts',
@@ -75,7 +75,7 @@ export const olxCountryAccountsTranslations: Translations = {
       'Not yet. Czechia / Czech Republic is not currently supported by FlipIt’s OLX integration.',
     faq6Question: 'Does FlipIt publish OLX listings automatically?',
     faq6Answer:
-      'No. FlipIt prepares the draft and marketplace-specific details, but you review and approve each action. The official API workflow is experimental and not production-certified.',
+      'No. You review the draft and decide when to send it to OLX. OLX may review the advert before it appears.',
 
     ctaTitle: 'Prepare OLX listings for the country where you sell',
     ctaDescription:
@@ -93,7 +93,7 @@ export const olxCountryAccountsTranslations: Translations = {
     heroTitle: 'Automatyzacja ogłoszeń OLX',
     heroTitleHighlight: 'według kraju',
     heroSubtitle:
-      'FlipIt pomaga przygotować szkice ogłoszeń pod obsługiwane konta OLX. Integracja korzysta z oficjalnego API, ale ma status eksperymentalny i nie ma certyfikacji produkcyjnej.',
+      'Połącz konto OLX dla kraju, w którym sprzedajesz. Zaimportuj swoje ogłoszenia albo przygotuj nowe i sprawdź kategorię, lokalizację oraz cenę przed publikacją.',
     heroBadge1: 'Konta według kraju',
     heroBadge2: 'Publikacja po akceptacji',
     heroBadge3: 'Kategorie OLX',
@@ -158,7 +158,7 @@ export const olxCountryAccountsTranslations: Translations = {
       'Jeszcze nie. Czechy / Czech Republic nie są obecnie obsługiwane przez integrację OLX w FlipIt.',
     faq6Question: 'Czy FlipIt publikuje ogłoszenia OLX automatycznie?',
     faq6Answer:
-      'Nie. FlipIt przygotowuje szkic i dane wymagane przez marketplace, ale każdą operację sprawdzasz i zatwierdzasz. Proces przez oficjalne API jest eksperymentalny i nie ma certyfikacji produkcyjnej.',
+      'Nie. Sprawdzasz szkic i decydujesz, kiedy wysłać ogłoszenie do OLX. Zanim ogłoszenie pojawi się w serwisie, OLX może je jeszcze zweryfikować.',
 
     ctaTitle: 'Przygotuj ogłoszenia OLX dla kraju, w którym sprzedajesz',
     ctaDescription:

@@ -394,8 +394,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       syncUpdate(updatedImages);
 
       toast({
-        title: "Success",
-        description: "Images uploaded successfully",
+        title: copy.uploadSuccess,
       });
     } catch (error: unknown) {
       console.error("Upload error:", error);
@@ -403,7 +402,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
         ? (error as { response?: { data?: { detail?: string } }; message?: string }).response?.data?.detail || (error as { message?: string }).message
         : 'Unknown error';
       toast({
-        title: "Upload failed",
+        title: copy.uploadFailed,
         description: errorMessage,
         variant: "destructive",
       });

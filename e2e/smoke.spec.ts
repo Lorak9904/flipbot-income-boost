@@ -56,7 +56,7 @@ const mockMarketplaceCapabilities = {
     allegro: capabilitySet('official_api', 'beta', ['import']),
     ebay: capabilitySet('official_api', 'beta'),
     etsy: capabilitySet('official_api', 'beta'),
-    olx: capabilitySet('official_api', 'experimental'),
+    olx: capabilitySet('official_api', 'beta'),
     vinted: capabilitySet('session_based', 'experimental', ['publish', 'update', 'delete']),
     facebook: capabilitySet('session_based', 'experimental', ['publish', 'update', 'delete', 'import']),
   },
@@ -245,6 +245,7 @@ async function installCommonMocks(page: Page, { authenticated }: { authenticated
     await route.fulfill({ status: 204, body: '' });
   });
 
+  await page.route('**/api/amazon/status/', route => route.fulfill({ json: { available: false } }));
   await page.route('**/api/platforms/health-check/**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -697,6 +698,107 @@ test('authenticated pages render expected core sections', async ({ page }) => {
   }
 });
 
+test('Allegro reconnect explains the missing seller permission without blocking other accounts', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  await page.route('**/api/platforms/health-check/**', route => route.fulfill({ json: {
+    platforms: { allegro: { stored: true, connected: true, status: 'valid', reason: 'allegro_settings_consent_required' } },
+  } }));
+  await page.goto('/connect-accounts');
+  await expect(page.getByText('Reconnect to load shipping rates, returns and warranty policies.')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: /Reconnect/ }).first()).toBeEnabled();
+  await expect(page.getByText(/Amazon\.pl/)).toHaveCount(0);
+});
+
+test('Allegro settings reject writes until base and seller reads recover', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  let outage = 'base';
+  let writes = 0;
+  await page.route('**/api/platforms/allegro/**', route => {
+    const base = route.request().url().endsWith('/allegro/settings/');
+    if (route.request().method() !== 'GET') writes += 1;
+    if (outage === (base ? 'base' : 'seller')) return route.fulfill({ status: 503, json: {} });
+    return route.fulfill({ json: base
+      ? { platform: 'allegro', margin: 1.15, surcharge: 0, address_city: 'Warsaw' }
+      : { marketplace_id: 'allegro-pl', shipping_rates_id: 'retired-rate' } });
+  });
+  await page.route('**/api/allegro/**', route => route.fulfill({ json: { shippingRates: [{ id: 'alternate', name: 'Other rate' }] } }));
+  await page.goto('/platform-settings/allegro');
+  for (const next of ['seller', 'recovered']) {
+    await expect(page.getByText('Failed to load settings', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save Settings' })).toHaveCount(0);
+    outage = next;
+    await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  }
+  await expect(page.locator('#allegro-shipping_rates_id')).toContainText('retired-rate');
+  await expect(page.getByRole('button', { name: 'Save Settings' })).toBeEnabled();
+  expect(writes).toBe(0);
+});
+
+test('eBay readiness cannot show a stale success on refresh failure', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  let offline = false;
+  await page.route('**/api/platforms/ebay/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/settings/')) return route.fulfill({ json: { platform: 'ebay', margin: 1, surcharge: 0 } });
+    if (path.endsWith('/policies/')) return route.fulfill({ json: [] });
+    if (path.endsWith('/readiness/')) return offline
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { ready: true, marketplace_id: 'EBAY_PL', sections: [] } });
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/platform-settings/ebay');
+  const ready = page.getByText('eBay publishing setup is ready');
+  await expect(ready).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create dispatch location' })).toBeVisible();
+  offline = true;
+  await page.getByRole('button', { name: 'Refresh options' }).click();
+  await expect(page.getByText(/Could not verify eBay readiness/)).toBeVisible();
+  await expect(ready).toHaveCount(0);
+  await expect(page.getByText('eBay options refreshed')).toHaveCount(0);
+});
+
+test('Amazon catalog checks an existing ASIN without publishing', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const calls: string[] = [];
+  await page.route('**/api/amazon/status/', route => route.fulfill({ json: { available: true, marketplace: 'PL', currency: 'PLN' } }));
+  await page.route('**/api/amazon/search/', route => {
+    calls.push('search');
+    expect(route.request().postDataJSON()).toEqual({ type: 'keywords', query: 'camera' });
+    return route.fulfill({ json: { items: [
+      { asin: 'B000TEST12', title: 'Digital camera', brand: 'Example', url: 'https://www.amazon.pl/dp/B000TEST12' },
+    ] } });
+  });
+  await page.route('**/api/amazon/preview/', route => {
+    calls.push('preview');
+    expect(route.request().postDataJSON()).toEqual({
+      asin: 'B000TEST12', sku: 'Camera-1', quantity: 1, price: '49.99', condition: 'used_good',
+    });
+    return route.fulfill({ json: { status: 'VALID', issues: [] } });
+  });
+  await page.route('**/api/items/publish/', route => { calls.push('publish'); return route.abort(); });
+  await page.goto('/connect-accounts');
+  await page.getByText('Amazon.pl — search and validate an offer').click();
+  await page.getByLabel('Product or code').fill('camera');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('button', { name: /Digital camera/ }).click();
+  await page.getByLabel('SKU').fill('Camera-1');
+  await page.getByLabel('Price (PLN)').fill('49,99');
+  await page.getByRole('combobox', { name: 'Condition', exact: true }).selectOption('used_good');
+  await page.getByRole('button', { name: 'Validate offer' }).click();
+  await expect(page.getByText('Validation passed. Nothing was published.')).toBeVisible();
+  await page.getByLabel('Price (PLN)').fill('50');
+  await expect(page.getByText('Validation passed. Nothing was published.')).toHaveCount(0);
+  await page.getByLabel('Price (PLN)').fill('0');
+  await page.getByRole('button', { name: 'Validate offer' }).click();
+  await expect(page.getByLabel('Price (PLN)')).toBeFocused();
+  await page.getByLabel('Product or code').fill('keyboard');
+  await expect(page.getByRole('button', { name: 'Validate offer' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Digital camera/ })).toHaveCount(0);
+  expect(calls).toEqual(['search', 'preview']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('marketplace capabilities gate writes and explain integration maturity', async ({ page }) => {
   await preparePage(page, { authenticated: true });
 
@@ -704,14 +806,14 @@ test('marketplace capabilities gate writes and explain integration maturity', as
   await expect(page.getByText('Publishing from FlipIt unavailable').first()).toBeVisible();
   await page.getByRole('button', { name: 'OLX connection actions' }).click();
   await expect(page.getByRole('menu')).toContainText('Official marketplace API');
-  await expect(page.getByRole('menu')).toContainText('Experimental');
+  await expect(page.getByRole('menu')).not.toContainText(/Experimental|Beta|Certified/);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Vinted connection actions' }).click();
   await expect(page.getByRole('menu')).toContainText('Session-based connection');
+  await expect(page.getByRole('menu')).toContainText('Experimental');
 
   await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish`);
-  await expect(page.getByRole('checkbox', { name: 'OLX Experimental' })).toBeVisible();
-  await expect(page.getByText('Experimental').first()).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'OLX', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Vinted/ })).toHaveCount(0);
 
   await page.goto('/user/items');
@@ -1007,7 +1109,7 @@ test('mobile marketplace settings show existing defaults and save edits', async 
     if (route.request().method() === 'PATCH') {
       return route.fulfill({ json: route.request().postDataJSON() });
     }
-    return route.fulfill({ json: { platform: 'olx', address_city: 'Warsaw', margin: 1.15 } });
+    return route.fulfill({ json: { platform: 'olx', address_city: 'Warsaw', margin: 1.15, surcharge: 0 } });
   });
   await page.goto('/platform-settings/olx');
   await expect(page.getByRole('heading', { name: 'OLX settings', exact: true })).toBeVisible();
@@ -1272,10 +1374,11 @@ test('mobile seller workflows lead to the listing walkthrough and registration',
 test('FAQ questions use keyboard disclosure and link to current rates', async ({ page }) => {
   await preparePage(page, { authenticated: false });
   await page.goto('/faq');
-  const question = page.getByRole('button', { name: 'How do plans and credits work?' });
-  await expect(question).toHaveAttribute('aria-expanded', 'false');
+  const disclosure = page.locator('details').filter({ hasText: 'How do plans and credits work?' });
+  const question = disclosure.locator('summary');
+  await expect(disclosure).toHaveJSProperty('open', false);
   await question.press('Enter');
-  await expect(question).toHaveAttribute('aria-expanded', 'true');
+  await expect(disclosure).toHaveJSProperty('open', true);
   await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute('href', '/pricing');
 });
 

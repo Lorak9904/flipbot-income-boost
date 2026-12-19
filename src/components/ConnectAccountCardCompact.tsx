@@ -152,6 +152,7 @@ const ConnectAccountCard = ({
   const navigate = useNavigate();
   const { user } = useAuth();
   const capabilityCopy = getPlatformCapabilityCopy(language);
+  const maturityLabel = capabilitySet && capabilityStatusLabel(language, platform, capabilitySet.overall_status);
   const connectionCapability = capabilitySet?.capabilities.connection;
   const canConnect = connectionCapability?.available === true;
   const capabilityReason = capabilitiesFailed
@@ -186,9 +187,10 @@ const ConnectAccountCard = ({
     : getConnectionStatus(isConnected, sessionStatus);
   const showVintedRefresh =
     platform === 'vinted' && isConnected && (sessionStatus === 'expired' || sessionStatus === 'invalid');
-  const requiresReconnect = connectionStatus === 'expired' || connectionStatus === 'invalid';
+  const needsAllegroConsent = platform === 'allegro' && invalidReason === 'allegro_settings_consent_required';
+  const requiresReconnect = needsAllegroConsent || connectionStatus === 'expired' || connectionStatus === 'invalid';
   const reviewVerification = platform === 'vinted' && (invalidReason === 'verification_required' || isVintedVerificationRequired({ error_code: invalidReason }));
-  const config = statusConfig[reviewVerification ? 'pending' : connectionStatus];
+  const config = statusConfig[reviewVerification || needsAllegroConsent ? 'pending' : connectionStatus];
   const StatusIcon = config.icon;
   const connectionLabel = reviewVerification ? t.statusVerificationRequired
     : requiresReconnect ? t.reconnectButton
@@ -456,6 +458,13 @@ const ConnectAccountCard = ({
                   <h3 className="font-semibold text-base text-foreground truncate">
                     {platformName}
                   </h3>
+                  {needsAllegroConsent && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {language === 'pl'
+                        ? 'Połącz ponownie, żeby pobrać cenniki dostaw i warunki zwrotów oraz reklamacji.'
+                        : 'Reconnect to load shipping rates, returns and warranty policies.'}
+                    </p>
+                  )}
                   {connectedOlxAccounts.length > 0 && (
                     <ul className="mt-1 flex flex-wrap gap-1">
                       {connectedOlxAccounts.map(account => {
@@ -558,7 +567,8 @@ const ConnectAccountCard = ({
                 >
                   {capabilitySet && (
                     <div className="border-b border-border px-2 py-2 text-xs text-muted-foreground">
-                      {integrationMethodLabel(language, capabilitySet.integration_method)} · {capabilityStatusLabel(language, capabilitySet.overall_status)}
+                      {integrationMethodLabel(language, capabilitySet.integration_method)}
+                      {maturityLabel && ` · ${maturityLabel}`}
                     </div>
                   )}
                   {isConnected ? (

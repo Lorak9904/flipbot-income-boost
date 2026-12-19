@@ -3,6 +3,7 @@ import { HeroCTA } from '@/components/ui/button-presets';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import ConnectAccountCard from '@/components/ConnectAccountCardCompact';
+import { AmazonCatalog } from '@/components/AmazonCatalog';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/contexts/AuthContext';
@@ -501,6 +502,7 @@ const ConnectAccountsPage = () => {
               capabilitiesFailed={capabilitiesFailed}
             />
           </div>
+          {user?.id && <AmazonCatalog key={user.id} userId={String(user.id)} polish={polish} />}
 
           <motion.div 
             initial="hidden"

@@ -122,8 +122,12 @@ test('EN and PL public copy state the marketplace capability boundaries', () => 
   const allegro = read('src/pages/articles/translations/sell-on-allegro.translations.ts');
   const vinted = read('src/pages/articles/translations/vinted-relisting-tool.translations.ts');
 
-  assert.match(faq, /None of these workflows is production-certified\./);
-  assert.match(faq, /Żaden z tych procesów nie ma certyfikacji produkcyjnej\./);
+  const olx = read('src/pages/articles/translations/olx-country-accounts.translations.ts');
+  const guides = read('src/pages/articles/content/customer-problem-articles.content.json');
+  assert.match(faq, /Connect your OLX account to import your adverts/);
+  assert.match(faq, /Połącz konto OLX, żeby importować swoje ogłoszenia/);
+  assert.doesNotMatch(olx, /experimental|eksperymental|\bbeta\b|certif|certyfik/i);
+  assert.doesNotMatch(faq + guides, /OLX (?:is|działa|jest) (?:experimental|eksperymental|beta)/i);
   assert.match(faq, /official APIs?[\s\S]*session-based/i);
   assert.match(faq, /oficjalne API[\s\S]*przez sesję/i);
 

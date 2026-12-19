@@ -21,7 +21,7 @@ interface RawItem {
   analysis?: Record<string, unknown>;
   platform_listing_overrides?: GeneratedItemDataWithVinted['platform_listing_overrides'];
   marketplace_attributes?: GeneratedItemDataWithVinted['marketplace_attributes'];
-  publish_results?: Array<{ platform?: Platform; status?: string }>;
+  publish_results?: Array<{ platform?: Platform; status?: string; external_id?: string }>;
   platforms_published?: Platform[];
   platforms?: Platform[];
 }
@@ -84,6 +84,12 @@ export function toReviewFormData(item: RawItem): GeneratedItemDataWithVinted {
       (analysis.vinted_currency as string | undefined)
   );
 
+  const pendingPlatforms = (item.publish_results || []).flatMap<Platform>(({ platform, status, external_id }) => {
+    if (platform === 'olx' && status === 'pending' && external_id) return [platform];
+    if ((platform === 'allegro' || platform === 'etsy') &&
+        (status === 'pending' || (status === 'error' && external_id))) return [platform];
+    return [];
+  });
   return {
     title: item.title || '',
     description: item.description || item.description_full || '',
@@ -96,6 +102,7 @@ export function toReviewFormData(item: RawItem): GeneratedItemDataWithVinted {
     size: item.size || '',
     gender: item.gender,
     draft_id: item.uuid || item.id,
+    ...(pendingPlatforms.length ? { pendingPlatforms } : {}),
     priceRange: {
       min: '',
       max: '',

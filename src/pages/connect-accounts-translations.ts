@@ -27,8 +27,8 @@ export const connectAccountsTranslations: Translations = {
     platformEtsy: 'Etsy',
     
     // Bottom CTA section
-    ctaConnectedMessage: "Great! You've connected at least one account. You're ready to publish listings from FlipIt.",
-    ctaNotConnectedMessage: "Connect at least one marketplace account to get started with FlipIt.",
+    ctaConnectedMessage: 'Check the settings for each account before publishing.',
+    ctaNotConnectedMessage: 'You can prepare a draft before connecting a marketplace.',
     ctaDashboardButton: 'Return to Dashboard',
     
     // Vinted-specific messages
@@ -52,7 +52,8 @@ export const connectAccountsTranslations: Translations = {
     toastEtsyConnectedTitle: 'Etsy Connected!',
     toastEtsyConnectedDescription: 'Successfully connected to Etsy!',
     toastEtsyReconnectTitle: 'Etsy Reconnection Required',
-    toastEtsyReconnectDescription: 'Your Etsy token has expired. Please reconnect your account.',
+    toastEtsyReconnectDescription: 'Reconnect your Etsy account to restore access.',
+    toastEtsyShopRequired: 'Connect an Etsy account that has a shop.',
     toastVintedConnectedTitle: 'Vinted Connected',
     toastVintedConnectedDescription: 'Cookies refreshed successfully.',
     toastVintedReconnectTitle: 'Vinted Reconnection Required',
@@ -93,8 +94,8 @@ export const connectAccountsTranslations: Translations = {
     platformEtsy: 'Etsy',
     
     // Bottom CTA section
-    ctaConnectedMessage: 'Świetnie! Połączyłeś co najmniej jedno konto. Możesz publikować ogłoszenia z FlipIt.',
-    ctaNotConnectedMessage: 'Połącz co najmniej jedno konto, aby rozpocząć korzystanie z FlipIt.',
+    ctaConnectedMessage: 'Przed publikacją sprawdź ustawienia każdego konta.',
+    ctaNotConnectedMessage: 'Możesz przygotować szkic przed połączeniem konta.',
     ctaDashboardButton: 'Wróć do panelu',
     
     // Vinted-specific messages
@@ -118,7 +119,8 @@ export const connectAccountsTranslations: Translations = {
     toastEtsyConnectedTitle: 'Etsy połączono!',
     toastEtsyConnectedDescription: 'Połączono z Etsy.',
     toastEtsyReconnectTitle: 'Wymagane ponowne połączenie z Etsy',
-    toastEtsyReconnectDescription: 'Twój token Etsy wygasł. Połącz konto ponownie.',
+    toastEtsyReconnectDescription: 'Połącz konto Etsy ponownie, żeby przywrócić dostęp.',
+    toastEtsyShopRequired: 'Połącz konto Etsy, na którym masz sklep.',
     toastVintedConnectedTitle: 'Vinted połączono',
     toastVintedConnectedDescription: 'Ciasteczka zostały odświeżone.',
     toastVintedReconnectTitle: 'Wymagane ponowne połączenie z Vinted',
