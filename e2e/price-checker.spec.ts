@@ -62,6 +62,158 @@ async function submitText(page: Page, query = 'iPhone 13 128 GB used') {
   await input.press('Enter');
 }
 
+test('one visible product field supports dropping and removing a photo without uploading it', async ({ page }, info) => {
+  await prepare(page);
+  const calls: string[] = [];
+  await page.route('**/api/price-checks/**', route => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/price-checker');
+  await expect(page.getByRole('heading', { name: 'What’s it worth?' })).toBeVisible();
+  await expect(page.getByText('Compare asking prices for similar items on eBay.')).toHaveCount(0);
+  await expect(page.getByLabel('eBay market', { exact: true })).toBeHidden();
+  await expect(page.getByText('Compare your own prices and view history')).toBeHidden();
+  await expect(page.getByText('How does the price checker work?')).toBeHidden();
+  const input = page.getByLabel('What are you pricing?');
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 800 });
+    await expect(input).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Check prices' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Barcode', exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('search-' + width + '.png') });
+  }
+  await input.fill('Desk lamp');
+  const dataTransfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['photo'], 'lamp.jpg', { type: 'image/jpeg' }));
+    return data;
+  });
+  await input.dispatchEvent('drop', { dataTransfer });
+  await expect(page.getByText('lamp.jpg')).toBeVisible();
+  await expect(page.getByText(/Your photo goes to eBay United States/)).toBeVisible();
+  await page.getByRole('button', { name: 'Remove photo' }).click();
+  await expect(input).toHaveValue('Desk lamp');
+  expect(calls).toEqual([]);
+});
+
+test('camera reads an EAN locally without a native detector and stops before submitting', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BarcodeDetector', { value: undefined });
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 240;
+      const context = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(12);
+      Object.assign(window, { testStream: stream });
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = 'black';
+      // EAN-13 4006381333931 with its two quiet zones.
+      const bars = '101 0001101 0100111 0101111 0111101 0001001 0110011 01010 1000010 1000010 1000010 1110100 1000010 1100110 101';
+      bars.replaceAll(' ', '').split('').forEach((value, i) => {
+        if (value === '1') context.fillRect(48 + i * 4, 28, 4, 184);
+      });
+      return stream;
+    } } });
+  });
+  const calls: string[] = [];
+  await page.route('**/api/price-checks/**', route => { calls.push(route.request().url()); return route.abort(); });
+  await page.goto('/price-checker');
+  await page.getByRole('button', { name: 'Barcode', exact: true }).click();
+  await page.getByRole('button', { name: 'Scan with camera' }).click();
+  await expect(page.getByLabel('Barcode number')).toHaveValue('4006381333931', { timeout: 12000 });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Window & { testStream?: MediaStream }).testStream.active)).toBe(false);
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Take a photo' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Take a photo' }).click();
+  await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { testStream?: MediaStream }).testStream.active)).toBe(false);
+  expect(calls).toEqual([]);
+});
+
+test('denied camera access leaves photo import and manual barcode entry available', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => {
+      throw new DOMException('Denied', 'NotAllowedError');
+    } } });
+  });
+  await page.goto('/price-checker');
+  await page.getByRole('button', { name: 'Barcode', exact: true }).click();
+  await page.getByRole('button', { name: 'Scan with camera' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/Camera unavailable/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Read barcode from photo' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByLabel('Barcode number').fill('4006381333931');
+});
+
+test('extracts only selected offer prices locally and ignores links, shipping and quantities', async ({ page }) => {
+  await prepare(page);
+  const calls: string[] = [];
+  await page.route('**/api/price-checks/**', route => { calls.push(route.request().url()); return route.abort(); });
+  await page.goto('/price-checker#compare-prices');
+  await page.getByLabel('Source for pasted prices').selectOption('OLX');
+  const notes = page.locator('#compare-rows');
+  await notes.evaluate(element => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'Phone 128GB\n1 250,00 zł\nshipping 5 EUR\nhttps://example.test/\n900 zł do negocjacji\n870 PLN');
+    element.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+  });
+  await expect(notes).toHaveValue('OLX 1250.00 PLN\nOLX 900.00 PLN\nOLX 870.00 PLN');
+  await expect(page.getByText('OLX · PLN (3)')).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+test('one list interleaves marketplace prices and preserves the live estimate and filters', async ({ page }, info) => {
+  await prepare(page);
+  const calls: string[] = [];
+  await page.route('**/api/price-checks/**', route => {
+    calls.push(route.request().url());
+    return route.fulfill({ json: completedResult });
+  });
+  await page.goto('/price-checker');
+  await submitText(page, 'iPhone 13');
+  await page.getByRole('button', { name: 'Add prices' }).click();
+  await page.locator('#compare-rows').fill('OLX 990 PLN\nOLX 880 PLN\nAllegro 1100 PLN\nAmazon 300 USD');
+  await page.getByRole('button', { name: 'Show in results' }).click();
+  const list = page.getByRole('list', { name: 'Comparable offers' });
+  await expect(list).toBeInViewport();
+  const rows = list.getByRole('listitem');
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(0)).toContainText('eBay');
+  await expect(rows.nth(1)).toContainText('OLX');
+  await expect(rows.nth(1)).toContainText('990.00');
+  await expect(rows.nth(2)).toContainText('Allegro');
+  await expect(rows.nth(3)).toContainText('Amazon');
+  await expect(rows.nth(3)).toContainText('$300.00');
+  await expect(rows.nth(3)).toContainText('Added by you');
+  await expect(page.getByText('$100 – $140')).toBeVisible();
+  await expect(page.getByText(/Listings used: 5/)).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('offers-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await list.evaluate(node => node.parentElement.scrollIntoView({ block: 'start' }));
+  await page.screenshot({ path: info.outputPath('offers-mobile.png') });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: /Show more listings/ }).click();
+  await expect(rows).toHaveCount(9);
+  await page.getByRole('switch', { name: 'Located in US only' }).click();
+  await expect(list.getByText('OLX')).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Located in US only' }).click();
+  await expect(list.getByText('OLX')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Remove added prices' }).click();
+  await expect(rows).toHaveCount(5);
+  expect(calls).toHaveLength(1);
+});
+
 test('guest price notes stay local and never mix sources or currencies on Polish mobile', async ({ page }) => {
   await prepare(page);
   const calls: string[] = [];
@@ -71,6 +223,7 @@ test('guest price notes stay local and never mix sources or currencies on Polish
   });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/pl/wycena-przedmiotu');
+  await page.getByText('Poradnik wyceny i narzędzia').click();
   await page.getByText('Porównaj własne ceny i sprawdź historię').click();
   const field = page.locator('#compare-rows');
   await field.fill('OLX 12,50 PLN\nOLX 18 PLN\nOLX 25 PLN\nVinted 100 PLN\nOLX 600 EUR');
@@ -98,6 +251,7 @@ test('signed-in seller explicitly saves, reopens and deletes a comparison and ca
   const actions: string[] = [];
   const saved = { id: 'test-id', created_at: '2026-01-03T11:00:00Z', label: 'Camera 35mm', condition: 'USED',
     observations: [{ source: 'Shop', price: '125.00', currency: 'GBP' }] };
+  const history = [saved];
   await page.route('**/api/price-checks/comparisons/**', route => {
     const method = route.request().method();
     actions.push(method);
@@ -105,7 +259,8 @@ test('signed-in seller explicitly saves, reopens and deletes a comparison and ca
       expect(route.request().postDataJSON()).toEqual({ label: saved.label, condition: saved.condition, observations: saved.observations });
       return route.fulfill({ status: 201, json: saved });
     }
-    if (method === 'GET') return route.fulfill({ json: { results: [saved], next: null } });
+    if (method === 'GET') return route.fulfill({ json: { results: history, next: null } });
+    history.splice(0, 1);
     return route.fulfill({ status: 204 });
   });
   await page.route('**/api/price-checks/', route => route.fulfill({ json: completedResult }));
@@ -122,11 +277,23 @@ test('signed-in seller explicitly saves, reopens and deletes a comparison and ca
   await expect(page.getByText('Comparison saved to your account.')).toBeVisible();
   await page.getByRole('button', { name: 'Saved comparisons' }).click();
   await expect(page.getByRole('heading', { name: saved.label })).toBeVisible();
+  history.push(
+    { ...saved, id: 'new-camera', condition: 'NEW', observations: [{ source: 'Amazon', price: '200', currency: 'GBP' }] },
+    { ...saved, id: 'another-model', label: 'Camera 35mm Pro', observations: [{ source: 'OLX', price: '120', currency: 'GBP' }] },
+  );
+  await submitText(page, 'camera 35mm');
+  const offers = page.getByRole('list', { name: 'Comparable offers' });
+  await expect(offers.getByText('Shop', { exact: true })).toBeVisible();
+  await expect(offers.getByText(/Saved by you/)).toBeVisible();
+  await expect(offers.getByText(/Amazon|OLX/)).toHaveCount(0);
+  await expect(offers.getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm deletion' }).click();
   await expect(page.getByText('No saved comparisons yet.')).toBeVisible();
-  expect(actions).toEqual(['POST', 'GET', 'DELETE']);
+  await expect(offers.getByRole('listitem')).toHaveCount(5);
+  expect(actions).toEqual(['POST', 'GET', 'GET', 'DELETE']);
   await submitText(page);
+  await expect(offers.getByText('Shop', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Check my sales' }).click();
   await expect(page.getByText(/Orders checked.*4/)).toBeVisible();
   await expect(page.getByRole('table').getByText(/Dec.*2025/)).toBeVisible();
@@ -148,7 +315,7 @@ test('barcode photo stays local and requires review before search', async ({ pag
   });
   await page.goto('/price-checker');
   await page.getByRole('button', { name: 'Barcode' }).click();
-  const input = page.locator('input[capture=environment]');
+  const input = page.getByLabel('Read barcode from photo');
   const photo = { name: 'label.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('mock') };
   await input.setInputFiles(photo);
   await expect(page.getByLabel('Barcode number')).toHaveValue('036000291452');
@@ -232,7 +399,9 @@ test('Polish photo search preserves Poland, explains AI and allows refinement af
       await route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ detail: 'provider details must stay hidden' }),
+        body: JSON.stringify({
+          detail: 'provider details must stay hidden', search_mode: 'image', marketplace_id: 'EBAY_PL', query: 'Telefon 128 GB',
+        }),
       });
       return;
     }
@@ -252,24 +421,31 @@ test('Polish photo search preserves Poland, explains AI and allows refinement af
 
   await page.goto('/pl/wycena-przedmiotu');
   await page.getByRole('button', { name: 'Zdjęcie' }).click();
-  await expect(page.getByText(/Model AI Gemini rozpozna przedmiot.*eBay Polska/)).toBeVisible();
-  const photoInput = page.getByLabel('Wybierz zdjęcie i wyszukaj');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: 'Wybierz zdjęcie' }).click();
   const photo = {
     name: 'phone.png',
     mimeType: 'image/png',
     buffer: Buffer.from('89504e470d0a1a0a', 'hex'),
   };
-  await photoInput.setInputFiles(photo);
+  await (await chooser).setFiles(photo);
+  await expect(page.getByText(/Model AI Gemini rozpozna przedmiot.*eBay Polska/)).toBeVisible();
+  expect(createCount).toBe(0);
+  const check = page.getByRole('button', { name: 'Sprawdź ceny', exact: true });
+  await check.click();
 
   await expect(page.getByRole('alert')).toContainText('Dane cenowe eBay są chwilowo niedostępne');
   await expect(page.getByRole('alert')).not.toContainText('provider details');
-  await expect(page.getByRole('button', { name: 'Sprawdź ceny' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Spróbuj ponownie z tym zdjęciem' }).click();
+  await page.getByText('Porównaj na innych stronach').click();
+  await expect(page.getByRole('link', { name: 'OLX', exact: true })).toHaveAttribute('href', 'https://www.olx.pl/oferty/q-Telefon-128-GB/');
+  await check.click();
 
   await expect(page.getByText('Typowy zakres cen ofertowych')).toBeVisible();
   expect(createCount).toBe(2);
   expect(payload).toMatchObject({ search_mode: 'image', marketplace_id: 'EBAY_PL' });
   expect((payload?.images as unknown[]).length).toBe(1);
+  await page.getByText('Porównaj na innych stronach').click();
+  await expect(page.getByRole('link', { name: 'OLX', exact: true })).toHaveAttribute('href', 'https://www.olx.pl/oferty/q-Telefon-128-GB/');
 
   await page.getByRole('button', { name: 'Popraw opis' }).click();
   await expect(page.getByLabel('Co chcesz wycenić?')).toHaveValue('Telefon 128 GB');
@@ -373,6 +549,7 @@ test('barcode validates checksum, preserves leading zeros and clears stale resul
   await expect(range).toBeVisible();
   expect(payloads[0]).toMatchObject({ search_mode: 'gtin', gtin: '036000291452', condition: 'USED' });
   expect(payloads[0]).not.toHaveProperty('query');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByLabel('Condition', { exact: true }).click();
   await page.getByRole('option', { name: 'New', exact: true }).click();
   await expect(range).toHaveCount(0);
@@ -450,11 +627,15 @@ test('guest chooses a price and reaches sign-up with only an opaque draft refere
 
 test('Polish external comparisons stay available without an eBay sample', async ({ page }) => {
   await prepare(page);
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.route(/\/api\/price-checks\/$/, route =>
     route.fulfill({ json: { ...completedResult, status: 'no_results', sampled_items: [], sample_count: 0 } }));
   await page.goto('/pl/wycena-przedmiotu');
   const input = page.getByLabel('Co chcesz wycenić?');
+  await page.evaluate(() => document.fonts.ready);
+  const photo = await page.getByRole('button', { name: 'Zdjęcie', exact: true }).evaluate(node => node.getBoundingClientRect().y);
+  const filters = await page.getByRole('button', { name: 'Filtry' }).evaluate(node => node.getBoundingClientRect().y);
+  expect(filters).toBe(photo);
   await input.fill('Słuchawki A&B');
   await input.press('Enter');
   await expect(page.getByText('Nie znaleźliśmy pasujących ofert')).toBeVisible();
@@ -462,5 +643,21 @@ test('Polish external comparisons stay available without an eBay sample', async 
   await expect(page.getByRole('link', { name: 'Allegro', exact: true })).toHaveAttribute(
     'href', 'https://allegro.pl/listing?string=' + encodeURIComponent('Słuchawki A&B'),
   );
+  await expect(page.getByRole('link', { name: 'OLX', exact: true })).toHaveAttribute(
+    'href', 'https://www.olx.pl/oferty/q-' + encodeURIComponent('Słuchawki-A-B') + '/',
+  );
+  await expect(page.getByRole('link', { name: 'Amazon', exact: true })).toHaveAttribute(
+    'href', 'https://www.amazon.pl/s?k=' + encodeURIComponent('Słuchawki A&B'),
+  );
+  await page.getByRole('link', { name: 'Porównaj skopiowane ceny' }).click();
+  await expect(page.locator('#compare-rows')).toBeInViewport();
+  await page.locator('#compare-rows').fill('OLX 90 PLN\nVinted 80 PLN');
+  await page.getByRole('button', { name: 'Pokaż w wynikach' }).click();
+  const offers = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(offers.getByRole('listitem')).toHaveCount(2);
+  await expect(offers.getByText('OLX')).toBeVisible();
+  await expect(page.getByText('Nie znaleźliśmy pasujących ofert')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await input.fill('Inny model');
+  await expect(offers).toHaveCount(0);
 });

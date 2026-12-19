@@ -6,8 +6,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
 import { deleteComparison, listComparisons, saveComparison, type ComparisonPage } from '@/lib/api/price-comparisons';
-import { conditions, currencies, groupPrices, parsePrices, type Observation } from '@/lib/price-comparisons';
+import { conditions, currencies, extractOfferPrices, groupPrices, parsePrices, sources, type Observation } from '@/lib/price-comparisons';
 import { formatPrice } from '@/lib/price-checker';
+import type { OfferComparisonControls } from './useOfferComparison';
 
 const conditionNames = {
   en: { NEW: 'New', USED: 'Used', DAMAGED: 'Damaged', REFURBISHED: 'Refurbished', UNSPECIFIED: 'Unspecified' },
@@ -32,30 +33,41 @@ function PriceGroups({ rows }: { rows: Observation[] }) {
   );
 }
 
-export function PriceNotebook() {
+export function PriceNotebook({ comparison }: { comparison: OfferComparisonControls }) {
   const { isAuthenticated, user } = useAuth();
   const owner = isAuthenticated && user ? user.id : null;
-  return <Notebook key={owner ?? 'guest'} signedIn={owner !== null} />;
+  return <Notebook key={owner ?? 'guest'} signedIn={owner !== null} comparison={comparison} />;
 }
 
-function Notebook({ signedIn }: { signedIn: boolean }) {
+function Notebook({ signedIn, comparison }: { signedIn: boolean; comparison: OfferComparisonControls }) {
   const language = getCurrentLanguage();
   const pl = language === 'pl';
   const [label, setLabel] = useState('');
   const [condition, setCondition] = useState<typeof conditions[number]>('USED');
   const [text, setText] = useState('');
+  const [pasteSource, setPasteSource] = useState<Observation['source'] | ''>('');
   const [history, setHistory] = useState<ComparisonPage | null>(null);
   const [pendingDelete, setPendingDelete] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const rows = parsePrices(text);
-  const panel = useRef<HTMLDetailsElement>(null);
+  const panel = comparison.editor;
+  const showResults = pl ? 'Pokaż w wynikach' : 'Show in results';
   const notes = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (notes.current?.value) setText(notes.current.value);
-    if (panel.current && window.location.hash === '#compare-prices') panel.current.open = true;
-  }, []);
+    function revealNotebook() {
+      if (!panel.current || window.location.hash !== '#compare-prices') return;
+      const guide = panel.current.parentElement?.closest('details');
+      if (guide) guide.open = true;
+      panel.current.open = true;
+      panel.current.scrollIntoView({ block: 'start' });
+    }
+    revealNotebook();
+    window.addEventListener('hashchange', revealNotebook);
+    return () => window.removeEventListener('hashchange', revealNotebook);
+  }, [panel]);
 
   const perform = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -94,24 +106,58 @@ function Notebook({ signedIn }: { signedIn: boolean }) {
         {pl ? 'Porównaj własne ceny i sprawdź historię' : 'Compare your own prices and view history'}
       </summary>
       <div className="space-y-3 pb-4">
-        <p className="text-sm text-muted-foreground">
+        {comparison.search ? <p className="text-sm text-muted-foreground">
+          {pl ? 'Dodaj ceny z innych serwisów do tej samej listy ofert.' :
+            'Add prices from other marketplaces to the same list of offers.'}
+        </p> : <p className="text-sm text-muted-foreground">
           {pl ? 'Wpisz ceny ofertowe podobnych przedmiotów lub wklej je z rozszerzenia FlipIt. Każde źródło i walutę liczymy osobno, poza wyceną eBay. Medianę pokazujemy od 3 cen.'
             : 'Enter asking prices for comparable items or paste them from the FlipIt extension. Each source and currency stays separate from eBay. The median appears from three prices.'}
-        </p>
+        </p>}
         <fieldset className="space-y-2" disabled={busy}>
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            {pl ? 'Źródło wklejanych cen' : 'Source for pasted prices'}
+            <select className="min-h-11 rounded-md border border-control bg-input px-3" value={pasteSource}
+              onChange={event => { setPasteSource(event.target.value as typeof pasteSource); setNotice(''); }}>
+              <option value="">{pl ? 'Własne wpisy' : 'Manual entries'}</option>
+              {sources.map(source => <option key={source} value={source}>
+                {pl && source === 'Shop' ? 'Sklep' : pl && source === 'Other' ? 'Inne' : source}
+              </option>)}
+            </select>
+          </label>
+          {pasteSource && <p className="text-sm text-muted-foreground">
+            {pl ? 'Wklej tekst ofert. Pobierzemy tylko ceny w osobnych wierszach, np. 1 200 zł. Sprawdź je przed zapisaniem.'
+              : 'Paste listing text. Only standalone prices like 1 200 zł or 45 EUR are extracted locally. Review them before saving.'}
+          </p>}
           <Label htmlFor="compare-rows">{pl ? 'Jedna oferta w wierszu, np. OLX 120 PLN' : 'One offer per line, e.g. OLX 120 PLN'}</Label>
           <Textarea ref={notes} id="compare-rows" value={text} onChange={event => { setText(event.target.value); setNotice(''); }}
+            onPaste={event => {
+              if (!pasteSource) return;
+              event.preventDefault();
+              const offers = extractOfferPrices(event.clipboardData.getData('text/plain'), pasteSource);
+              const next = [text.trim(), ...offers].filter(Boolean).join('\n');
+              if (!offers.length || !parsePrices(next)) {
+                setNotice(pl ? 'Nie dodano cen. Sprawdź format i limit 20 ofert.' : 'No prices added. Check the format and the 20-offer limit.');
+                return;
+              }
+              setText(next);
+              setNotice((pl ? 'Dodane ceny' : 'Prices added') + ' · ' + offers.length);
+            }}
             placeholder={'OLX 120 PLN\nOLX 150 PLN\nVinted 35 EUR'} spellCheck={false}
             className="min-h-24 text-base" aria-invalid={!rows} aria-describedby="compare-help" />
           <p id="compare-help" className="text-xs leading-5 text-muted-foreground">
-            OLX · Vinted · Allegro · Facebook · Shop · Ceneo · Amazon · Other<br />
+            {sources.join(' · ')}<br />
             {currencies.join(' · ')}
           </p>
           {!rows && <p role="alert" className="text-sm text-destructive">
             {pl ? 'Sprawdź źródło, dodatnią cenę i walutę w każdym wierszu. Maksymalnie 20 ofert. Bez linków.' :
               'Check the source, positive price and currency on every line. Up to 20 offers. Leave out links.'}
           </p>}
-          {rows && rows.length > 0 && <PriceGroups rows={rows} />}
+          {!!rows?.length && comparison.search && (
+            <Button type="button" onClick={() => comparison.show({
+              label: label.trim() || comparison.search.term, condition, observations: rows,
+            })}>{showResults}</Button>
+          )}
+          {!!rows?.length && !comparison.search && <PriceGroups rows={rows} />}
           {signedIn && !!rows?.length && (
             <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
               <div className="space-y-1">
@@ -146,14 +192,17 @@ function Notebook({ signedIn }: { signedIn: boolean }) {
               <div key={item.id} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="break-words font-medium">{item.label}</h3>
+                    <h3 className="break-words text-base font-medium">{item.label}</h3>
                     <p className="text-sm text-muted-foreground">{conditionNames[language][item.condition]} · {new Date(item.created_at).toLocaleString(pl ? 'pl-PL' : 'en-GB')}</p>
                   </div>
+                  {comparison.search && <Button type="button" variant="outline" disabled={busy}
+                    onClick={() => comparison.show(item)}>{showResults}</Button>}
                   {pendingDelete === item.id ? (
                     <div className="flex flex-wrap gap-1">
                       <Button type="button" variant="ghost" onClick={() => setPendingDelete('')}>{pl ? 'Anuluj' : 'Cancel'}</Button>
                       <Button type="button" variant="destructive" onClick={() => void perform(async () => {
                         await deleteComparison(item.id);
+                        comparison.remove(item.id);
                         setHistory({ ...history, results: history.results.filter(other => other.id !== item.id) });
                       })}>{pl ? 'Potwierdź usunięcie' : 'Confirm deletion'}</Button>
                     </div>

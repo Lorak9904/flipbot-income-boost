@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { getCurrentLanguage } from '@/components/language-utils';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { MarketplaceSources } from './MarketplaceSources';
+import { PriceNotebook } from './PriceNotebook';
+import { useOfferComparison } from './useOfferComparison';
 import { PriceCheckForm, type PriceSearch } from './PriceCheckForm';
 import { PriceCheckResults } from './PriceCheckResults';
 
@@ -43,18 +44,16 @@ export function DraftPriceCheck({ title, currency, condition, disabled, onApply 
 function DraftComparison({ title, currency, condition, onApply }: Omit<Props, 'disabled'>) {
   const [search, setSearch] = useState<PriceSearch | null>(null);
   const result = search?.result;
-  const sources = search?.term ? <MarketplaceSources query={search.term} marketplaceId={search.marketplace} /> : null;
+  const comparison = useOfferComparison(search);
   return (
     <>
       <PriceCheckForm initialQuery={title} initialMarket={markets[currency]}
         initialCondition={/^(new|now[aye])$/i.test(condition?.trim() || '') ? 'NEW' : 'USED'}
         result={result} onResult={setSearch} />
-      {result?.sampled_items.length ? (
-        <PriceCheckResults key={result.id} result={result} draft={{ currency, onApply }}>{sources}</PriceCheckResults>
-      ) : (
+      {search && (
         <>
-          {result && <p role="status">{getCurrentLanguage() === 'pl' ? 'Brak pasujących ofert.' : 'No comparable offers found.'}</p>}
-          {sources}
+          <PriceCheckResults key={result?.id} comparison={comparison} draft={{ currency, onApply }} />
+          <PriceNotebook comparison={comparison} />
         </>
       )}
     </>

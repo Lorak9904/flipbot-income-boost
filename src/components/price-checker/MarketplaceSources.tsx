@@ -32,7 +32,7 @@ function comparisonLinks(term: string, country: string) {
   return { resale, retail, games: [['PriceCharting', 'https://www.pricecharting.com/search-products?q=' + q + '&type=prices']] as Source[] };
 }
 
-export function MarketplaceSources({ query, marketplaceId }: { query: string; marketplaceId: string }) {
+export function MarketplaceSources({ query, marketplaceId, showNotebook }: { query: string; marketplaceId: string; showNotebook?: boolean }) {
   const pl = getCurrentLanguage() === 'pl';
   const term = query.trim();
   if (!term || !/^EBAY_[A-Z]{2}$/.test(marketplaceId)) return null;
@@ -44,8 +44,9 @@ export function MarketplaceSources({ query, marketplaceId }: { query: string; ma
   ];
   return (
     <details className="my-4 rounded-lg border border-border bg-card px-4">
-      <summary className="cursor-pointer py-3 font-medium">
-        {pl ? 'Porównaj na innych stronach' : 'Compare on other sites'}
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">
+        <span>{pl ? 'Porównaj na innych stronach' : 'Compare on other sites'}</span>
+        {marketplaceId === 'EBAY_PL' && <span className="ml-2 inline-block text-sm font-normal text-muted-foreground">OLX · Allegro · Amazon</span>}
       </summary>
       <p className="break-words text-sm text-muted-foreground">
         {pl ? 'Po kliknięciu otworzysz wyszukiwanie w nowej karcie. Te ceny nie wchodzą do wyceny.'
@@ -67,6 +68,9 @@ export function MarketplaceSources({ query, marketplaceId }: { query: string; ma
           </div>
         ))}
       </dl>
+      {showNotebook && <a className="inline-flex min-h-11 items-center text-sm font-medium text-clay underline" href="#compare-prices">
+        {pl ? 'Porównaj skopiowane ceny' : 'Compare copied prices'}
+      </a>}
     </details>
   );
 }

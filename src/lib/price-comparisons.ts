@@ -15,6 +15,21 @@ export interface Comparison {
   observations: Observation[];
 }
 
+// Only take standalone asking prices. Ignore titles, shipping, instalments and links.
+export function extractOfferPrices(text: string, source: Observation['source']): string[] {
+  if (text.length > 50_000) return [];
+  const rows: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^(\d{1,8}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2})(?:[,.](\d{1,2}))?\s*(zł|pln|eur|€|gbp|usd)(?:\s+do negocjacji)?$/i.exec(line.trim());
+    if (!match) continue;
+    const unit = match[3].toUpperCase();
+    const price = Number(match[1].replace(/\s/g, '') + '.' + (match[2] || '00'));
+    const currency = unit === 'ZŁ' ? 'PLN' : unit === '€' ? 'EUR' : unit;
+    if (price > 0 && price < 100_000_000) rows.push(source + ' ' + price.toFixed(2) + ' ' + currency);
+  }
+  return rows;
+}
+
 // Accept the extension's plain text format only. Never store raw clipboard data.
 export function parsePrices(text: string): Observation[] | null {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);

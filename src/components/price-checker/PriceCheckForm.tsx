@@ -1,25 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Barcode, Camera, ImageUp, Loader2, Pencil, Search } from 'lucide-react';
+import { Barcode, Camera, ImageUp, Keyboard, Loader2, Pencil, Search, SlidersHorizontal, X } from 'lucide-react';
 
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { PriceCamera } from './PriceCamera';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   createPriceCheck, PriceCheckRequestError, uploadPriceCheckImage,
   type PriceCheckFailureType, type PriceCheckResult, type PriceCheckSearchMode,
 } from '@/lib/api/price-checks';
-import { canScanBarcode, scanGtin } from '@/lib/barcode-scan';
+import { scanGtin } from '@/lib/barcode-scan';
 import { EBAY_NATIVE_IMAGE_MARKETS, EBAY_PRICE_CHECK_MARKETS, normalizeGtin } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MODES = [
-  { mode: 'keyword', label: 'keywordMode', Icon: Search },
-  { mode: 'gtin', label: 'gtinMode', Icon: Barcode },
-  { mode: 'image', label: 'imageMode', Icon: Camera },
-] as const;
+const toolButton = 'gap-1 px-1.5 sm:gap-2 sm:px-3';
 
 const defaultMarketplace = (language: 'en' | 'pl') => {
   if (language === 'pl') return 'EBAY_PL';
@@ -31,6 +28,7 @@ export interface PriceSearch {
   result: PriceCheckResult | null;
   term: string;
   marketplace: string;
+  condition: string;
 }
 
 interface PriceCheckFormProps {
@@ -46,9 +44,11 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   const t = getTranslations(priceCheckerTranslations);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const barcodeRef = useRef<HTMLInputElement>(null);
+  const [camera, setCamera] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [filters, setFilters] = useState(false);
   const submitting = useRef(false);
-  const [mode, setMode] = useState<PriceCheckSearchMode>('keyword');
+  const [useBarcode, setUseBarcode] = useState(false);
   const [query, setQuery] = useState(initialQuery?.trim().slice(0, 100) || '');
   const [barcode, setBarcode] = useState('');
   const [ready, setReady] = useState(false);
@@ -66,8 +66,10 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
     USED: t.usedCondition, NEW: t.newCondition, ANY: t.anyCondition, UNSPECIFIED: t.unspecifiedCondition,
   };
   const [image, setImage] = useState<File | null>(null);
+  const mode: PriceCheckSearchMode = useBarcode ? 'gtin' : image ? 'image' : 'keyword';
   const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
+  const [identifiedQuery, setIdentifiedQuery] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [scanning, setScanning] = useState(false);
   const market = EBAY_PRICE_CHECK_MARKETS.find(item => item.id === marketplace);
@@ -96,32 +98,28 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   const resetResult = () => {
     onResult(null);
     setError('');
+    setIdentifiedQuery('');
   };
 
-  const scanBarcode = async (file?: File) => {
-    if (!file || !canScanBarcode) return;
+  const showCode = (code: string) => {
+    setCamera(false);
+    setBarcode(code);
     resetResult();
-    setBarcode('');
-    setScanning(true);
-    const gtin = await scanGtin(file);
-    if (gtin) setBarcode(gtin);
-    else setError(t.scanError);
-    setScanning(false);
+    requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  const runPriceCheck = async (photo = image) => {
+  const runPriceCheck = async () => {
     if (submitting.current || scanning) return;
     resetResult();
     const gtin = mode === 'gtin' ? normalizeGtin(barcode) : undefined;
     if (mode === 'gtin' && !gtin) return setError(t.gtinError);
     if (mode === 'keyword' && query.trim().length < 3) return setError(t.keywordError);
-    if (mode === 'image' && !photo) return setError(t.imageHint);
 
     submitting.current = true;
     setIsSubmitting(true);
     const term = mode === 'image' ? '' : gtin || query.trim();
     try {
-      const uploaded = mode === 'image' && photo ? await uploadPriceCheckImage(photo) : null;
+      const uploaded = mode === 'image' && image ? await uploadPriceCheckImage(image) : null;
       const response = await createPriceCheck({
         provider: 'ebay',
         marketplace_id: marketplace,
@@ -135,9 +133,11 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
           content_type: uploaded.content_type, size: uploaded.size,
         }] : undefined,
       });
-      onResult({ result: response, term: term || response.query, marketplace });
+      onResult({ result: response, term: term || response.query, marketplace, condition });
     } catch (requestError) {
-      if (term) onResult({ result: null, term, marketplace });
+      const identified = aiSearch && requestError instanceof PriceCheckRequestError ? requestError.identifiedQuery : '';
+      if (identified) setIdentifiedQuery(identified);
+      if (term || identified) onResult({ result: null, term: term || identified, marketplace, condition });
       setError(errorCopy[requestError instanceof PriceCheckRequestError ? requestError.failureType : 'network']);
     } finally {
       submitting.current = false;
@@ -145,154 +145,192 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
     }
   };
 
-  const chooseImage = (file?: File) => {
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type) || !file.size || file.size > 10 * 1024 * 1024) {
-      onResult(null);
-      setImage(null);
+  const busy = scanning || isSubmitting;
+  async function chooseImage(files: File[]) {
+    if (busy || !files.length) return;
+    setCamera(false);
+    resetResult();
+    const [file] = files;
+    if (files.length !== 1 || !IMAGE_TYPES.includes(file.type) || !file.size || file.size > 10 * 1024 * 1024) {
+      if (useBarcode) setBarcode('');
+      else setImage(null);
       setError(t.imageHint);
       return;
     }
+    if (useBarcode) {
+      setScanning(true);
+      const code = await scanGtin(file);
+      setScanning(false);
+      showCode(code || '');
+      if (!code) setError(t.scanError);
+      return;
+    }
     setImage(file);
-    void runPriceCheck(file);
-  };
+  }
+
+  function toggleBarcode() {
+    setUseBarcode(!useBarcode);
+    setImage(null);
+    resetResult();
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function openFilePicker() {
+    setCamera(false);
+    fileRef.current?.click();
+  }
 
   return (
-    <form onSubmit={event => { event.preventDefault(); event.stopPropagation(); void runPriceCheck(); }}
-      className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
-      <fieldset disabled={isSubmitting || scanning} className="grid min-w-0 gap-3">
-        <legend className="sr-only">{t.detailsTitle}</legend>
-        <div role="group" aria-label={t.searchMode}
-          className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1 sm:w-fit">
-          {MODES.map(({ mode: value, label, Icon }) => (
-            <Button key={value} type="button" aria-pressed={mode === value} variant="ghost"
-              className="gap-1 px-1 text-sm aria-pressed:bg-input aria-pressed:shadow-sm sm:gap-2 sm:px-5"
-              onClick={() => {
-                if (value === mode) return;
-                setMode(value);
-                resetResult();
-              }}>
-              <Icon aria-hidden="true" />
-              {t[label]}
-            </Button>
-          ))}
-        </div>
-
-        {mode !== 'image' && (
-          <div className="space-y-1">
-            <Label htmlFor="price-check-query">{mode === 'gtin' ? t.gtinLabel : t.keywordLabel}</Label>
-            <Input ref={inputRef} id="price-check-query" inputMode={mode === 'gtin' ? 'numeric' : 'text'}
-              value={mode === 'gtin' ? barcode : query}
-              onChange={event => {
-                if (mode === 'gtin') setBarcode(event.target.value);
-                else setQuery(event.target.value);
-                resetResult();
-              }}
-              placeholder={mode === 'keyword' ? t.keywordPlaceholder : undefined}
-              maxLength={mode === 'keyword' ? 100 : 32}
-              aria-describedby={error ? 'price-check-error' : 'price-check-hint'}
-              aria-invalid={error === t.gtinError || error === t.keywordError} />
-            <p id="price-check-hint" className="text-xs leading-5 text-muted-foreground">
-              {mode === 'gtin' ? t.gtinHint : t.keywordHint}
-            </p>
-            {mode === 'gtin' && canScanBarcode && (
-              <>
-                <Button type="button" variant="outline" onClick={() => barcodeRef.current?.click()}>
-                  {scanning ? <Loader2 className="motion-safe:animate-spin" /> : <Camera />}{t.scan}
+    <form className="min-w-0 space-y-3" role="search" aria-label={t.detailsTitle}
+      onSubmit={event => { event.preventDefault(); event.stopPropagation(); void runPriceCheck(); }}>
+      <fieldset disabled={busy} className="min-w-0 space-y-3">
+        <legend className="sr-only">{t.searchMode}</legend>
+        <div className={'ph-no-capture ph-mask relative rounded-2xl border bg-input p-2 shadow-sm transition-colors focus-within:border-clay focus-within:ring-2 focus-within:ring-clay/20 sm:p-3 ' +
+          (dragging ? 'border-clay' : 'border-control')}
+          onDragOver={event => {
+            if (!event.dataTransfer.types.includes('Files')) return;
+            event.preventDefault();
+            if (!busy) setDragging(true);
+          }}
+          onDragLeave={event => {
+            if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+          }}
+          onDrop={event => {
+            if (!event.dataTransfer.files.length) return;
+            event.preventDefault();
+            setDragging(false);
+            void chooseImage(Array.from(event.dataTransfer.files));
+          }}
+          onPaste={event => {
+            if (!event.clipboardData.files.length) return;
+            event.preventDefault();
+            void chooseImage(Array.from(event.clipboardData.files));
+          }}>
+          {dragging && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-clay bg-card font-semibold text-clay">
+            {t.dropNow}
+          </div>}
+          <div className="flex min-h-14 items-center gap-2 pl-2 sm:pl-3">
+            {image ? (
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                {previewUrl && <img src={previewUrl} alt="" className="size-12 rounded-md object-cover" />}
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{image.name}</span>
+                <Button type="button" className="size-11" size="icon" variant="ghost" aria-label={t.removePhoto}
+                  onClick={() => { setImage(null); resetResult(); requestAnimationFrame(() => inputRef.current?.focus()); }}>
+                  <X />
                 </Button>
-                <input ref={barcodeRef} type="file" accept="image/*" capture="environment" hidden aria-label={t.scan}
-                  onChange={event => {
-                    void scanBarcode(event.target.files?.[0]);
-                    event.target.value = '';
-                  }} />
-              </>
-            )}
-          </div>
-        )}
-
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-end gap-2 sm:gap-4 md:grid-cols-[1.4fr_1fr_auto]">
-          <div className="space-y-1">
-            <Label htmlFor="price-check-market">{t.marketLabel}</Label>
-            <Select value={marketplace} disabled={isSubmitting} onValueChange={value => {
-              if (value) { setMarketplace(value); resetResult(); }
-            }}>
-              <SelectTrigger id="price-check-market" className="h-11 border-control bg-input px-2 sm:px-3">
-                <SelectValue>
-                  <span className="sm:hidden">{marketplace.slice(5)} · {market?.currency}</span>
-                  <span className="hidden sm:inline">{market?.[language]} · {market?.currency}</span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {EBAY_PRICE_CHECK_MARKETS.map(item => (
-                  <SelectItem key={item.id} value={item.id}>{item[language]} · {item.currency}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="price-check-condition">{t.conditionLabel}</Label>
-            <Select disabled={isSubmitting} value={condition} onValueChange={value => {
-              if (value) { setCondition(value); resetResult(); }
-            }}>
-              <SelectTrigger id="price-check-condition" className="h-11 border-control bg-input px-2 sm:px-3">
-                <SelectValue>{conditions[condition]}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(conditions).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {mode !== 'image' && (
-            <Button type="submit" disabled={!ready} className="col-span-2 md:col-span-1 md:min-w-44 disabled:opacity-100">
-              {isSubmitting ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
-              {isSubmitting ? t.submitting : t.submit}
-            </Button>
-          )}
-        </div>
-
-        {mode === 'image' && (
-          <div className="space-y-2">
-            <p className="text-sm">{(aiSearch ? t.aiPhoto : t.directPhoto).replace('{market}', market?.[language] || marketplace)}</p>
-            <p className="text-xs leading-5 text-muted-foreground">{t.privacyNote}</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button type="button" variant={image ? 'outline' : 'default'} className="flex-1 whitespace-normal"
-                onClick={() => fileRef.current?.click()}>
-                {previewUrl ? <img src={previewUrl} alt="" className="size-10 rounded object-contain" /> : <ImageUp aria-hidden="true" />}
-                {image ? t.imageReplace : t.imageDrop}
-              </Button>
-              <input ref={fileRef} type="file" aria-label={t.imageDrop} accept={IMAGE_TYPES.join(',')} hidden
+              </div>
+            ) : (
+              <input ref={inputRef} id="price-check-query" inputMode={useBarcode ? 'numeric' : 'text'}
+                className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-lg"
+                aria-label={useBarcode ? t.gtinLabel : t.keywordLabel}
+                value={useBarcode ? barcode : query} autoComplete="off"
                 onChange={event => {
-                  chooseImage(event.target.files?.[0]);
-                  event.target.value = '';
-                }} />
-              {image && !isSubmitting && (
-                <Button type="submit" className="whitespace-normal">{error ? t.retryPhoto : t.recheckPhoto}</Button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">{t.imageHint}</p>
+                  if (useBarcode) setBarcode(event.target.value);
+                  else setQuery(event.target.value);
+                  resetResult();
+                }}
+                placeholder={useBarcode ? t.barcodePlaceholder : t.keywordPlaceholder}
+                maxLength={useBarcode ? 32 : 100}
+                aria-describedby={error ? 'price-check-error' : useBarcode ? 'price-check-hint' : undefined}
+                aria-invalid={error === t.gtinError || error === t.keywordError} />
+            )}
+            <Button type="submit" size="icon" className="size-12 shrink-0 rounded-xl disabled:opacity-100 [&_svg]:size-6"
+              disabled={!ready || busy} aria-label={t.submit} title={t.submit}>
+              {busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+            </Button>
           </div>
-        )}
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1 sm:gap-x-2">
+            {useBarcode ? (
+              <Button type="button" variant="ghost" className={toolButton} aria-label={t.scanLive} onClick={() => setCamera(true)}>
+                <Camera /><span className="sm:hidden">{t.scanShort}</span><span className="hidden sm:inline">{t.scanLive}</span>
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" className={toolButton}><Camera />{image ? t.imageReplace : t.imageMode}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setCamera(true)}><Camera />{t.photoTitle}</DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onSelect={openFilePicker}><ImageUp />{t.imageDrop}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            <input ref={fileRef} type="file" aria-label={useBarcode ? t.scanFile : t.imageDrop}
+              accept={IMAGE_TYPES.join(',')} hidden onChange={event => {
+                void chooseImage(Array.from(event.target.files || []));
+                event.target.value = '';
+              }} />
+            <Button type="button" variant="ghost" aria-pressed={useBarcode} className={toolButton} onClick={toggleBarcode}>
+              {useBarcode ? <Keyboard /> : <Barcode />}{useBarcode ? t.keywordMode : t.gtinMode}
+            </Button>
+            <Button type="button" variant="ghost" aria-expanded={filters} aria-controls="price-filters"
+              className="ml-auto min-w-11 px-2 text-muted-foreground aria-expanded:bg-muted sm:px-3"
+              aria-label={t.settings} title={t.settings} onClick={() => setFilters(!filters)}>
+              <SlidersHorizontal /><span className="hidden sm:inline">{t.settings}</span>
+              {(condition !== (initialCondition || 'USED') || (ready && marketplace !== (initialMarket || defaultMarketplace(language)))) &&
+                <span className="size-2 rounded-full bg-clay" />}
+            </Button>
+          </div>
+        </div>
+        {useBarcode && <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
+          <p id="price-check-hint">{t.gtinHint}</p>
+          <Button type="button" variant="link" className="px-0" onClick={openFilePicker}><ImageUp />{t.scanFile}</Button>
+        </div>}
+        {image && <div className="space-y-1 text-sm">
+          <p>{(aiSearch ? t.aiPhoto : t.directPhoto).replace('{market}', market?.[language] || marketplace)}</p>
+          <p className="text-xs leading-5 text-muted-foreground">{t.privacyNote}</p>
+        </div>}
+        <div id="price-filters" hidden={!filters}>
+          <div className="grid items-end gap-3 rounded-lg border bg-card p-3 sm:grid-cols-[1.4fr_1fr]">
+            <div className="space-y-1">
+              <Label htmlFor="price-check-market">{t.marketLabel}</Label>
+              <Select value={marketplace} disabled={busy} onValueChange={value => {
+                if (value) { setMarketplace(value); resetResult(); }
+              }}>
+                <SelectTrigger id="price-check-market" className="h-11 border-control bg-input px-2 sm:px-3">
+                  <SelectValue>
+                    <span className="sm:hidden">{marketplace.slice(5)} · {market?.currency}</span>
+                    <span className="hidden sm:inline">{market?.[language]} · {market?.currency}</span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {EBAY_PRICE_CHECK_MARKETS.map(item => (
+                    <SelectItem key={item.id} value={item.id}>{item[language]} · {item.currency}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="price-check-condition">{t.conditionLabel}</Label>
+              <Select disabled={busy} value={condition} onValueChange={value => {
+                if (value) { setCondition(value); resetResult(); }
+              }}>
+                <SelectTrigger id="price-check-condition" className="h-11 border-control bg-input px-2 sm:px-3">
+                  <SelectValue>{conditions[condition]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(conditions).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
       </fieldset>
-      {isSubmitting && (
-        <p role="status" className={mode === 'image' ? 'flex items-center gap-2 text-sm' : 'sr-only'}>
-          {mode === 'image' && <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />}
-          {aiSearch ? t.identifying : t.submitting}
-        </p>
-      )}
+      {isSubmitting && <p role="status" className="text-center text-sm text-muted-foreground">{aiSearch ? t.identifying : t.submitting}</p>}
       {error && (
         <div id="price-check-error" role="alert" className="rounded-md bg-error-surface p-3 text-sm text-destructive">
           <p className="font-semibold">{t.errorTitle}</p>
           {error}
         </div>
       )}
-      {aiSearch && result?.query && (
+      {aiSearch && (result?.query || identifiedQuery) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
-          <p className="break-words">{t.identified} <strong>“{result.query}”</strong></p>
+          <p className="min-w-0 break-words">{t.identified} <strong>“{result?.query || identifiedQuery}”</strong></p>
           <Button type="button" variant="outline" onClick={() => {
-            setQuery(result.query);
-            setMode('keyword');
+            setQuery(result?.query || identifiedQuery);
+            setImage(null);
             resetResult();
             requestAnimationFrame(() => inputRef.current?.focus());
           }}>
@@ -300,6 +338,8 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
           </Button>
         </div>
       )}
+      {camera && <PriceCamera barcode={useBarcode} onClose={() => setCamera(false)} onUpload={openFilePicker}
+        onPhoto={file => void chooseImage([file])} onCode={showCode} />}
     </form>
   );
 }

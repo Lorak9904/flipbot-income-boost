@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCameraNotes } from './useCameraNotes';
-import { capturePhoto, useIntakeCamera } from './useIntakeCamera';
+import { capturePhoto, useProductCamera } from '@/hooks/useProductCamera';
 import { PhotoThumbnail } from './PhotoThumbnail';
 
 const MAX_PHOTOS = 10;
@@ -46,7 +46,7 @@ interface CameraCaptureProps {
 
 export function CameraCapture({ language, limit, onComplete, onCancel }: CameraCaptureProps) {
   const t = copy[language === 'pl' ? 'pl' : 'en'];
-  const camera = useIntakeCamera();
+  const camera = useProductCamera();
   const notes = useCameraNotes(language);
   const [items, setItems] = useState<CaptureItem[]>([]);
   const [files, setFiles] = useState<File[]>([]);

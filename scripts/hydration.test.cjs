@@ -45,7 +45,8 @@ test('public pages keep their original content when JavaScript arrives', async t
           await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
         }
         if (route === routes.priceChecker) {
-          assert.ok((await page.innerText('#price-check-condition')).trim());
+          assert.equal(await page.locator('#price-check-condition').isVisible(), false);
+          assert.ok((await page.textContent('#price-check-condition')).trim());
           await page.fill('#price-check-query', 'Sony WH-1000XM4');
           await page.press('#price-check-query', 'Enter');
         }
@@ -59,7 +60,7 @@ test('public pages keep their original content when JavaScript arrives', async t
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
       if (route === routes.priceChecker) {
         assert.equal(await page.inputValue('#price-check-query'), 'Sony WH-1000XM4');
-        await page.locator('form button[aria-pressed]').nth(1).click();
+        await page.locator('form button[aria-pressed]').click();
         await page.locator('#price-check-query[inputmode="numeric"]').waitFor();
       }
     }

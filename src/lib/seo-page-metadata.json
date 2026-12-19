@@ -17,9 +17,9 @@
   },
   "priceChecker": {
     "type": "tool",
-    "lastModified": "2026-12-17",
-    "en": { "title": "Free Used Item Price Checker | FlipIt", "description": "Estimate a used item price from comparable active eBay listings. Search by details or photo, remove weak matches, and review the median asking price." },
-    "pl": { "title": "Darmowa wycena używanych przedmiotów | FlipIt", "description": "Sprawdź cenę używanego przedmiotu na podstawie podobnych aktywnych ofert eBay. Wyszukaj po opisie lub zdjęciu i zobacz medianę cen." }
+    "lastModified": "2026-12-19",
+    "en": { "title": "Free Used Item Price Checker by Photo or Barcode | FlipIt", "description": "What’s it worth? Search by name, photo or barcode. Compare asking prices in one list and check the typical price range, median and delivery costs." },
+    "pl": { "title": "Darmowa wycena przedmiotu po zdjęciu lub kodzie | FlipIt", "description": "Ile to jest warte? Wpisz nazwę, dodaj zdjęcie lub zeskanuj kod kreskowy. Porównaj oferty na jednej liście, sprawdź medianę cen i koszty dostawy." }
   },
   "vintedRelisting": {
     "datePublished": "2026-01-06",

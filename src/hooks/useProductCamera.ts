@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function useIntakeCamera() {
+export function useProductCamera() {
   const video = useRef<HTMLVideoElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'opening' | 'ready' | 'failed'>('opening');

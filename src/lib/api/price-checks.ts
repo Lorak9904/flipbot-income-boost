@@ -60,7 +60,7 @@ export type PriceCheckFailureType =
   | 'network';
 
 export class PriceCheckRequestError extends Error {
-  constructor(public readonly failureType: PriceCheckFailureType) {
+  constructor(public readonly failureType: PriceCheckFailureType, public readonly identifiedQuery?: string) {
     super(failureType);
     this.name = 'PriceCheckRequestError';
   }
@@ -162,6 +162,10 @@ export async function createPriceCheck(payload: PriceCheckCreatePayload): Promis
       const error = await response.json().catch(() => null);
       if (error?.error_code === 'image_unrecognized' || error?.error_code === 'identification_unavailable') {
         throw new PriceCheckRequestError(error.error_code);
+      }
+      // Identification can succeed before eBay's listing request fails.
+      if (error?.search_mode === 'image' && error.marketplace_id === payload.marketplace_id && typeof error.query === 'string') {
+        throw new PriceCheckRequestError(failureTypeForStatus(response.status), error.query.trim().slice(0, 100));
       }
     }
     throw new PriceCheckRequestError(failureTypeForStatus(response.status));

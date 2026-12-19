@@ -1,46 +1,50 @@
-import { useState, type ReactNode } from 'react';
-import { Info } from 'lucide-react';
+import { useState } from 'react';
+import { Info, Plus, X } from 'lucide-react';
 
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import type { PriceCheckResult } from '@/lib/api/price-checks';
 import { calculateSelectedPriceStats, EBAY_PRICE_CHECK_MARKETS, formatPrice, hasDeliveryPrice } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 import { DraftPriceAction } from './DraftPriceAction';
+import { MarketplaceSources } from './MarketplaceSources';
 import { PriceCheckOffers } from './PriceCheckOffers';
+import type { OfferComparisonControls } from './useOfferComparison';
 
 interface PriceCheckResultsProps {
-  result: PriceCheckResult;
-  children?: ReactNode;
+  comparison: OfferComparisonControls;
   draft?: { currency: string; onApply: (value: string) => void };
 }
 
-export function PriceCheckResults({ result, children, draft }: PriceCheckResultsProps) {
+export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps) {
   const language = getCurrentLanguage();
   const t = getTranslations(priceCheckerTranslations);
   const [localOnly, setLocalOnly] = useState(false);
-  const region = result.marketplace_id.slice(5);
-  const canFilter = result.sampled_items.some(item => item.item_location_country) &&
-    result.sampled_items.some(item => item.item_location_country !== region);
+  const { search, prices } = comparison;
+  const result = search.result;
+  const addedPrices = localOnly ? [] : prices;
+  const sampled = result?.sampled_items ?? [];
+  const region = search.marketplace.slice(5);
+  const canFilter = sampled.some(item => item.item_location_country) &&
+    sampled.some(item => item.item_location_country !== region);
   const items = localOnly
-    ? result.sampled_items.filter(item => item.item_location_country === region)
-    : result.sampled_items;
+    ? sampled.filter(item => item.item_location_country === region)
+    : sampled;
   const matches = items.filter(item => !item.exclusion_reason);
   const excluded = items.filter(item => item.exclusion_reason);
-  const duplicateCount = result.stats.excluded_counts?.duplicate || 0;
-  const removedDuplicates = duplicateCount - result.sampled_items.filter(item => item.exclusion_reason === 'duplicate').length;
-  const defaultSelection = () => new Set(result.sampled_items.filter(item => !item.exclusion_reason).map(item => item.provider_item_id));
+  const duplicateCount = result?.stats.excluded_counts?.duplicate || 0;
+  const removedDuplicates = duplicateCount - sampled.filter(item => item.exclusion_reason === 'duplicate').length;
+  const defaultSelection = () => new Set(sampled.filter(item => !item.exclusion_reason).map(item => item.provider_item_id));
   const [selectedIds, setSelectedIds] = useState(defaultSelection);
   const [includeDelivery, setIncludeDelivery] = useState(false);
-  const stats = calculateSelectedPriceStats(items, selectedIds, result.currency, includeDelivery);
+  const stats = calculateSelectedPriceStats(items, selectedIds, result?.currency || '', includeDelivery);
   const localCount = items.filter(item => item.item_location_country === region && selectedIds.has(item.provider_item_id)
     && (!includeDelivery || hasDeliveryPrice(item))).length;
   const wideRange = stats.median && stats.typicalHigh && stats.typicalLow &&
     stats.typicalHigh - stats.typicalLow > stats.median / 2;
-  const source = EBAY_PRICE_CHECK_MARKETS.find(market => market.id === result.marketplace_id);
+  const source = EBAY_PRICE_CHECK_MARKETS.find(market => market.id === result?.marketplace_id);
   const summaryPrice = (value: number | null) => formatPrice(value, stats.currency, language, true);
-  const hasSelectionChanged = result.sampled_items.some(item =>
+  const hasSelectionChanged = sampled.some(item =>
     selectedIds.has(item.provider_item_id) !== !item.exclusion_reason,
   );
 
@@ -56,7 +60,7 @@ export function PriceCheckResults({ result, children, draft }: PriceCheckResults
 
   return (
     <>
-      <section className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+      {!!sampled.length && <section className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 space-y-1" role="status">
             <p className="text-sm text-muted-foreground">
@@ -113,18 +117,34 @@ export function PriceCheckResults({ result, children, draft }: PriceCheckResults
           </span>
         </div>
         {localOnly && <p className="text-xs text-muted-foreground">{t.localNote}</p>}
-      </section>
+      </section>}
+      {result && !sampled.length && !prices.length && (
+        <div role="status" className="rounded-lg border bg-card p-4">
+          <h2 className="text-lg font-semibold">{t.noResultsTitle}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t.noResultsBody}</p>
+        </div>
+      )}
 
-      {children}
-
-      <section className="space-y-2">
+      <section ref={comparison.list} tabIndex={-1} aria-label={t.comparableTitle} className="scroll-mt-24 space-y-2 outline-none">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <h2 className="text-lg font-semibold">{t.comparableTitle}</h2>
-          <Button type="button" variant="link" className="px-0" disabled={!hasSelectionChanged}
-            onClick={() => setSelectedIds(defaultSelection())}>{t.restore}</Button>
+          <div className="flex flex-wrap gap-x-1 sm:gap-x-3">
+            {hasSelectionChanged && <Button type="button" variant="link" className="px-0"
+              onClick={() => setSelectedIds(defaultSelection())}>{t.restore}</Button>}
+            {!!prices.length && <Button type="button" variant="ghost" className="min-w-11 px-2 text-muted-foreground"
+              onClick={() => comparison.remove()} aria-label={t.clearPrices} title={t.clearPrices}>
+              <X aria-hidden="true" /><span className="hidden sm:inline">{t.clearPrices}</span>
+            </Button>}
+            <Button type="button" variant="outline" className="px-2 sm:px-3" onClick={comparison.edit}>
+              <Plus aria-hidden="true" />{t.addPrices}
+            </Button>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground">{items.length ? t.refineBody : t.noLocal} {t.marketNote}</p>
-        {matches.length > 0 && <PriceCheckOffers items={matches} {...offerProps} />}
+        {!!sampled.length && <p className="text-sm text-muted-foreground">
+          {!items.length ? t.noLocal : addedPrices.length ? t.comparisonNote : t.refineBody}
+        </p>}
+        {(matches.length > 0 || addedPrices.length > 0) &&
+          <PriceCheckOffers items={matches} prices={addedPrices} {...offerProps} />}
         {excluded.length > 0 && (
           <details className="rounded-lg border bg-card px-3" open={!matches.length}>
             <summary className="cursor-pointer py-3 text-sm font-medium">
@@ -137,6 +157,7 @@ export function PriceCheckResults({ result, children, draft }: PriceCheckResults
           <p className="text-xs text-muted-foreground">{t.duplicateCount.replace('{count}', String(removedDuplicates))}</p>
         )}
       </section>
+      {search.term && <MarketplaceSources query={search.term} marketplaceId={search.marketplace} showNotebook={!draft} />}
     </>
   );
 }
