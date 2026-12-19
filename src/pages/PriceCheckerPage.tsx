@@ -5,6 +5,7 @@ import { getCurrentLanguage, getTranslations } from '@/components/language-utils
 import { MarketplaceSources } from '@/components/price-checker/MarketplaceSources';
 import { PriceCheckForm, type PriceSearch } from '@/components/price-checker/PriceCheckForm';
 import { PriceCheckResults } from '@/components/price-checker/PriceCheckResults';
+import { PriceNotebook } from '@/components/price-checker/PriceNotebook';
 import { SalesHistory } from '@/components/price-checker/SalesHistory';
 import { SEOHead } from '@/components/SEOHead';
 import { getRoutePath } from '@/lib/localized-routes';
@@ -71,6 +72,7 @@ export default function PriceCheckerPage() {
 
         <div className="space-y-4">
           <PriceCheckForm result={result} onResult={setSearch} />
+          <PriceNotebook />
           {result?.sampled_items.length ? (
             <PriceCheckResults key={result.id} result={result}>{sources}</PriceCheckResults>
           ) : (

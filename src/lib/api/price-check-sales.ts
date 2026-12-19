@@ -1,7 +1,18 @@
+interface PriceSample {
+  count: number;
+  median: string;
+}
+
+export interface SalesGroup extends PriceSample {
+  currency: string;
+  latest_purchase?: string;
+  months?: Array<PriceSample & { month: string }>;
+}
+
 export interface SalesSummary {
   orders_checked: number;
   excluded_lines: number;
-  groups: Array<{ currency: string; count: number; median: string }>;
+  groups: SalesGroup[];
 }
 
 export type SalesFailure = 'login' | 'connect' | 'limited' | 'unavailable';

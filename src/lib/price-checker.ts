@@ -39,7 +39,7 @@ export interface SelectedPriceStats {
   typicalHigh: number | null;
 }
 
-const percentile = (values: number[], fraction: number): number => {
+export const percentile = (values: number[], fraction: number): number => {
   if (values.length === 1) return values[0];
   const position = (values.length - 1) * fraction;
   const lower = Math.floor(position);

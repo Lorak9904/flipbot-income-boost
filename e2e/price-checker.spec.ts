@@ -62,6 +62,76 @@ async function submitText(page: Page, query = 'iPhone 13 128 GB used') {
   await input.press('Enter');
 }
 
+test('guest price notes stay local and never mix sources or currencies on Polish mobile', async ({ page }) => {
+  await prepare(page);
+  const calls: string[] = [];
+  await page.route('**/api/price-checks/**', route => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/pl/wycena-przedmiotu');
+  await page.getByText('Porównaj własne ceny i sprawdź historię').click();
+  const field = page.locator('#compare-rows');
+  await field.fill('OLX 12,50 PLN\nOLX 18 PLN\nOLX 25 PLN\nVinted 100 PLN\nOLX 600 EUR');
+  await expect(page.getByText('OLX · PLN (3)')).toBeVisible();
+  await expect(page.getByText('OLX · EUR (1)')).toBeVisible();
+  await expect(page.getByText('Vinted · PLN (1)')).toBeVisible();
+  await expect(page.getByText(/^Mediana 18,00/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zapisz porównanie' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await field.fill('OLX 1 PLN\nhttps://example.com 100 EUR');
+  await expect(page.getByRole('alert')).toContainText('Bez linków');
+  await expect(page.getByText('OLX · PLN (3)')).toHaveCount(0);
+  expect(calls).toEqual([]);
+});
+
+test('signed-in seller explicitly saves, reopens and deletes a comparison and can view Allegro months', async ({ page }) => {
+  await prepare(page);
+  const user = { id: 'price-qa', email: 'seller@example.org', name: 'Seller', language: 'en', provider: 'email' };
+  await page.addInitScript(account => {
+    localStorage.setItem('flipit_user', JSON.stringify(account));
+    localStorage.setItem('flipit_token', 'header.' + btoa(JSON.stringify({ sub: account.id, exp: Date.now() / 1000 + 3000 })) + '.test');
+  }, user);
+  await page.route('**/api/auth/user/**', route => route.fulfill({ json: user }));
+  await page.route('**/api/user/profile/**', route => route.fulfill({ json: user }));
+  const actions: string[] = [];
+  const saved = { id: 'test-id', created_at: '2026-01-03T11:00:00Z', label: 'Camera 35mm', condition: 'USED',
+    observations: [{ source: 'Shop', price: '125.00', currency: 'GBP' }] };
+  await page.route('**/api/price-checks/comparisons/**', route => {
+    const method = route.request().method();
+    actions.push(method);
+    if (method === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ label: saved.label, condition: saved.condition, observations: saved.observations });
+      return route.fulfill({ status: 201, json: saved });
+    }
+    if (method === 'GET') return route.fulfill({ json: { results: [saved], next: null } });
+    return route.fulfill({ status: 204 });
+  });
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: completedResult }));
+  await page.route('**/api/price-checks/sales/', route => route.fulfill({ json: {
+    orders_checked: 4, excluded_lines: 1, groups: [{ currency: 'PLN', median: '123', count: 3,
+      latest_purchase: '2026-01-25', months: [{ month: '2026-01', count: 2, median: '123' }, { month: '2025-12', count: 1, median: '135' }] }],
+  } }));
+  await page.goto('/price-checker#compare-prices');
+  await expect(page.getByRole('button', { name: 'Saved comparisons' })).toBeVisible();
+  await page.locator('#compare-rows').fill('Shop 125 GBP');
+  await page.locator('#comparison-name').fill(saved.label);
+  expect(actions).toEqual([]);
+  await page.getByRole('button', { name: 'Save comparison', exact: true }).click();
+  await expect(page.getByText('Comparison saved to your account.')).toBeVisible();
+  await page.getByRole('button', { name: 'Saved comparisons' }).click();
+  await expect(page.getByRole('heading', { name: saved.label })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm deletion' }).click();
+  await expect(page.getByText('No saved comparisons yet.')).toBeVisible();
+  expect(actions).toEqual(['POST', 'GET', 'DELETE']);
+  await submitText(page);
+  await page.getByRole('button', { name: 'Check my sales' }).click();
+  await expect(page.getByText(/Orders checked.*4/)).toBeVisible();
+  await expect(page.getByRole('table').getByText(/Dec.*2025/)).toBeVisible();
+});
+
 test('barcode photo stays local and requires review before search', async ({ page }) => {
   await prepare(page);
   await page.addInitScript(() => {
