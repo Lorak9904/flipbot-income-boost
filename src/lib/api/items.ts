@@ -42,6 +42,7 @@ const withUuid = (item: RawUserItem): UserItem => ({
 export interface FetchItemsParams {
   page?: number;
   page_size?: number;
+  sku?: string;
   status?: ItemStatus;
   status_group?: ItemStatusGroup;
   platform?: Platform;
@@ -158,6 +159,7 @@ export async function fetchUserItems(params: FetchItemsParams = {}): Promise<Use
   if (params.status) searchParams.set('status', params.status);
   if (params.status_group) searchParams.set('status_group', params.status_group);
   if (params.platform) searchParams.set('platform', params.platform);
+  if (params.sku) searchParams.set('sku', params.sku);
 
   const url = `${API_BASE}/items/?${searchParams.toString()}`;
   const requestKey = `${token}:${url}`;
@@ -186,7 +188,7 @@ export async function fetchUserItems(params: FetchItemsParams = {}): Promise<Use
     const items = rawItems.map((item) => {
       const transformed = withUuid(item);
       if (!transformed.uuid) {
-        console.warn('Item missing UUID:', item);
+        console.warn('Item missing UUID');
       }
       return transformed;
     });
@@ -646,7 +648,7 @@ export interface UpdateItemPayload {
   brand?: string;
   condition?: string;
   category?: string;
-  price?: number;
+  price?: number | null;
   currency?: string;
   size?: string;
   catalog_path?: string;

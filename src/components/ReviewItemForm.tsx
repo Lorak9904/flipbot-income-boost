@@ -63,6 +63,8 @@ import {
   isPublishMode,
 } from './review-item-form-mode';
 import { submitEditDraft } from './review-item/submit-edit';
+import { supplierPriceWarning, updateSavedIntakeRow, type IntakeRow } from '@/lib/draft-intake';
+import { toReviewFormData } from '@/lib/items/review-form-adapter';
 import { getVintedCategoryAttributes } from '@/lib/api/vinted';
 import type { AllegroProductSearchResult } from '@/lib/api/allegro';
 import { SUPPORTED_CURRENCIES, formatMoney, resolveCurrency } from '@/lib/currency';
@@ -104,6 +106,7 @@ import { isVintedVerificationRequired } from '@/lib/vinted-publish-result';
 interface ReviewItemFormProps {
   initialData: GeneratedItemDataWithVinted;
   mode: ReviewItemFormMode;
+  batchRow?: IntakeRow;
   connectedPlatforms: Record<Platform, boolean>;
   platformHealth?: PlatformHealthResponse['platforms'] | null;
   capabilities?: MarketplaceCapabilities | null;
@@ -135,6 +138,7 @@ function focusPublishingResult() {
 const ReviewItemForm = ({
   initialData,
   mode,
+  batchRow,
   connectedPlatforms,
   platformHealth,
   capabilities,
@@ -150,6 +154,11 @@ const ReviewItemForm = ({
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionInFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [reviewSection, setReviewSection] = useState("review-details-heading");
   const [priceInvalid, setPriceInvalid] = useState(false);
   const [reviewingPriceFor, setReviewingPriceFor] = useState<Platform | null>(null);
@@ -172,6 +181,14 @@ const ReviewItemForm = ({
     ...restoredData,
     currency: defaultCurrency,
   }));
+  const intake = initialSnapshot?.intake ?? batchRow;
+  const editingIntakeDraft = !!intake && mode === 'edit' && publishedPlatforms.length === 0;
+  const emptyDraft = editingIntakeDraft && !data.images.length && !data.title.trim()
+    && !data.description.trim() && !intake.sku?.trim();
+  const incompletePhotos = data.images.some(photo => !photo.isUploaded || photo.isUploading
+    || photo.isCompressing || !photo.url || photo.url.startsWith('blob:'));
+  const cannotSubmit = isSubmitting || !!regeneratingField || !!enhancingImageId || incompletePhotos || emptyDraft;
+  const missingPublishPhoto = isPublishingMode && !data.images.length;
   const navigate = useNavigate();
   const posthog = usePostHog();
   const { user } = useAuth();
@@ -323,6 +340,7 @@ const ReviewItemForm = ({
           images: persistableImages(data.images),
         },
         selectedPlatforms,
+        intake: initialSnapshot?.intake,
         marketplaceAttributes,
         platformOverrides,
         editItemId,
@@ -332,6 +350,7 @@ const ReviewItemForm = ({
   }, [
     data,
     editItemId,
+    initialSnapshot?.intake,
     marketplaceAttributes,
     platformOverrides,
     publishedPlatforms,
@@ -351,8 +370,9 @@ const ReviewItemForm = ({
   }, [persistDraft, shouldPersistDraft]);
 
   const navigateAfterCompletion = (target: string, delay: number) => {
+    if (!mounted.current) return;
     clearListingEditorDraft(user?.id);
-    window.setTimeout(() => navigate(target), delay);
+    window.setTimeout(() => { if (mounted.current) navigate(target); }, delay);
   };
   const olxConnectedAccounts = useMemo(
     () =>
@@ -1376,23 +1396,33 @@ const ReviewItemForm = ({
 
   const saveEditedItem = async () => {
     const platformOverridesPayload = buildPlatformOverridesPayload();
-    return submitEditDraft({
+    const result = await submitEditDraft({
       editItemId,
       draftId: data.draft_id,
       data,
       platformOverridesPayload,
       marketplaceAttributes,
+      allowBlankPrice: editingIntakeDraft,
     });
+    if (editingIntakeDraft && user?.id) {
+      updateSavedIntakeRow(user.id, result.itemId, {
+        ...toReviewFormData(result.updatedItem),
+        price_review: result.updatedItem.analysis?.draft_intake?.price_review,
+      });
+    }
+    return result;
   };
 
   const saveLocalChanges = async () => {
     const result = await saveEditedItem();
+    if (!mounted.current) return;
     toast({
       title: t.toast.successTitle,
       description: t.toast.updateLocalSuccess,
     });
 
-    navigateAfterCompletion(buildSavedItemUrl(result.itemId, result.dirtyPlatforms), 1200);
+    if (batchRow) onBack();
+    else navigateAfterCompletion(buildSavedItemUrl(result.itemId, result.dirtyPlatforms), 1200);
   };
 
   const saveAndUpdateMarketplaceChanges = async () => {
@@ -1459,7 +1489,7 @@ const ReviewItemForm = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (regeneratingField || isEnhancingImage) {
+    if (cannotSubmit || missingPublishPhoto) {
       return;
     }
 
@@ -1532,7 +1562,7 @@ const ReviewItemForm = ({
   };
 
   const submitListing = async () => {
-    if (submissionInFlight.current || isSubmitting || regeneratingField || isEnhancingImage) return;
+    if (submissionInFlight.current || cannotSubmit || missingPublishPhoto) return;
     submissionInFlight.current = true;
     setIsSubmitting(true);
     setSubmitIntent(isPublishingMode ? 'publish' : 'save');
@@ -1810,7 +1840,7 @@ const ReviewItemForm = ({
   };
 
   const handleSaveChanges = async () => {
-    if (regeneratingField || isEnhancingImage) {
+    if (cannotSubmit) {
       return;
     }
 
@@ -1834,7 +1864,7 @@ const ReviewItemForm = ({
   };
 
   const handleSaveAndUpdateChanges = async () => {
-    if (!canSaveAndUpdateMarketplaces || regeneratingField || isEnhancingImage) {
+    if (!canSaveAndUpdateMarketplaces || cannotSubmit || !data.images.length) {
       return;
     }
 
@@ -2337,6 +2367,11 @@ const ReviewItemForm = ({
 
         <section className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5" aria-labelledby="review-details-heading">
           <h3 id="review-details-heading" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">{t.sections.itemDetails}</h3>
+          {editingIntakeDraft && intake.sku && (
+            <p className="ph-no-capture ph-mask break-words text-sm text-muted-foreground">
+              {interfaceLanguage === 'pl' ? 'Prywatne SKU' : 'Private SKU'} {intake.sku}
+            </p>
+          )}
 
           <div className="space-y-2">
             {renderAiFieldLabel('title', 'title', t.labels.title)}
@@ -2345,7 +2380,7 @@ const ReviewItemForm = ({
               value={data.title}
               onChange={(e) => updateField('title', e.target.value)}
               disabled={isSubmitting || fieldIsRegenerating('title')}
-              required
+              required={!editingIntakeDraft}
               className={`h-12 text-base ${fieldIsRegenerating('title') ? 'opacity-60' : ''}`}
             />
           </div>
@@ -2358,7 +2393,7 @@ const ReviewItemForm = ({
               onChange={(e) => updateField('description', e.target.value)}
               className={`min-h-[200px] sm:min-h-[150px] text-base resize-y ${fieldIsRegenerating('description') ? 'opacity-60' : ''}`}
               disabled={isSubmitting || fieldIsRegenerating('description')}
-              required
+              required={!editingIntakeDraft}
             />
           </div>
 
@@ -2378,11 +2413,11 @@ const ReviewItemForm = ({
                     aria-invalid={priceInvalid || undefined}
                     aria-describedby={priceInvalid ? 'price-validation' : undefined}
                     disabled={isSubmitting}
-                    required
+                    required={!editingIntakeDraft}
                     className="h-12 text-base"
                     inputMode="decimal"
                     step="0.01"
-                    min={isPublishingMode ? 0.01 : undefined}
+                    min={isPublishingMode ? 0.01 : editingIntakeDraft ? 0 : undefined}
                   />
                   <Select
                     value={resolveCurrency(data.currency, language)}
@@ -2401,6 +2436,9 @@ const ReviewItemForm = ({
                     </SelectContent>
                   </Select>
               </div>
+              {intake?.price_review && data.price === initialData.price && data.currency === initialData.currency && (
+                <p className="text-sm text-attention">{supplierPriceWarning(intake.price_review, interfaceLanguage)}</p>
+              )}
               {priceInvalid && (
                 <p id="price-validation" role="alert" className="text-sm text-destructive">
                   {interfaceLanguage === 'pl'
@@ -2457,6 +2495,11 @@ const ReviewItemForm = ({
             {data.description && <p className="whitespace-pre-line break-words text-sm text-inverse/85">{data.description}</p>}
           </div>
           <h3 id="review-photos-heading" tabIndex={-1} className="scroll-mt-24 border-t border-white/20 pt-3 text-lg font-semibold">{t.sections.images}</h3>
+          {!mainPhoto && (
+            <p className="text-sm">{interfaceLanguage === 'pl'
+              ? 'Przed publikacją dodaj co najmniej jedno zdjęcie.'
+              : 'Add at least one photo before publishing.'}</p>
+          )}
           <ImageUploader
             images={data.images}
             onChange={(images) => updateField('images', images)}
@@ -2500,6 +2543,11 @@ const ReviewItemForm = ({
 
       {/* Sticky Action Buttons - Mobile Optimized */}
       <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:relative sm:bg-transparent sm:border-0 sm:p-0 z-50">
+        {emptyDraft && (
+          <p role="status" className="mb-2 text-sm text-attention">{interfaceLanguage === 'pl'
+            ? 'Dodaj zdjęcie, tytuł lub opis, aby zapisać szkic.'
+            : 'Add a photo, title or description to save this draft.'}</p>
+        )}
         <div className={`mx-auto flex max-w-7xl gap-3 sm:flex-row sm:justify-between ${mode === 'add' ? 'items-center' : 'flex-col-reverse'}`}>
           <BackButtonGhost
             type="button" 
@@ -2507,7 +2555,7 @@ const ReviewItemForm = ({
             disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
             className={`h-12 sm:h-10 sm:w-auto text-base sm:text-sm ${mode === 'add' ? 'shrink-0' : 'w-full'}`}
           >
-            {t.buttons.back}
+            {batchRow ? (interfaceLanguage === 'pl' ? 'Wróć do partii' : 'Back to batch') : t.buttons.back}
           </BackButtonGhost>
           
           <div className="flex flex-1 flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -2515,7 +2563,7 @@ const ReviewItemForm = ({
               <SecondaryAction
                 type="button"
                 onClick={handleSaveChanges}
-                disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
+                disabled={cannotSubmit}
                 className="h-12 min-h-0 px-6 py-2 sm:h-10 text-base sm:text-sm font-semibold"
               >
                 {isSaving ? (
@@ -2533,7 +2581,7 @@ const ReviewItemForm = ({
               <SecondaryAction
                 type="button"
                 onClick={handleSaveAndUpdateChanges}
-                disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
+                disabled={cannotSubmit || !data.images.length}
                 className="h-12 min-h-0 px-6 py-2 sm:h-10 text-base sm:text-sm font-semibold"
               >
                 {isSavingAndUpdating ? (
@@ -2552,7 +2600,7 @@ const ReviewItemForm = ({
                 type="button"
                 sizeVariant="md"
                 onClick={handleSaveAndUpdateChanges}
-                disabled={isSubmitting || isEnhancingImage || !!regeneratingField}
+                disabled={cannotSubmit || !data.images.length}
                 className="h-12 sm:h-10 w-full sm:w-auto text-base sm:text-sm font-semibold"
               >
                 {isSavingAndUpdating ? (
@@ -2572,9 +2620,8 @@ const ReviewItemForm = ({
                 type="submit"
                 sizeVariant="md"
                 disabled={
-                  isSubmitting ||
-                  isEnhancingImage ||
-                  !!regeneratingField ||
+                  cannotSubmit ||
+                  missingPublishPhoto ||
                   (isPublishingMode &&
                     (selectedPlatforms.length === 0 ||
                       hasInsufficientPublishCredits))

@@ -34,6 +34,8 @@ import { motion } from 'framer-motion';
 import { SEOHead } from '@/components/SEOHead';
 import { resolveItemImageUrl } from '@/lib/images';
 import { ImagePreview } from '@/components/ImagePreview';
+import { ManualPostActions } from '@/components/listing-editor/intake/ManualPostActions';
+import { supplierPriceWarning } from '@/lib/draft-intake';
 import { ItemActions } from '@/components/ItemActions';
 import { useQuery } from '@tanstack/react-query';
 import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
@@ -595,7 +597,21 @@ const ItemDetailPage = () => {
                   </div>
 
                   {renderInlineEditableField('title')}
+                  {item.intake_sku && (
+                    <p className="ph-no-capture ph-mask mt-1 break-words text-sm text-muted-foreground">
+                      {t.sections.privateSku} <span className="font-medium text-foreground">{item.intake_sku}</span>
+                    </p>
+                  )}
                   {renderInlineEditableField('description')}
+                  {item.status === 'draft' && item.analysis?.draft_intake?.price_review && (
+                    <p className="mt-2 text-sm text-attention">{supplierPriceWarning(item.analysis.draft_intake.price_review, language)}</p>
+                  )}
+
+                  {item.status === 'draft' && (
+                    <fieldset disabled={Boolean(editingField || savingField)} className="mt-4 min-w-0">
+                      <ManualPostActions title={item.title || ''} description={item.description || ''} images={imageUrls} language={language} />
+                    </fieldset>
+                  )}
 
                   <div className="mt-4">
                     <ListingIdentityBar item={item} t={t} language={language} />

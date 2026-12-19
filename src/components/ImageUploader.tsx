@@ -5,17 +5,10 @@ import { ItemImage } from "@/types/item";
 import { Image, Trash, Upload, Loader2, WandSparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { v4 as uuidv4 } from "uuid";
-import axios from "axios";
-import imageCompression from "browser-image-compression";
-import heic2any from "heic2any";
+import { prepareListingPhoto, uploadListingPhoto } from '@/lib/api/listing-photos';
 import { ImagePreview } from "./ImagePreview";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { imageUploaderTranslations } from "@/utils/translations/image-uploader-translations";
-
-// Public base for served images (configure via VITE_IMAGES_BASE_URL)
-const PUBLIC_IMAGES_BASE = import.meta.env.VITE_IMAGES_BASE_URL || 'https://images.myflipit.live/';
-const MARKETPLACE_SAFE_MAX_BYTES = 4_500_000;
-const MARKETPLACE_TARGET_LONG_EDGE = 2560;
 
 interface ImageUploaderProps {
   images: ItemImage[];
@@ -62,79 +55,6 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   const syncUpdate = (next: ItemImage[]) => {
     imagesRef.current = next;
     onChange(next);
-  };
-
-  /**
-   * Convert source formats that cannot be uploaded consistently as a JPEG.
-   * Handles HEIC (iPhone), PNG, WebP, and other formats.
-   */
-  const convertToJPEG = async (file: File): Promise<File> => {
-    try {
-      const fileName = file.name.toLowerCase();
-      const fileType = file.type.toLowerCase();
-      
-      // Detect HEIC format (iOS photos)
-      const isHEIC = fileType === 'image/heic' || 
-                     fileType === 'image/heif' || 
-                     fileName.endsWith('.heic') || 
-                     fileName.endsWith('.heif');
-
-      // Convert HEIC to JPEG
-      if (isHEIC) {
-        console.log('Converting HEIC to JPEG:', file.name);
-        const convertedBlob = await heic2any({
-          blob: file,
-          toType: 'image/jpeg',
-          quality: 0.95,
-        });
-
-        // heic2any can return Blob or Blob[], handle both
-        const blob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-        const newFileName = file.name.replace(/\.(heic|heif)$/i, '.jpg');
-        return new File([blob], newFileName, { type: 'image/jpeg' });
-      }
-
-      // Browser Image Compression performs the JPEG conversion for browser-
-      // decodable PNG/WebP inputs in one rasterization pass.
-      return file;
-    } catch (error) {
-      console.warn('Format conversion failed, using original:', error);
-      return file; // Fallback to original on any error
-    }
-  };
-
-  /**
-   * Preserve an already suitable JPEG. Other images get one normalized export
-   * with enough room for marketplace detail photos without exceeding Vinted's
-   * documented 5 MB photo limit.
-   */
-  const compressImage = async (file: File, forceNormalization: boolean): Promise<File> => {
-    try {
-      const shouldPreserve = (
-        !forceNormalization
-        &&
-        file.type === 'image/jpeg'
-        && file.size <= MARKETPLACE_SAFE_MAX_BYTES
-      );
-
-      if (shouldPreserve) {
-        return file;
-      }
-
-      const options = {
-        maxWidthOrHeight: MARKETPLACE_TARGET_LONG_EDGE,
-        initialQuality: 0.92,
-        maxSizeMB: MARKETPLACE_SAFE_MAX_BYTES / (1024 * 1024),
-        useWebWorker: true,
-        fileType: 'image/jpeg',
-      };
-
-      return await imageCompression(file, options);
-    } catch (error) {
-      console.warn("Image compression failed, using original:", error);
-      // Fallback to original file on compression error
-      return file;
-    }
   };
 
   // Clean up temporary URLs on unmount
@@ -224,14 +144,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       // Convert and compress images in parallel (client-side, non-blocking)
       const compressedFiles = await Promise.all(
         placeholderImages.map(async (placeholder) => {
-          // Step 1: HEIC needs a browser-supported JPEG conversion.
-          const converted = await convertToJPEG(placeholder.file!);
-          // Step 2: Normalize only when the original is not already a
-          // marketplace-safe JPEG or exceeds the photo-size safety margin.
-          const compressed = await compressImage(
-            converted,
-            placeholder.file!.type !== 'image/jpeg',
-          );
+          const compressed = await prepareListingPhoto(placeholder.file!);
           return {
             id: placeholder.id,
             compressed,
@@ -327,41 +240,15 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
       const uploads = await Promise.all(
         // Kick off presign + upload per image concurrently
         newImages.map(async (image) => {
-          const originalUrl = image.url;
-
-          const authToken = typeof window !== 'undefined' ? localStorage.getItem('flipit_token') : null;
-          const { data: presigned } = await axios.post(
-            "/api/get-presigned-url/",
-            {
-              filename: image.file!.name,
-              content_type: image.file!.type,
-            },
-            {
-              headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-            }
-          );
-
-          const { url: putUrl, key } = presigned;
-
-          await axios.put(putUrl, image.file, {
-            headers: { "Content-Type": image.file!.type },
-            onUploadProgress: (evt) => {
-              if (!evt.total) return;
-              const pct = Math.round((evt.loaded / evt.total) * 100);
-              const next = imagesRef.current.map((img) =>
-                img.id === image.id
-                  ? { ...img, isUploading: true, progress: pct }
-                  : img
-              );
-              syncUpdate(next);
-            },
+          const publicUrl = await uploadListingPhoto(image.file!, pct => {
+            const next = imagesRef.current.map((img) =>
+              img.id === image.id
+                ? { ...img, isUploading: true, progress: pct }
+                : img
+            );
+            syncUpdate(next);
           });
-
-          return {
-            id: image.id,
-            publicUrl: `${PUBLIC_IMAGES_BASE.replace(/\/$/, '')}/${key}`,
-            originalUrl,
-          };
+          return { id: image.id, publicUrl };
         })
       );
 

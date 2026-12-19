@@ -15,6 +15,8 @@ import {
 import { NotificationAction } from '@/components/ui/notification-action';
 import { ItemFormData, ItemImage, GeneratedItemDataWithVinted } from '@/types/item';
 import ImageUploader from './ImageUploader';
+import { ImportItems } from './listing-editor/intake/ImportItems';
+import { MAX_INTAKE_ITEMS, type IntakeRow } from '@/lib/draft-intake';
 import { Loader2, CreditCard, AlertCircle, Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getTranslations, getCurrentLanguage } from '@/components/language-utils';
@@ -39,7 +41,7 @@ interface AddItemFormProps {
   initialData?: Partial<GeneratedItemDataWithVinted>;
   initialSnapshot?: AddItemFormSnapshot;
   shouldPersistDraft?: boolean;
-  onAddAnother?: (snapshot: AddItemFormSnapshot) => void;
+  onAddAnother?: (snapshot: AddItemFormSnapshot, imported?: IntakeRow[]) => void;
 }
 
 interface SupportAction {
@@ -124,6 +126,14 @@ const AddItemForm = ({
   });
   const selectedCurrency = watch('currency') || defaultCurrency;
   const hasPendingImages = images.some(image => !image.isUploaded || image.isUploading || image.isCompressing);
+  const snapshot = {
+    title: watch('title') || '',
+    expectedPrice: String(watch('expected_price') ?? ''),
+    currency: selectedCurrency,
+    images,
+    generateEnhancedImage,
+  };
+  const hasItem = !!(images.length || snapshot.title.trim() || snapshot.expectedPrice.trim());
 
   useEffect(() => {
     if (initialSnapshot) {
@@ -340,9 +350,11 @@ const AddItemForm = ({
     <form onSubmit={handleSubmit(onSubmit)} className="grid items-start gap-5 md:grid-cols-2">
       {/* Images - REQUIRED */}
       <div className="min-w-0 rounded-lg bg-preview p-4 text-inverse sm:p-5">
-        <h3 className="text-lg font-medium mb-4">
-          {t.sections.uploadImages}
-        </h3>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-medium">{t.sections.uploadImages}</h3>
+          {onAddAnother && <ImportItems language={language || 'en'} currency={selectedCurrency} limit={MAX_INTAKE_ITEMS - Number(hasItem)}
+            disabled={isSubmitting || hasPendingImages} onImport={rows => onAddAnother(snapshot, rows)} />}
+        </div>
         <ImageUploader
           images={images}
           onChange={setImages}
@@ -465,19 +477,13 @@ const AddItemForm = ({
           </div>
         </div>
       )}
-      <div className="md:col-span-2 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+      <div className="md:col-span-2 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
         {onAddAnother && <Button
           type="button"
           variant="secondary"
           className="min-h-11"
           disabled={isSubmitting || hasPendingImages}
-          onClick={() => onAddAnother({
-            title: watch('title') || '',
-            expectedPrice: watch('expected_price') || '',
-            currency: selectedCurrency,
-            images,
-            generateEnhancedImage,
-          })}
+          onClick={() => onAddAnother(snapshot)}
         >
           <Plus className="h-4 w-4" />
           {t.buttons.addAnother}

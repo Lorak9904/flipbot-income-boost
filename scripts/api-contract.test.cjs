@@ -16,7 +16,7 @@ test('owned API clients use the canonical trailing-slash routes', () => {
     ]],
     ['src/components/LoginWithGmail.tsx', ['/api/auth/login/google/']],
     ['src/components/ConnectPlatformModal.tsx', ['/api/manual-connect/']],
-    ['src/components/ImageUploader.tsx', ['/api/get-presigned-url/']],
+    ['src/lib/api/listing-photos.ts', ['/api/get-presigned-url/']],
     ['src/components/AddItemForm.tsx', ['/api/items/propose/']],
     ['src/lib/api/items.ts', ['/items/publish/']],
   ]);

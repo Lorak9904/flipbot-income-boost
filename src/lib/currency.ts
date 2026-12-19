@@ -16,7 +16,7 @@ export function resolveCurrency(value?: string | null, language?: string | null)
 }
 
 export function formatMoney(value: string | number | null | undefined, currency?: string | null): string {
-  const amount = typeof value === 'number' ? value : Number(value);
+  const amount = value == null || value === '' ? NaN : Number(value);
   const resolvedCurrency = normalizeCurrency(currency) || 'USD';
 
   if (!Number.isFinite(amount)) {

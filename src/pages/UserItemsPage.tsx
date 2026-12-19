@@ -1,5 +1,5 @@
 import { getListingStatusClasses } from '@/lib/listing-status-styles';
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -13,9 +13,11 @@ import {
   unmergeDuplicateItem,
   bulkMergeDuplicateSuggestions,
   type DuplicateSuggestion,
+  type FetchItemsParams,
 } from '@/lib/api/items';
 import { UserItem, ItemStats, Platform, ItemStatus } from '@/types/item';
 import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { NotificationAction } from '@/components/ui/notification-action';
 import { PaginationButton, AddItemButton } from '@/components/ui/button-presets';
@@ -27,12 +29,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2, Package, Filter, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Loader2, Package, Filter, ChevronLeft, ChevronRight, RefreshCw, Search } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { SEOHead } from '@/components/SEOHead';
 import { cdnGrid, resolveItemImageUrl } from '@/lib/images';
 import { formatMoney } from '@/lib/currency';
-import { getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
+import { getCurrentLanguage, getLocalizedPathForCurrentLanguage, getTranslations } from '@/components/language-utils';
+import { supplierPriceWarning } from '@/lib/draft-intake';
 import { userItemsTranslations } from '@/utils/translations/user-items-translations';
 import { StatCard, StatCardSkeleton } from '@/components/my_items/stat-card';
 import { SyncListingsButton } from '@/components/my_items/sync-listings-button';
@@ -104,7 +107,10 @@ const UserItemsPage = () => {
   const [dismissingDuplicateKey, setDismissingDuplicateKey] = useState<string | null>(null);
   const [bulkMergingDuplicates, setBulkMergingDuplicates] = useState(false);
 
-  // Pagination and filters from URL params
+  // Keep the seller's SKU out of browser history and analytics.
+  const [skuInput, setSkuInput] = useState('');
+  const [skuFilter, setSkuFilter] = useState('');
+  const latestRequest = useRef(0);
   const page = parseInt(searchParams.get('page') || '1', 10);
   const pageSize = 10;
   const statusParam = searchParams.get('status');
@@ -127,7 +133,7 @@ const UserItemsPage = () => {
     platformParam && platformOptions.includes(platformParam as Platform | 'all')
       ? (platformParam as Platform | 'all')
       : 'all';
-  const hasActiveFilters = statusFilter !== 'all' || platformFilter !== 'all';
+  const hasActiveFilters = statusFilter !== 'all' || platformFilter !== 'all' || Boolean(skuFilter);
 
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -136,41 +142,40 @@ const UserItemsPage = () => {
 
   const loadItems = useCallback(
     async ({ showLoading = true }: { showLoading?: boolean } = {}) => {
+      const request = ++latestRequest.current;
       if (showLoading) {
         setLoading(true);
       }
       setError(null);
       try {
-        const params: {
-          page: number;
-          page_size: number;
-          status?: ItemStatus;
-          platform?: Platform;
-        } = {
+        const params: FetchItemsParams = {
           page,
           page_size: pageSize,
+          sku: skuFilter,
         };
 
         if (statusFilter !== 'all') params.status = statusFilter;
         if (platformFilter !== 'all') params.platform = platformFilter;
 
         const response = await fetchUserItems(params);
+        if (request !== latestRequest.current) return;
         setItems(response.items);
         setTotal(response.total);
         setTotalPages(response.total_pages);
       } catch (err) {
+        if (request !== latestRequest.current) return;
         const errorMessage = err instanceof Error ? err.message : 'Failed to load items';
         setError(errorMessage);
         if (errorMessage.includes('Authentication')) {
           navigate(loginRedirect, { replace: true });
         }
       } finally {
-        if (showLoading) {
+        if (request === latestRequest.current) {
           setLoading(false);
         }
       }
     },
-    [loginRedirect, navigate, page, pageSize, platformFilter, statusFilter]
+    [loginRedirect, navigate, page, pageSize, platformFilter, skuFilter, statusFilter]
   );
 
   useEffect(() => {
@@ -184,10 +189,11 @@ const UserItemsPage = () => {
     }
   }, [authLoading, isAuthenticated, loginRedirect, navigate, toast, t.authMessage, t.authRequired]);
 
+  // A sync or merge may finish after the seller has changed the filters.
+  const reloadItems = useRef(loadItems);
   useEffect(() => {
-    if (!isAuthenticated) return;
-
-    loadItems();
+    reloadItems.current = loadItems;
+    if (isAuthenticated) void loadItems();
   }, [isAuthenticated, loadItems]);
 
   useEffect(() => {
@@ -253,6 +259,19 @@ const UserItemsPage = () => {
     setSearchParams(newParams);
   };
 
+  const applySkuFilter = (value: string) => {
+    setSkuFilter(value.trim());
+    if (page !== 1) handlePageChange(1);
+  };
+
+  const clearFilters = () => {
+    setSkuInput('');
+    setSkuFilter('');
+    const params = new URLSearchParams(searchParams);
+    for (const key of ['page', 'status', 'platform']) params.delete(key);
+    setSearchParams(params);
+  };
+
   const goToAddItemPage = () => {
     navigate(getLocalizedPathForCurrentLanguage(buildListingEditorUrl({ mode: 'add' })));
   };
@@ -261,7 +280,7 @@ const UserItemsPage = () => {
    * Refresh items list and stats after sync
    */
   const handleSyncComplete = async () => {
-    await loadItems();
+    await reloadItems.current();
 
     // Reload stats
     try {
@@ -288,10 +307,7 @@ const UserItemsPage = () => {
         platforms: platformFilter !== 'all' ? [platformFilter] : Array.from(platforms),
       });
 
-      if (response.items.length > 0) {
-        setItems(response.items);
-      }
-      await loadItems({ showLoading: false });
+      await reloadItems.current({ showLoading: false });
 
       const resultValues = Object.values(response.results);
       const unsupportedCount = resultValues.filter((result) => result?.status === 'unsupported').length;
@@ -337,7 +353,7 @@ const UserItemsPage = () => {
       for (const mergedItemId of mergedItemIds) {
         await unmergeDuplicateItem(mergedItemId);
       }
-      await loadItems({ showLoading: false });
+      await reloadItems.current({ showLoading: false });
       await loadDuplicateSuggestions();
       try {
         const statsData = await fetchItemStats();
@@ -370,7 +386,7 @@ const UserItemsPage = () => {
       setDuplicateSuggestions((current) =>
         current.filter((candidate) => candidate.key !== suggestion.key)
       );
-      await loadItems({ showLoading: false });
+      await reloadItems.current({ showLoading: false });
       try {
         const statsData = await fetchItemStats();
         setStats(statsData);
@@ -449,7 +465,7 @@ const UserItemsPage = () => {
       setDuplicateSuggestions((current) =>
         current.filter((suggestion) => !mergedIds.has(suggestion.duplicate_item.uuid))
       );
-      await loadItems({ showLoading: false });
+      await reloadItems.current({ showLoading: false });
       try {
         const statsData = await fetchItemStats();
         setStats(statsData);
@@ -572,6 +588,25 @@ const UserItemsPage = () => {
             <Filter className="h-4 w-4 text-clay" />
             <span className="text-sm font-medium text-foreground">{t.filters.label}</span>
           </div>
+          <form
+            role="search"
+            className="ph-no-capture ph-mask col-span-2 flex min-w-0 gap-1 sm:w-56"
+            onSubmit={event => {
+              event.preventDefault();
+              applySkuFilter(skuInput);
+            }}
+          >
+            <Input type="search" autoComplete="off" maxLength={128} className="min-w-0"
+              aria-label={t.filters.sku} placeholder={t.filters.sku} value={skuInput}
+              onChange={event => {
+                setSkuInput(event.target.value);
+                if (!event.target.value && skuFilter) applySkuFilter('');
+              }}
+            />
+            <Button type="submit" variant="outline" aria-label={t.filters.sku} className="min-w-11 px-2">
+              <Search aria-hidden="true" />
+            </Button>
+          </form>
           <Select
             value={statusFilter}
             onValueChange={(value) => handleFilterChange('status', value)}
@@ -673,11 +708,7 @@ const UserItemsPage = () => {
                     : t.empty.description.noItems}
                 </p>
                 <AddItemButton 
-                  onClick={hasActiveFilters ? () => setSearchParams(previous => {
-                    const params = new URLSearchParams(previous);
-                    for (const key of ['page', 'status', 'platform']) params.delete(key);
-                    return params;
-                  }) : goToAddItemPage}
+                  onClick={hasActiveFilters ? clearFilters : goToAddItemPage}
                 >
                   {hasActiveFilters ? t.empty.clearFilters : t.empty.addFirst}
                 </AddItemButton>
@@ -710,7 +741,20 @@ const UserItemsPage = () => {
                           {title}
                         </Link>
                       </h2>
-                      <p className="mt-1 text-sm font-medium tabular-nums">{formatMoney(item.price, item.currency)}</p>
+                      {(item.intake_sku || (item.status === 'draft' && !!item.analysis?.draft_intake)) && (
+                        <div className="ph-no-capture ph-mask mt-1 break-words text-sm text-muted-foreground">
+                          {item.intake_sku && <p>{t.item.privateSku} <span className="font-medium text-foreground">{item.intake_sku}</span></p>}
+                          {item.status === 'draft' && (
+                            <p className="line-clamp-2">{item.description || item.condition}</p>
+                          )}
+                        </div>
+                      )}
+                      <p className="mt-1 text-sm font-medium tabular-nums">
+                        {item.price == null || item.price === '' ? t.item.noPrice : formatMoney(item.price, item.currency)}
+                      </p>
+                      {item.status === 'draft' && item.analysis?.draft_intake?.price_review && (
+                        <p className="text-sm text-attention">{supplierPriceWarning(item.analysis.draft_intake.price_review, getCurrentLanguage())}</p>
+                      )}
                     </div>
                     <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 sm:col-start-auto">
                       <PlatformLifecycleChips item={item} copy={t.lifecycle} />

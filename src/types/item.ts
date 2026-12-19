@@ -286,8 +286,13 @@ export interface PlatformSyncStatus {
   last_payload_hash?: string | null;
 }
 
+export interface SupplierPriceReview {
+  as_of: string | null;
+}
+
 export interface UserItem {
   uuid: string;
+  intake_sku?: string;
   title: string;
   description: string;
   price: string;
@@ -306,7 +311,7 @@ export interface UserItem {
   updated_at?: string;
   published_at?: string;
   // Enriched analysis fields
-  analysis?: Record<string, unknown>;
+  analysis?: Record<string, unknown> & { draft_intake?: { price_review?: SupplierPriceReview } };
   description_full?: string;
   dimensions_cm?: Record<string, unknown>;
   weight_kg?: number;

@@ -16,7 +16,7 @@ export const addItemFormTranslations = {
     sections: {
       uploadImages: "Add photos",
       optionalDetails: "Item details",
-      helperText: "Leave these blank to start with a draft based on your photos.",
+      helperText: "Leave these blank for AI to suggest a title and description from your photos.",
     },
     
     // Form Labels (simplified - only title and expected_price)
@@ -70,7 +70,7 @@ export const addItemFormTranslations = {
     sections: {
       uploadImages: "Dodaj zdjęcia",
       optionalDetails: "Szczegóły przedmiotu",
-      helperText: "Możesz pominąć te pola i przygotować szkic na podstawie zdjęć.",
+      helperText: "Pozostaw pola puste, aby AI zaproponowało tytuł i opis na podstawie zdjęć.",
     },
     
     // Etykiety formularza (uproszczone - tylko tytuł i oczekiwana cena)

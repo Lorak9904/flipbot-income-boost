@@ -1,6 +1,5 @@
-import type { GeneratedItemData, MarketplaceAttributes, PlatformOverrides } from '@/types/item';
+import type { GeneratedItemData, MarketplaceAttributes, Platform, PlatformOverrides, UserItem } from '@/types/item';
 import { updateItem, type UpdateItemPayload } from '@/lib/api/items';
-import type { Platform } from '@/types/item';
 import { resolveCurrency } from '@/lib/currency';
 
 interface SubmitEditDraftInput {
@@ -9,6 +8,7 @@ interface SubmitEditDraftInput {
   data: GeneratedItemData & { draft_id?: string };
   platformOverridesPayload?: PlatformOverrides;
   marketplaceAttributes?: MarketplaceAttributes;
+  allowBlankPrice?: boolean;
 }
 
 export async function submitEditDraft({
@@ -17,14 +17,15 @@ export async function submitEditDraft({
   data,
   platformOverridesPayload,
   marketplaceAttributes,
-}: SubmitEditDraftInput): Promise<{ itemId: string; dirtyPlatforms: Platform[] }> {
+  allowBlankPrice = false,
+}: SubmitEditDraftInput): Promise<{ itemId: string; dirtyPlatforms: Platform[]; updatedItem: UserItem }> {
   const targetId = editItemId || draftId;
   if (!targetId) {
     throw new Error('Missing item id for update');
   }
 
-  const numericPrice = parseFloat(data.price);
-  if (Number.isNaN(numericPrice)) {
+  const numericPrice = allowBlankPrice && !data.price.trim() ? null : parseFloat(data.price);
+  if (numericPrice !== null && !Number.isFinite(numericPrice)) {
     throw new Error('Invalid price format');
   }
 
@@ -62,5 +63,5 @@ export async function submitEditDraft({
     return publishedPlatforms.has(platform) && !!syncStatus?.dirty;
   });
 
-  return { itemId: targetId, dirtyPlatforms };
+  return { itemId: targetId, dirtyPlatforms, updatedItem };
 }

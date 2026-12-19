@@ -570,6 +570,7 @@ export function PublishingStatusPanel({
 }
 
 export function ListingAdvancedDetails({ item, formatPlatformLabel, t }: ListingDetailSectionProps) {
+  const analysis = Object.fromEntries(Object.entries(item.analysis ?? {}).filter(([key]) => key !== 'draft_intake'));
   return (
     <Collapsible className="rounded-xl border border-border bg-card p-4">
       <CollapsibleTrigger asChild>
@@ -624,11 +625,11 @@ export function ListingAdvancedDetails({ item, formatPlatformLabel, t }: Listing
           </div>
         )}
 
-        {item.analysis && (
+        {Object.keys(analysis).length > 0 && (
           <div className="rounded-lg bg-background p-4">
             <p className="text-xs uppercase tracking-wide text-muted-foreground">{t.sections.analysisPayload}</p>
             <pre className="mt-2 max-h-96 overflow-auto rounded border border-border bg-background p-2 text-xs text-foreground">
-              {JSON.stringify(item.analysis, null, 2)}
+              {JSON.stringify(analysis, null, 2)}
             </pre>
           </div>
         )}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,6 +9,7 @@ import { getTranslations, getCurrentLanguage, getLocalizedPathForCurrentLanguage
 import { addItemTranslations } from '@/utils/translations/add-item-translations';
 import { fetchItemDetail } from '@/lib/api/items';
 import { applyCheckedPrice } from '@/lib/price-check-draft';
+import { hasIntakeWork, readIntakeSession } from '@/lib/draft-intake';
 import {
   fetchPlatformHealth,
   toPlatformConnectedMap,
@@ -28,9 +29,15 @@ import {
 } from '@/lib/listing-editor-draft';
 
 const AddItemPage = () => {
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  // The same route hosts add, edit and publish. Never reuse form state across them.
+  return <ListingEditorPage key={`${user?.id}:${searchParams}`} searchParams={searchParams} />;
+};
+
+const ListingEditorPage = ({ searchParams }: { searchParams: URLSearchParams }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const language = getCurrentLanguage();
   const t = getTranslations(addItemTranslations);
@@ -46,7 +53,6 @@ const AddItemPage = () => {
   const [addItemSnapshot, setAddItemSnapshot] = useState<AddItemFormSnapshot | undefined>();
   const [reviewSnapshot, setReviewSnapshot] = useState<ReviewItemFormSnapshot | undefined>();
   const [sessionDraftReady, setSessionDraftReady] = useState(false);
-  const [isLoadingItem, setIsLoadingItem] = useState(false);
   const [editItemId, setEditItemId] = useState<string | null>(null);
   const [publishedPlatforms, setPublishedPlatforms] = useState<Platform[]>([]);
   const [connectedPlatforms, setConnectedPlatforms] = useState<Record<Platform, boolean>>({
@@ -71,6 +77,10 @@ const AddItemPage = () => {
   const reviewMode: ReviewItemFormMode = editId
     ? (editorModeParam === 'republish' || publishPlatform ? 'republish' : 'edit')
     : 'add';
+  const intakeRows = useMemo(() => user?.id ? readIntakeSession(user.id) : [], [user?.id]);
+  const batchRow = reviewMode === 'edit' && searchParams.get('fromBatch') === '1'
+    ? intakeRows.find(row => row.state === 'saved' && row.draftId === editId)
+    : undefined;
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || !user?.id) {
@@ -94,7 +104,7 @@ const AddItemPage = () => {
       return;
     }
 
-    const savedDraft = readListingEditorDraft(user.id);
+    const savedDraft = !editId && hasIntakeWork(intakeRows) ? null : readListingEditorDraft(user.id);
     if (!editId && savedDraft?.kind === 'add') {
       setAddItemSnapshot(savedDraft.data);
     }
@@ -109,7 +119,7 @@ const AddItemPage = () => {
       setStep('review');
     }
     setSessionDraftReady(true);
-  }, [editId, isAuthenticated, isLoading, language, navigate, priceCheck, toast, user?.id]);
+  }, [editId, intakeRows, isAuthenticated, isLoading, language, navigate, priceCheck, toast, user?.id]);
 
   const redirectToLoginWithReturn = useCallback(() => {
     const returnTo = `${window.location.pathname}${window.location.search}`;
@@ -137,14 +147,17 @@ const AddItemPage = () => {
       return;
     }
 
+    let active = true;
     const fetchConnectedPlatforms = async () => {
       setIsCheckingPlatformConnections(true);
       setPlatformConnectionCheckFailed(false);
       try {
         const health = await fetchPlatformHealth();
+        if (!active) return;
         setPlatformHealth(health.platforms);
         setConnectedPlatforms(toPlatformConnectedMap(health.platforms));
       } catch (error) {
+        if (!active) return;
         setPlatformHealth(null);
         if (error instanceof Error && error.message.includes('Authentication')) {
           toast({
@@ -158,13 +171,14 @@ const AddItemPage = () => {
         setPlatformConnectionCheckFailed(true);
         console.error('Error fetching connected platforms:', error);
       } finally {
-        setIsCheckingPlatformConnections(false);
+        if (active) setIsCheckingPlatformConnections(false);
       }
     };
 
     if (isAuthenticated) {
       fetchConnectedPlatforms();
     }
+    return () => { active = false; };
   }, [
     isAuthenticated,
     isLoading,
@@ -189,41 +203,45 @@ const AddItemPage = () => {
       return;
     }
 
-    if (reviewSnapshot?.editItemId === editId) {
-      setEditItemId(editId);
-      setPublishedPlatforms(reviewSnapshot.publishedPlatforms || []);
-      setStep('review');
-      return;
-    }
+    if (reviewSnapshot?.editItemId === editId) return;
 
+    let active = true;
     const loadEditItem = async () => {
-      setIsLoadingItem(true);
       try {
         const item = await fetchItemDetail(editId);
+        if (!active) return;
         const transformed = toReviewFormData(item);
+        if (reviewMode === 'edit' && item.status === 'draft' && item.analysis?.draft_intake) {
+          setReviewSnapshot({
+            data: transformed, editItemId: item.uuid,
+            intake: { sku: item.intake_sku || '', price_review: item.analysis.draft_intake.price_review },
+          });
+        }
         setGeneratedData(transformed);
         setEditItemId(item.uuid);
         setPublishedPlatforms(getPublishedPlatforms(item));
 
         setStep('review');
       } catch (error) {
+        if (!active) return;
         const errorMessage = error instanceof Error ? error.message : t.toast.loadError;
         toast({
           title: t.toast.loadErrorTitle,
           description: errorMessage,
           variant: "destructive",
         });
-        navigate(getLocalizedPathForCurrentLanguage('/user/items'));
-      } finally {
-        setIsLoadingItem(false);
+        navigate(getLocalizedPathForCurrentLanguage(batchRow ? '/add-item' : '/user/items'), { replace: true });
       }
     };
 
     loadEditItem();
+    return () => { active = false; };
   }, [
+    batchRow,
     editId,
     isAuthenticated,
     navigate,
+    reviewMode,
     reviewSnapshot,
     sessionDraftReady,
     t.toast.loadError,
@@ -247,7 +265,8 @@ const AddItemPage = () => {
   const handleBack = () => {
     if (editId) {
       clearListingEditorDraft(user?.id);
-      navigate(getLocalizedPathForCurrentLanguage(`/user/items/${editId}`));
+      if (batchRow) navigate(getLocalizedPathForCurrentLanguage('/add-item'), { replace: true });
+      else navigate(getLocalizedPathForCurrentLanguage(`/user/items/${editId}`));
       return;
     }
     clearListingEditorDraft(user?.id);
@@ -256,7 +275,7 @@ const AddItemPage = () => {
     setStep('add');
   };
   
-  if (isLoading || isLoadingItem || priceCheck) {
+  if (isLoading || !sessionDraftReady || (editId && step !== 'review') || priceCheck) {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SEOHead
@@ -279,11 +298,11 @@ const AddItemPage = () => {
       step={step}
       pageTitle={t.pageTitle}
       reviewTitle={t.reviewTitle}
-      addCardDescription={t.addCard.description}
       reviewCardDescription={t.reviewCard.description}
       language={language}
       generatedData={generatedData}
       reviewMode={reviewMode}
+      batchRow={batchRow}
       connectedPlatforms={connectedPlatforms}
       platformHealth={platformHealth}
       capabilities={capabilityResponse?.marketplaces}

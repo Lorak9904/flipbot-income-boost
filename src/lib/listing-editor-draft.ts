@@ -4,6 +4,7 @@ import type {
   MarketplaceAttributes,
   Platform,
   PlatformOverrides,
+  SupplierPriceReview,
 } from '@/types/item';
 
 export const LISTING_EDITOR_DRAFT_SAVE_EVENT = 'flipit:save-listing-editor-draft';
@@ -18,6 +19,7 @@ export type AddItemFormSnapshot = {
 
 export type ReviewItemFormSnapshot = {
   data: GeneratedItemDataWithVinted;
+  intake?: { sku: string; price_review?: SupplierPriceReview };
   selectedPlatforms?: Platform[];
   marketplaceAttributes?: MarketplaceAttributes;
   platformOverrides?: PlatformOverrides;

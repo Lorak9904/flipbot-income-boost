@@ -1,47 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const user = { id: 'intake-browser-test', name: 'Intake Tester', email: 'intake@example.com', provider: 'email', language: 'en' };
-const firstId = 'd6ad4583-ff23-4fdb-baa5-814a38b492f8';
-const secondId = '214114b0-e6af-4fd6-b722-4e91ad97f365';
-const photo = (id: string) => ({ id, url: `https://images.myflipit.live/uploads/${id}.jpg`, isUploaded: true });
-const item = (id: string, title: string) => ({
-  id, title, description: 'Small scratch on the base.', price: '', currency: 'PLN',
-  images: [photo(id)], selected: true, state: 'draft',
-});
-
-async function prepare(page: Page, language = 'en', seed = false) {
-  const account = { ...user, language };
-  const jwt = `header.${Buffer.from(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64')}.test`;
-  await page.addInitScript(({ account, jwt, rows }) => {
-    localStorage.setItem('flipit_token', jwt);
-    localStorage.setItem('flipit_user', JSON.stringify(account));
-    localStorage.setItem('flipit_cookie_consent', 'essential');
-    document.cookie = `lang=${account.language}; path=/`;
-    const key = `flipit:draft-intake:v1:${account.id}`;
-    if (rows.length && !sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify(rows));
-  }, { account, jwt, rows: seed ? [item(firstId, 'Lamp'), item(secondId, 'Chair')] : [] });
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
-      if (route.request().resourceType() === 'image') {
-        await route.fulfill({ contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64') });
-      } else await route.abort();
-      return;
-    }
-    if (!url.pathname.startsWith('/api/')) { await route.continue(); return; }
-    let body: unknown = {};
-    if (url.pathname === '/api/auth/user/') body = account;
-    if (url.pathname === '/api/user/profile/') body = { ...account, first_listing_coach_state: { status: 'dismissed', open: false } };
-    if (url.pathname.startsWith('/api/credits/')) body = { plan: 'start', publish_remaining: 5, image_remaining: 5 };
-    if (url.pathname === '/api/platforms/health-check/') body = { platforms: {} };
-    if (url.pathname === '/api/platforms/capabilities/') body = { version: 1, operations: [], marketplaces: Object.fromEntries(['ebay', 'allegro', 'vinted', 'olx', 'etsy', 'facebook'].map(name => [name, { overall_status: 'beta', capabilities: {} }])) };
-    if (url.pathname === `/api/items/${firstId}/`) body = {
-      ...item(firstId, 'Lamp'), uuid: firstId, status: 'draft', images: [photo(firstId)],
-      price: null, brand: null, condition: null, category: null, size: null, platforms: [], publish_results: [], marketplace_attributes: {},
-    };
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
-  });
-}
+import { expect, test } from '@playwright/test';
+import { firstId, secondId, photo, prepare } from './intake-session';
 
 test('batch keeps successful drafts, retries only failures and reuses the existing editor', async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -70,7 +28,45 @@ test('batch keeps successful drafts, retries only failures and reuses the existi
   await panel.getByRole('link', { name: 'Review draft' }).first().click();
   await expect(page).toHaveURL(new RegExp(`edit=${firstId}`));
   await expect(page.getByRole('heading', { name: 'Review listing', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to batch' })).toBeVisible();
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish Item' })).toHaveCount(0);
+  await panel.getByRole('link', { name: 'Review draft' }).first().click();
+  await page.getByRole('button', { name: 'Back to batch' }).click();
+  await expect(panel.getByText('2/2 drafts saved')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('browser Back during an edit still updates the saved row without changing its sibling', async ({ page }) => {
+  await prepare(page, 'en', true);
+  await page.route('**/api/items/intake/', async route => {
+    const rows = route.request().postDataJSON().items;
+    await route.fulfill({ json: { results: rows.map(({ id }) => ({ id, status: 'created', draft_id: id })) } });
+  });
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route(`**/api/items/${firstId}/`, async route => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    const body = route.request().postDataJSON();
+    await pending;
+    await route.fulfill({ json: { ...body, id: firstId, status: 'draft', platforms: [], publish_results: [] } });
+  });
+  await page.goto('/add-item');
+  const panel = page.getByRole('region', { name: 'Multiple item drafts' });
+  await panel.getByRole('button', { name: 'Save drafts (2)' }).click();
+  await panel.getByRole('link', { name: 'Review draft' }).first().click();
+  await page.locator('#description').fill('Missing light bulb');
+  const request = page.waitForRequest(req => req.method() === 'PATCH');
+  await page.getByRole('button', { name: 'Save in FlipIt', exact: true }).click();
+  expect((await request).postDataJSON().price).toBeNull();
+  await page.goBack();
+  await expect(panel).toBeVisible();
+  release();
+  await expect(panel.getByRole('group').first().getByText('Missing light bulb')).toBeVisible();
+  await expect(panel.getByRole('group').nth(1).getByText('Small scratch on the base.')).toBeVisible();
+  await page.reload();
+  await expect(panel.getByText('Missing light bulb')).toBeVisible();
 });
 
 test('Polish mobile upload survives uncertain save and reload without a new retry ID', async ({ page }, testInfo) => {
@@ -200,16 +196,24 @@ test('one item grows into several without losing inputs, generating AI or needin
   await add.click();
   const first = page.getByRole('group', { name: 'Item 1 — Desk lamp', exact: true });
   const second = page.getByRole('group', { name: 'Item 2', exact: true });
+  await expect(second).toBeFocused();
+  await expect(first.getByRole('button', { name: 'Edit · Item 1' })).toHaveAttribute('aria-expanded', 'false');
+  await first.getByRole('button', { name: 'Edit · Item 1' }).click();
   await expect(first.getByLabel('Title (optional)', { exact: true })).toHaveValue('Desk lamp');
   await expect(first.getByLabel('Price (optional)', { exact: true })).toHaveValue('0');
   await expect(first.getByRole('img', { name: 'Item photo 1', exact: true })).toHaveAttribute('src', photo(firstId).url);
-  await expect(second.getByLabel('Currency', { exact: true })).toHaveValue('EUR');
-  await expect(second).toBeFocused();
+  const secondCurrency = second.getByRole('combobox', { name: 'Currency' });
+  await expect(secondCurrency).toHaveText('EUR');
+  await secondCurrency.click();
+  await page.getByRole('option', { name: 'USD', exact: true }).click();
+  await expect(secondCurrency).toHaveText('USD');
+  await expect(first.getByRole('combobox', { name: 'Currency' })).toHaveText('EUR');
   await expect(second.getByLabel('Title (optional)', { exact: true })).toBeEmpty();
   await expect(add).toHaveCount(1);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath('progressive-intake.png'), fullPage: true });
   await page.reload();
+  await first.getByRole('button', { name: 'Edit · Item 1' }).click();
   await expect(first.getByLabel('Title (optional)', { exact: true })).toHaveValue('Desk lamp');
   await expect(second).toBeVisible();
   expect(proposals).toEqual([]);
@@ -235,6 +239,7 @@ test('a single item still continues through the existing AI review flow', async 
   await expect(page.getByTestId('listing-editor-workspace').getByRole('status')).toContainText('Preparing your draft');
   finishAnalysis();
   await expect(page.getByRole('heading', { name: 'Review listing', exact: true })).toBeVisible();
+  await expect(page.getByText('Draft created in My Listings. Nothing has been published.')).toBeVisible();
   expect(payload).toMatchObject({ title: 'Lamp', images: [photo(firstId).url], currency: 'USD', generate_enhanced_image: false });
 });
 
@@ -245,6 +250,7 @@ test('removal protects entered details and the ten-item limit explains the disab
   const add = page.getByRole('button', { name: 'Add another item', exact: true });
   await add.click();
   const first = page.getByRole('group', { name: 'Item 1 — Keep this lamp', exact: true });
+  await first.getByRole('button', { name: 'Edit · Item 1' }).click();
   await first.getByRole('button', { name: 'Remove item', exact: true }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByRole('heading', { name: 'Remove this item?', exact: true })).toBeVisible();
@@ -254,6 +260,7 @@ test('removal protects entered details and the ten-item limit explains the disab
   for (let count = 2; count < 10; count += 1) await add.click();
   await expect(add).toBeDisabled();
   await expect(page.getByText('10 items added. Save these drafts before starting more.', { exact: true })).toBeVisible();
+  await first.getByRole('button', { name: 'Edit · Item 1' }).click();
   await first.getByRole('button', { name: 'Remove item', exact: true }).click();
   await dialog.getByRole('button', { name: 'Remove item', exact: true }).click();
   await expect(first).toHaveCount(0);

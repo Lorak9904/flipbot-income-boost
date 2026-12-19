@@ -1,5 +1,9 @@
+import type { SupplierPriceReview } from '@/types/item';
+
 export interface DraftIntakeInput {
   id: string;
+  sku?: string;
+  price_review?: SupplierPriceReview;
   images: string[];
   title: string;
   description: string;

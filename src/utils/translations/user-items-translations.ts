@@ -45,6 +45,7 @@ export const userItemsTranslations = {
     // Filters
     filters: {
       label: "Filters:",
+      sku: "Search by SKU",
       allStatuses: "All statuses",
       draft: "Unpublished",
       active: "Active",
@@ -94,6 +95,8 @@ export const userItemsTranslations = {
       noImage: "No image",
       finishDraft: "Finish draft",
       openListing: "Open {title}",
+      privateSku: "Private SKU",
+      noPrice: "No price",
       untitled: "Untitled listing",
       statuses: {
         draft: "Unpublished",
@@ -238,6 +241,7 @@ export const userItemsTranslations = {
     // Filtry
     filters: {
       label: "Filtry:",
+      sku: "Szukaj po SKU",
       allStatuses: "Wszystkie statusy",
       draft: "Nieopublikowane",
       active: "Aktywne",
@@ -287,6 +291,8 @@ export const userItemsTranslations = {
       noImage: "Brak zdjęcia",
       finishDraft: "Dokończ szkic",
       openListing: "Otwórz ogłoszenie: {title}",
+      privateSku: "Prywatne SKU",
+      noPrice: "Brak ceny",
       untitled: "Ogłoszenie bez tytułu",
       statuses: {
         draft: "Nieopublikowane",

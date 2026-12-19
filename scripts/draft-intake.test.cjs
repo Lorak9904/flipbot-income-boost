@@ -1,23 +1,8 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const Module = require('node:module');
-const { join } = require('node:path');
 const test = require('node:test');
-const ts = require('typescript');
+const load = require('./load-intake.cjs');
 
-function load(relativePath) {
-  const filename = join(__dirname, '..', relativePath);
-  const loaded = new Module(filename, module);
-  loaded.filename = filename;
-  loaded.paths = module.paths;
-  loaded.require = name => name.startsWith('@/') ? load(`src/${name.slice(2)}.ts`) : require(name);
-  loaded._compile(ts.transpileModule(readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-  }).outputText, filename);
-  return loaded.exports;
-}
-
-const intake = load('src/lib/draft-intake.ts');
+const intake = load('lib/draft-intake');
 const image = { id: 'photo', url: 'https://images.myflipit.live/uploads/photo.jpg', isUploaded: true };
 const row = () => ({ ...intake.newIntakeRow('PLN'), images: [image] });
 
@@ -37,6 +22,15 @@ test('adding another item preserves the first item and creates a separate empty 
   assert.equal(intake.hasIntakeWork([row()]), true);
 });
 
+test('imports keep existing work but never create an extra empty item', () => {
+  const snapshot = { title: '', expectedPrice: '', currency: 'EUR', images: [], generateEnhancedImage: false };
+  const imported = [row(), row()];
+  assert.deepEqual(intake.startIntakeFromItem(snapshot, imported), imported);
+  const combined = intake.startIntakeFromItem({ ...snapshot, expectedPrice: '0' }, imported);
+  assert.equal(combined[0].price, '0');
+  assert.deepEqual(combined.slice(1), imported);
+});
+
 test('payload keeps known facts and stable retry ID without invented values', () => {
   const item = { ...row(), title: 'Lamp', description: 'Scratched base', price: '0' };
   assert.deepEqual(intake.intakePayload(item), {
@@ -51,6 +45,32 @@ test('selection excludes saved items and incomplete uploads, but allows safe ret
     assert.equal(intake.canSubmitIntakeRow({ ...row(), ...changes }), false);
   }
   assert.equal(intake.canSubmitIntakeRow({ ...row(), state: 'unknown' }), true);
+});
+
+test('a title, note or explicit SKU is sufficient without photos, while a folder or price alone is not', () => {
+  const blank = intake.newIntakeRow('PLN');
+  for (const data of [{ title: 'Lamp' }, { description: 'Scratched base' }, { sku: 'A-1' }]) {
+    assert.equal(intake.canSubmitIntakeRow({ ...blank, ...data }), true);
+  }
+  const folder = { ...blank, sourceLabel: 'A-1', title: ' ', price: '12,30' };
+  assert.equal(intake.intakeBlocker(folder), 'empty');
+  assert.equal(intake.intakePayload(folder).sku, undefined);
+  const payload = intake.intakePayload({ ...folder, sku: '  L-1  ' });
+  assert.equal(payload.sku, 'L-1');
+  assert.equal(payload.price, '12.30');
+  assert.deepEqual(payload.images, []);
+});
+
+test('unfinished uploads must be resolved even when the seller entered a title', () => {
+  installDraftSession();
+  const item = { ...row(), title: 'Lamp', images: [{ ...image, isUploaded: false, isUploading: true }] };
+  assert.equal(intake.intakeBlocker(item), 'uploading');
+  intake.saveIntakeSession(1, [item]);
+  const [restored] = intake.readIntakeSession(1);
+  assert.deepEqual(restored.images, []);
+  assert.equal(intake.intakeBlocker(restored), 'interrupted');
+  assert.equal(intake.canSubmitIntakeRow(intake.editIntakeRow(restored, { price: '5' })), false);
+  assert.equal(intake.canSubmitIntakeRow(intake.editIntakeRow(restored, { images: [image] })), true);
 });
 
 test('partial results keep successes; malformed results remain uncertain', () => {
@@ -78,7 +98,7 @@ test('session recovery scopes owners and preserves uncertain retry identifiers',
 });
 
 test('API client validates response coverage and uses the canonical route', async () => {
-  const { saveDraftIntake } = load('src/lib/api/draft-intake.ts');
+  const { saveDraftIntake } = load('lib/api/draft-intake');
   global.localStorage = { getItem: () => 'test-only' };
   const input = intake.intakePayload(row());
   global.fetch = async (url, options) => {
@@ -91,8 +111,8 @@ test('API client validates response coverage and uses the canonical route', asyn
   assert.equal((await saveDraftIntake([input]))[0].draft_id, input.id);
 });
 
-const { stageCheckedPrice, applyCheckedPrice } = load('src/lib/price-check-draft.ts');
-const editor = load('src/lib/listing-editor-draft.ts');
+const { stageCheckedPrice, applyCheckedPrice } = load('lib/price-check-draft');
+const editor = load('lib/listing-editor-draft');
 
 function installDraftSession() {
   const store = new Map();

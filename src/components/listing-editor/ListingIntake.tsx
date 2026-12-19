@@ -38,12 +38,12 @@ export function ListingIntake({ userId, language, initialSnapshot, shouldPersist
     language={language}
     initialSnapshot={freshStart ? undefined : initialSnapshot}
     shouldPersistDraft={shouldPersistDraft}
-    onAddAnother={snapshot => {
-      const rows = startIntakeFromItem(snapshot);
+    onAddAnother={(snapshot, imported) => {
+      const rows = startIntakeFromItem(snapshot, imported);
       // Keep the single-item recovery copy until the new draft group is stored.
       if (saveIntakeSession(userId, rows)) clearListingEditorDraft(userId);
       setFreshStart(true);
-      setBatch({ rows, focusId: rows[1].id });
+      setBatch({ rows, focusId: imported?.[0].id ?? rows[1].id });
     }}
   />;
 }

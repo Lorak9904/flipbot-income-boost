@@ -10,6 +10,7 @@ import ReviewItemForm from '@/components/ReviewItemForm';
 import { PlatformConnectionNotice } from '@/components/listing-editor/PlatformConnectionNotice';
 import type { AddItemFormSnapshot, ReviewItemFormSnapshot } from '@/lib/listing-editor-draft';
 import type { MarketplaceCapabilities } from '@/lib/api/platform-capabilities';
+import type { IntakeRow } from '@/lib/draft-intake';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -24,7 +25,7 @@ interface ListingEditorCoreProps {
   step: 'add' | 'review';
   pageTitle: string;
   reviewTitle: string;
-  addCardDescription: string;
+  batchRow?: IntakeRow;
   reviewCardDescription: string;
   language: string;
   generatedData: GeneratedItemDataWithVinted | null;
@@ -53,7 +54,7 @@ export function ListingEditorCore({
   step,
   pageTitle,
   reviewTitle,
-  addCardDescription,
+  batchRow,
   reviewCardDescription,
   language,
   generatedData,
@@ -76,7 +77,20 @@ export function ListingEditorCore({
   const { user } = useAuth();
   const reducedMotion = useReducedMotion();
   const pl = language === 'pl';
-  const steps = pl ? ['Zdjęcia i szczegóły', 'Sprawdź i opublikuj'] : ['Photos & details', 'Review & publish'];
+  const steps = pl ? ['Przedmioty', 'Sprawdź szkice'] : ['Items', 'Review drafts'];
+  const addDescription = pl
+    ? 'Przygotuj jedno ogłoszenie z AI lub zaimportuj przedmioty jako szkice.'
+    : 'Prepare one listing with AI or import items as drafts.';
+  let reviewDescription = reviewCardDescription;
+  if (batchRow) {
+    reviewDescription = pl ? 'Zapisz zmiany w szkicu i wróć do partii.' : 'Save your changes to this draft and return to the batch.';
+  } else if (reviewMode === 'add' && generatedData?.draft_id) {
+    reviewDescription = pl
+      ? 'Szkic utworzono w Moich ogłoszeniach. Nic nie zostało opublikowane.'
+      : 'Draft created in My Listings. Nothing has been published.';
+  } else if (reviewMode === 'edit' && reviewSnapshot?.intake) {
+    reviewDescription = pl ? 'Możesz zapisać szkic i dokończyć go później.' : 'Save this draft and finish it later.';
+  }
   const currentStep = step === 'add' ? 0 : 1;
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12">
@@ -99,7 +113,7 @@ export function ListingEditorCore({
         <motion.h1 variants={fadeUp} className="mb-2 text-[30px] font-bold leading-tight md:text-[38px]">
           {step === 'add' ? pageTitle : reviewTitle}
         </motion.h1>
-        <p className="mb-5 text-sm text-muted-foreground">{step === 'add' ? addCardDescription : reviewCardDescription}</p>
+        <p className="mb-5 text-sm text-muted-foreground">{step === 'add' ? addDescription : reviewDescription}</p>
 
         {step === 'add' ? (
           <Card className="border-border bg-card shadow-sm">
@@ -132,6 +146,7 @@ export function ListingEditorCore({
                 <ReviewItemForm
                   initialData={generatedData}
                   mode={reviewMode}
+                  batchRow={batchRow}
                   connectedPlatforms={connectedPlatforms}
                   platformHealth={platformHealth}
                   capabilities={capabilities}

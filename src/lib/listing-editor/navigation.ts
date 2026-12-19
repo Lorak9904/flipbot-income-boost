@@ -6,6 +6,7 @@ interface BuildListingEditorUrlInput {
   mode: ListingEditorMode;
   itemId?: string;
   publishPlatform?: Platform;
+  fromBatch?: boolean;
 }
 
 /**
@@ -22,6 +23,7 @@ export function buildListingEditorUrl({
   mode,
   itemId,
   publishPlatform,
+  fromBatch,
 }: BuildListingEditorUrlInput): string {
   const query = new URLSearchParams();
 
@@ -35,6 +37,8 @@ export function buildListingEditorUrl({
   if (mode === 'republish' && publishPlatform) {
     query.set('publish', publishPlatform);
   }
+
+  if (mode === 'edit' && fromBatch) query.set('fromBatch', '1');
 
   if (mode === 'republish') {
     query.set('mode', 'republish');

@@ -10,12 +10,11 @@ import {
   createPriceCheck, PriceCheckRequestError, uploadPriceCheckImage,
   type PriceCheckFailureType, type PriceCheckResult, type PriceCheckSearchMode,
 } from '@/lib/api/price-checks';
+import { canScanBarcode, scanGtin } from '@/lib/barcode-scan';
 import { EBAY_NATIVE_IMAGE_MARKETS, EBAY_PRICE_CHECK_MARKETS, normalizeGtin } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-type Scanner = new () => { detect(image: File): Promise<Array<{ rawValue: string; format: string }>> };
-const BarcodeDetector = (globalThis as typeof globalThis & { BarcodeDetector?: Scanner }).BarcodeDetector;
 const MODES = [
   { mode: 'keyword', label: 'keywordMode', Icon: Search },
   { mode: 'gtin', label: 'gtinMode', Icon: Barcode },
@@ -100,21 +99,14 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   };
 
   const scanBarcode = async (file?: File) => {
-    if (!file || !BarcodeDetector) return;
+    if (!file || !canScanBarcode) return;
     resetResult();
     setBarcode('');
     setScanning(true);
-    try {
-      const codes = file.size <= 10 * 1024 * 1024 ? await new BarcodeDetector().detect(file) : [];
-      const values = new Set(codes.filter(code => ['ean_8', 'ean_13', 'upc_a', 'itf'].includes(code.format))
-        .map(code => normalizeGtin(code.rawValue)).filter(Boolean));
-      if (values.size === 1) setBarcode([...values][0]!);
-      else setError(t.scanError);
-    } catch {
-      setError(t.scanError);
-    } finally {
-      setScanning(false);
-    }
+    const gtin = await scanGtin(file);
+    if (gtin) setBarcode(gtin);
+    else setError(t.scanError);
+    setScanning(false);
   };
 
   const runPriceCheck = async (photo = image) => {
@@ -203,7 +195,7 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
             <p id="price-check-hint" className="text-xs leading-5 text-muted-foreground">
               {mode === 'gtin' ? t.gtinHint : t.keywordHint}
             </p>
-            {mode === 'gtin' && BarcodeDetector && (
+            {mode === 'gtin' && canScanBarcode && (
               <>
                 <Button type="button" variant="outline" onClick={() => barcodeRef.current?.click()}>
                   {scanning ? <Loader2 className="motion-safe:animate-spin" /> : <Camera />}{t.scan}

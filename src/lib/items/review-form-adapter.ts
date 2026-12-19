@@ -11,7 +11,7 @@ interface RawItem {
   brand?: string;
   condition?: string;
   category?: string;
-  price?: string | number;
+  price?: string | number | null;
   currency?: string;
   catalog_path?: string;
   catalog_path_detected?: string;
@@ -76,8 +76,7 @@ export function toReviewFormData(item: RawItem): GeneratedItemDataWithVinted {
       }
       return undefined;
     })();
-  const priceText =
-    item.price !== undefined && item.price !== null && item.price !== '' ? String(item.price) : '0';
+  const priceText = String(item.price ?? '');
   const currency = resolveCurrency(
     item.currency ||
       (analysis.olx_currency as string | undefined) ||
