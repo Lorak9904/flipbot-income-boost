@@ -1044,6 +1044,39 @@ test('mobile marketplace removal confirmation returns keyboard focus on cancella
   await expect(trigger).toBeFocused();
 });
 
+test('draft price comparison only changes the price after explicit same-currency approval', async ({ page }) => {
+  await preparePage(page, { authenticated: true });
+  const writes: string[] = [];
+  await page.route('**/api/items/**', route => {
+    if (route.request().method() !== 'GET') writes.push(route.request().url());
+    return route.fulfill({ json: { ...mockItemDetail, title: 'Sony headphones', currency: 'USD', price: 80,
+      status: 'draft', stage: 'draft', platforms: [], publish_results: [] } });
+  });
+  let currency = 'PLN';
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: {
+    id: 'check', status: 'completed', query: 'Sony headphones', currency, marketplace_id: currency === 'PLN' ? 'EBAY_PL' : 'EBAY_US',
+    stats: {}, sampled_items: [90, 100, 120, 140, 150].map(price => ({
+      provider_item_id: String(price), title: 'Headphones', price: String(price), currency, condition: 'Used',
+    })),
+  } }));
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}`);
+  const price = page.locator('#price');
+  await expect(price).toHaveValue(/^80(\.00)?$/);
+  await page.getByRole('button', { name: 'Compare prices', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const query = dialog.getByLabel('What are you pricing?');
+  await expect(query).toHaveValue('Sony headphones');
+  await query.press('Enter');
+  await expect(dialog.getByText(/Draft currency differs/)).toBeVisible();
+  await expect(price).toHaveValue(/^80(\.00)?$/);
+  currency = 'USD';
+  await query.press('Enter');
+  await dialog.getByRole('button', { name: /Use median/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(price).toHaveValue('120.00');
+  expect(writes).toEqual([]);
+});
+
 test('listing shows a missing price and requires eBay price correction before a new confirmation', async ({ page }) => {
   await preparePage(page, { authenticated: true });
   await page.route(new RegExp(`/api/items/${TEST_ITEM_UUID}/$`), route => route.fulfill({ json: {

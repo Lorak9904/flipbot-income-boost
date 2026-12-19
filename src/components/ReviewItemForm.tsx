@@ -13,6 +13,7 @@ import {
   PublishItemResult,
 } from '@/types/item';
 import { useToast } from '@/hooks/use-toast';
+import { DraftPriceCheck } from '@/components/price-checker/DraftPriceCheck';
 import { AddItemButton, BackButtonGhost, SecondaryAction } from '@/components/ui/button-presets';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -2355,6 +2356,9 @@ const ReviewItemForm = ({
                     : (isPublishingMode ? 'Enter a price above zero with up to two decimal places.' : 'Enter a price with up to two decimal places.')}
                 </p>
               )}
+              <DraftPriceCheck title={data.title} currency={resolveCurrency(data.currency, language)}
+                condition={data.condition} disabled={isSubmitting}
+                onApply={value => { setPriceInvalid(false); updateField('price', value); }} />
               {data.priceRange.min && data.priceRange.max && (
                 <p className="text-xs text-muted-foreground mt-1">
                   {t.helper.priceRange

@@ -10,6 +10,8 @@ export interface PriceCheckImage {
 
 export interface PriceCheckComparable {
   provider_item_id: string;
+  exclusion_reason: '' | 'duplicate' | 'condition' | 'variant' | 'accessory' | 'damage' | 'bundle' | 'model' | 'uncertain' | 'location';
+  item_location_country: string;
   title: string;
   condition: string;
   price: string;
@@ -31,15 +33,15 @@ export interface PriceCheckResult {
   marketplace_id: string;
   search_mode: PriceCheckSearchMode;
   query: string;
+  gtin: string;
   condition: string;
   images: PriceCheckImage[];
   sampled_items: PriceCheckComparable[];
-  stats: Record<string, unknown>;
+  stats: { excluded_counts?: Record<string, number> };
   currency: string;
   sample_count: number;
   lowest_price: string | null;
   highest_price: string | null;
-  average_price: string | null;
   median_price: string | null;
   typical_low_price?: string | null;
   typical_high_price?: string | null;
@@ -49,6 +51,8 @@ export interface PriceCheckResult {
 
 export type PriceCheckFailureType =
   | 'invalid_request'
+  | 'image_unrecognized'
+  | 'identification_unavailable'
   | 'rate_limited'
   | 'upload_failed'
   | 'provider_unavailable'
@@ -67,6 +71,7 @@ interface PriceCheckCreatePayload {
   marketplace_id: string;
   search_mode: PriceCheckSearchMode;
   query?: string;
+  gtin?: string;
   condition?: string;
   limit?: number;
   images?: Array<{
@@ -94,17 +99,15 @@ const requestHeaders = (contentType = 'application/json'): HeadersInit => {
   return headers;
 };
 
-const REQUEST_TIMEOUT_MS = 10_000;
-
 const failureTypeForStatus = (status: number): PriceCheckFailureType => {
   if (status === 429) return 'rate_limited';
   if (status >= 400 && status < 500) return 'invalid_request';
   return 'provider_unavailable';
 };
 
-const request = async (input: RequestInfo | URL, init: RequestInit): Promise<Response> => {
+const request = async (input: RequestInfo | URL, init: RequestInit, timeoutMs = 10_000): Promise<Response> => {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
@@ -153,8 +156,16 @@ export async function createPriceCheck(payload: PriceCheckCreatePayload): Promis
     credentials: 'include',
     headers: requestHeaders(),
     body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw new PriceCheckRequestError(failureTypeForStatus(response.status));
+  }, payload.search_mode === 'image' ? 25_000 : undefined);
+  if (!response.ok) {
+    if (payload.search_mode === 'image') {
+      const error = await response.json().catch(() => null);
+      if (error?.error_code === 'image_unrecognized' || error?.error_code === 'identification_unavailable') {
+        throw new PriceCheckRequestError(error.error_code);
+      }
+    }
+    throw new PriceCheckRequestError(failureTypeForStatus(response.status));
+  }
   const data = (await response.json()) as PriceCheckResult;
   if (data.status !== 'completed' && data.status !== 'no_results') {
     throw new PriceCheckRequestError('provider_unavailable');

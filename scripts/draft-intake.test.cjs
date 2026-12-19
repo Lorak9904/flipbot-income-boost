@@ -90,3 +90,64 @@ test('API client validates response coverage and uses the canonical route', asyn
   global.fetch = async () => ({ ok: true, json: async () => ({ results: [{ id: input.id, status: 'created', draft_id: input.id }] }) });
   assert.equal((await saveDraftIntake([input]))[0].draft_id, input.id);
 });
+
+const { stageCheckedPrice, applyCheckedPrice } = load('src/lib/price-check-draft.ts');
+const editor = load('src/lib/listing-editor-draft.ts');
+
+function installDraftSession() {
+  const store = new Map();
+  global.sessionStorage = {
+    setItem: (key, value) => store.set(key, value),
+    getItem: key => store.get(key),
+    removeItem: key => store.delete(key),
+  };
+  global.window = { sessionStorage };
+}
+
+test('a guest can transfer their chosen price once after signing in without putting it in the return URL', () => {
+  installDraftSession();
+  const id = stageCheckedPrice('Camera X', '79,95', 'EUR');
+  assert.match(id, /^[0-9a-f-]{36}$/);
+  assert.equal(applyCheckedPrice('stale-link', 7), 'unavailable');
+  assert.equal(editor.readListingEditorDraft(7), null);
+  assert.equal(applyCheckedPrice(id, 7), 'applied');
+  assert.deepEqual(editor.readListingEditorDraft(7).data, {
+    title: 'Camera X', expectedPrice: '79.95', currency: 'EUR', images: [], generateEnhancedImage: false,
+  });
+  assert.equal(applyCheckedPrice(id, 8), 'unavailable');
+  assert.equal(editor.readListingEditorDraft(8), null);
+});
+
+test('invalid prices, unsupported currencies, account changes and expired transfers cannot seed a draft', t => {
+  installDraftSession();
+  for (const price of ['', '0', '-1', '1e3', '2.345', 'NaN']) {
+    assert.equal(stageCheckedPrice('', price, 'PLN'), null);
+  }
+  assert.equal(stageCheckedPrice('', '50', 'CAD'), null);
+  assert.equal(applyCheckedPrice(stageCheckedPrice('', '50', 'PLN', 1), 2), 'unavailable');
+  const id = stageCheckedPrice('', '50', 'PLN', 2);
+  const later = Date.now() + 16 * 60 * 1000;
+  t.mock.method(Date, 'now', () => later);
+  assert.equal(applyCheckedPrice(id, 2), 'unavailable');
+  assert.equal(editor.readListingEditorDraft(2), null);
+});
+
+test('a confirmed price never overwrites an unfinished add, review, edit or batch', () => {
+  installDraftSession();
+  for (const saved of [
+    { version: 1, kind: 'add', data: { title: '', expectedPrice: '0', currency: 'EUR', images: [] } },
+    { version: 1, kind: 'add', data: { title: '', expectedPrice: '', currency: 'EUR', images: [image] } },
+    { version: 1, kind: 'review', data: { data: { price: '60' } } },
+    { version: 1, kind: 'review', data: { editItemId: 'old-item', data: { price: '60' } } },
+  ]) {
+    editor.persistListingEditorDraft(1, saved);
+    assert.equal(applyCheckedPrice(stageCheckedPrice('Lamp', '20', 'GBP', 1), 1), 'conflict');
+    assert.deepEqual(editor.readListingEditorDraft(1), saved);
+  }
+  editor.clearListingEditorDraft(1);
+  const batch = [row()];
+  intake.saveIntakeSession(1, batch);
+  assert.equal(applyCheckedPrice(stageCheckedPrice('Lamp', '20', 'GBP', 1), 1), 'conflict');
+  assert.equal(editor.readListingEditorDraft(1), null);
+  assert.equal(intake.readIntakeSession(1)[0].id, batch[0].id);
+});

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,6 +8,7 @@ import { SEOHead } from '@/components/SEOHead';
 import { getTranslations, getCurrentLanguage, getLocalizedPathForCurrentLanguage } from '@/components/language-utils';
 import { addItemTranslations } from '@/utils/translations/add-item-translations';
 import { fetchItemDetail } from '@/lib/api/items';
+import { applyCheckedPrice } from '@/lib/price-check-draft';
 import {
   fetchPlatformHealth,
   toPlatformConnectedMap,
@@ -62,6 +63,8 @@ const AddItemPage = () => {
   const editId = searchParams.get('edit');
   const editorModeParam = searchParams.get('mode');
   const publishParam = searchParams.get('publish');
+  const priceCheck = !editId && !editorModeParam && !publishParam ? searchParams.get('priceCheck') : null;
+  const handledPriceCheck = useRef<string | null>(null);
   const publishPlatform = (['facebook', 'olx', 'vinted', 'ebay', 'allegro', 'etsy'] as Platform[]).includes(publishParam as Platform)
     ? (publishParam as Platform)
     : null;
@@ -71,6 +74,23 @@ const AddItemPage = () => {
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || !user?.id) {
+      return;
+    }
+
+    if (priceCheck) {
+      if (handledPriceCheck.current === priceCheck) return;
+      handledPriceCheck.current = priceCheck;
+      const result = applyCheckedPrice(priceCheck, user.id);
+      if (result !== 'applied') {
+        const pl = language === 'pl';
+        toast({
+          title: pl ? 'Nie przeniesiono ceny' : 'Price not transferred',
+          description: result === 'conflict'
+            ? (pl ? 'Dokończ rozpoczęty szkic, zanim utworzysz kolejny.' : 'Finish your current draft before starting another.')
+            : (pl ? 'Sprawdź cenę ponownie w tej karcie.' : 'Check the price again in this tab.'),
+        });
+      }
+      navigate(getLocalizedPathForCurrentLanguage(result === 'applied' ? '/add-item' : '/user/items'), { replace: true });
       return;
     }
 
@@ -89,7 +109,7 @@ const AddItemPage = () => {
       setStep('review');
     }
     setSessionDraftReady(true);
-  }, [editId, isAuthenticated, isLoading, user?.id]);
+  }, [editId, isAuthenticated, isLoading, language, navigate, priceCheck, toast, user?.id]);
 
   const redirectToLoginWithReturn = useCallback(() => {
     const returnTo = `${window.location.pathname}${window.location.search}`;
@@ -236,7 +256,7 @@ const AddItemPage = () => {
     setStep('add');
   };
   
-  if (isLoading || isLoadingItem) {
+  if (isLoading || isLoadingItem || priceCheck) {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <SEOHead

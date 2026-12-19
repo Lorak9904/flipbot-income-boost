@@ -5,6 +5,8 @@ const comparables = [80, 100, 120, 140, 160].map((price, index) => ({
   provider_item_id: `item-${index + 1}`,
   title: `Comparable phone ${index + 1}`,
   condition: 'Used',
+  exclusion_reason: '',
+  item_location_country: index === 4 ? 'CA' : 'US',
   price: String(price),
   currency: 'USD',
   shipping_price: index === 0 ? '10' : '',
@@ -24,7 +26,7 @@ const completedResult = {
   marketplace_id: 'EBAY_US',
   search_mode: 'keyword',
   query: 'private test query',
-  condition: '',
+  condition: 'USED',
   images: [],
   sampled_items: comparables,
   stats: {},
@@ -32,10 +34,9 @@ const completedResult = {
   sample_count: comparables.length,
   lowest_price: '80',
   highest_price: '160',
-  average_price: '120',
   median_price: '120',
-  typical_low_price: '90',
-  typical_high_price: '130',
+  typical_low_price: '100',
+  typical_high_price: '140',
   status: 'completed',
   error_message: '',
 };
@@ -61,11 +62,38 @@ async function submitText(page: Page, query = 'iPhone 13 128 GB used') {
   await input.press('Enter');
 }
 
-test('text search prevents duplicates and shows the median and a recalculating range', async ({ page }) => {
+test('barcode photo stays local and requires review before search', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BarcodeDetector', { value: class {
+      async detect(file: File) {
+        return file.name === 'label.jpg' ? [{ format: 'upc_a', rawValue: '036000291452' }] : [];
+      }
+    } });
+  });
+  const requests: string[] = [];
+  await page.route('**/api/price-checks/**', route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/price-checker');
+  await page.getByRole('button', { name: 'Barcode' }).click();
+  const input = page.locator('input[capture=environment]');
+  const photo = { name: 'label.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('mock') };
+  await input.setInputFiles(photo);
+  await expect(page.getByLabel('Barcode number')).toHaveValue('036000291452');
+  await input.setInputFiles({ ...photo, name: 'unreadable.jpg' });
+  await expect(page.getByRole('alert')).toContainText('enter the number');
+  await expect(page.getByLabel('Barcode number')).toHaveValue('');
+  expect(requests).toEqual([]);
+});
+
+test('text search prevents duplicate requests, leads with range and updates eligible counts', async ({ page }) => {
   await prepare(page);
   let requestCount = 0;
   await page.route(/\/api\/price-checks\/$/, async (route) => {
     requestCount += 1;
+    expect(route.request().postDataJSON()).toMatchObject({ search_mode: 'keyword', condition: 'USED', limit: 60 });
     await new Promise((resolve) => setTimeout(resolve, 750));
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(completedResult) });
   });
@@ -80,17 +108,36 @@ test('text search prevents duplicates and shows the median and a recalculating r
   const range = page.getByText('Typical asking range', { exact: true });
   await expect(median).toBeVisible();
   await expect(range).toBeVisible();
-  expect((await median.boundingBox())!.y).toBeLessThan((await range.boundingBox())!.y);
-  await expect(page.getByText('$90.00 – $130.00')).toBeVisible();
-  await expect(page.getByText('Based on 5 comparable listings · Source market: eBay United States')).toBeVisible();
+  expect((await median.boundingBox())!.y).toBeGreaterThan((await range.boundingBox())!.y);
+  await expect(page.getByText('$100 – $140')).toBeVisible();
+  await expect(page.getByText(/Located in US: 4/)).toBeVisible();
+  await expect(page.getByText(/Fewer than three confirmed sellers/)).toBeVisible();
+  await expect(page.getByText('eBay United States · USD · Listings used: 5')).toBeVisible();
   expect(requestCount).toBe(1);
 
+  await expect(page.getByText('Canada (CA)', { exact: false })).toBeVisible();
+  await page.getByRole('switch', { name: 'Located in US only' }).click();
+  await expect(page.getByText('Comparable phone 5')).toHaveCount(0);
+  await expect(page.getByText('Fewer than 5 usable listings', { exact: false })).toBeVisible();
+  await page.getByRole('switch', { name: 'Located in US only' }).click();
+  await expect(range).toBeVisible();
+  await page.getByRole('switch', { name: 'Include delivery' }).click();
+  await expect(page.getByText(/Listings used: 1/)).toBeVisible();
+  await expect(page.getByText('$90.00')).toBeVisible();
+  await expect(page.getByText(/Known delivery costs for 1 of 5/)).toBeVisible();
+  await expect(median).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Include delivery' }).click();
   await page.getByLabel('Use in estimate').last().click();
-  await expect(page.getByText('$95.00 – $125.00')).toBeVisible();
-  await expect(page.getByText('Median with delivery')).toHaveCount(0);
+  await expect(range).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Set a listing price' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reset selection' }).click();
+  await expect(range).toBeVisible();
+  await input.fill('Another phone');
+  await expect(range).toHaveCount(0);
+  await expect(page.getByText('Compare on other sites')).toHaveCount(0);
 });
 
-test('one photo auto-submits once and Polish copy explains the temporary DE/EUR fallback', async ({ page }) => {
+test('Polish photo search preserves Poland, explains AI and allows refinement after retry', async ({ page }) => {
   await prepare(page);
   let createCount = 0;
   let payload: Record<string, unknown> | undefined;
@@ -124,18 +171,19 @@ test('one photo auto-submits once and Polish copy explains the temporary DE/EUR 
       contentType: 'application/json',
       body: JSON.stringify({
         ...completedResult,
-        marketplace_id: 'EBAY_DE',
+        marketplace_id: 'EBAY_PL',
         search_mode: 'image',
-        currency: 'EUR',
-        sampled_items: comparables.map((item) => ({ ...item, marketplace_id: 'EBAY_DE', currency: 'EUR' })),
+        query: 'Telefon 128 GB',
+        currency: 'PLN',
+        sampled_items: comparables.map((item) => ({ ...item, marketplace_id: 'EBAY_PL', currency: 'PLN' })),
       }),
     });
   });
 
   await page.goto('/pl/wycena-przedmiotu');
-  await page.getByRole('button', { name: 'Wyszukaj po zdjęciu' }).click();
-  await expect(page.getByText(/eBay Niemcy w EUR/)).toBeVisible();
-  const photoInput = page.getByLabel('Wybierz wyraźne zdjęcie');
+  await page.getByRole('button', { name: 'Zdjęcie' }).click();
+  await expect(page.getByText(/Model AI Gemini rozpozna przedmiot.*eBay Polska/)).toBeVisible();
+  const photoInput = page.getByLabel('Wybierz zdjęcie i wyszukaj');
   const photo = {
     name: 'phone.png',
     mimeType: 'image/png',
@@ -145,18 +193,20 @@ test('one photo auto-submits once and Polish copy explains the temporary DE/EUR 
 
   await expect(page.getByRole('alert')).toContainText('Dane cenowe eBay są chwilowo niedostępne');
   await expect(page.getByRole('alert')).not.toContainText('provider details');
-  await expect(page.getByRole('button', { name: 'Sprawdź aktywne ceny' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sprawdź ceny' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Spróbuj ponownie z tym zdjęciem' }).click();
 
   await expect(page.getByText('Typowy zakres cen ofertowych')).toBeVisible();
   expect(createCount).toBe(2);
-  expect(payload).toMatchObject({ search_mode: 'image', marketplace_id: 'EBAY_DE' });
+  expect(payload).toMatchObject({ search_mode: 'image', marketplace_id: 'EBAY_PL' });
   expect((payload?.images as unknown[]).length).toBe(1);
 
-  await page.getByRole('button', { name: 'Wpisz, co sprzedajesz' }).click();
+  await page.getByRole('button', { name: 'Popraw opis' }).click();
+  await expect(page.getByLabel('Co chcesz wycenić?')).toHaveValue('Telefon 128 GB');
+  await expect(page.getByText('Typowy zakres cen ofertowych')).toHaveCount(0);
   await page.getByLabel('Co chcesz wycenić?').fill('używany telefon');
   await page.getByLabel('Co chcesz wycenić?').press('Enter');
-  await expect.poll(() => payload?.marketplace_id).toBe('EBAY_PL');
+  await expect.poll(() => payload).toMatchObject({ marketplace_id: 'EBAY_PL', search_mode: 'keyword', query: 'używany telefon' });
 });
 
 test('safe localized errors preserve input and the client stops a stalled request', async ({ page }) => {
@@ -189,7 +239,7 @@ test('safe localized errors preserve input and the client stops a stalled reques
   await expect(page.getByLabel('What are you pricing?')).toHaveValue('Keep this private description');
 });
 
-test('mobile flow has no overflow or critical accessibility violations', async ({ page }) => {
+test('mobile flow has no overflow or critical accessibility violations', async ({ page }, testInfo) => {
   await prepare(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route(/\/api\/price-checks\/$/, (route) =>
@@ -201,6 +251,7 @@ test('mobile flow has no overflow or critical accessibility violations', async (
   await expect(page.getByText('Typical asking range')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: testInfo.outputPath('price-check-mobile.png') });
 
   const results = await new AxeBuilder({ page }).include('main').disableRules(['color-contrast']).analyze();
   expect(results.violations.filter((violation) => violation.impact === 'critical')).toEqual([]);
@@ -230,4 +281,116 @@ test('English page maps an en-PL browser region to eBay Poland and PLN', async (
   await expect(page.getByText('Typical asking range')).toBeVisible();
   expect(payload).toMatchObject({ marketplace_id: 'EBAY_PL', search_mode: 'keyword' });
   await context.close();
+});
+
+test('barcode validates checksum, preserves leading zeros and clears stale results on filter edits', async ({ page }) => {
+  await prepare(page);
+  const payloads: Record<string, unknown>[] = [];
+  await page.route(/\/api\/price-checks\/$/, async route => {
+    payloads.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ...completedResult, search_mode: 'gtin', query: '' } });
+  });
+  await page.goto('/price-checker');
+  await page.getByRole('button', { name: 'Barcode' }).click();
+  const input = page.getByLabel('Barcode number');
+  await input.fill('036000291453');
+  await input.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('last digit');
+  expect(payloads).toHaveLength(0);
+  await input.fill('0 36000-29145 2');
+  await input.press('Enter');
+  const range = page.getByText('Typical asking range');
+  await expect(range).toBeVisible();
+  expect(payloads[0]).toMatchObject({ search_mode: 'gtin', gtin: '036000291452', condition: 'USED' });
+  expect(payloads[0]).not.toHaveProperty('query');
+  await page.getByLabel('Condition', { exact: true }).click();
+  await page.getByRole('option', { name: 'New', exact: true }).click();
+  await expect(range).toHaveCount(0);
+  await input.press('Enter');
+  await expect(range).toBeVisible();
+  expect(payloads[1]).toMatchObject({ condition: 'NEW' });
+  await page.getByLabel('eBay market', { exact: true }).click();
+  await page.getByRole('option', { name: /Poland/ }).click();
+  await expect(range).toHaveCount(0);
+});
+
+test('excluded items remain reviewable even when every offer was rejected', async ({ page }) => {
+  await prepare(page);
+  const sampled_items = comparables.map((item, index) => ({ ...item, exclusion_reason: index ? 'model' : 'duplicate' }));
+  await page.route(/\/api\/price-checks\/$/, route =>
+    route.fulfill({ json: { ...completedResult, status: 'no_results', sampled_items, sample_count: 0 } }));
+  await page.goto('/price-checker');
+  await submitText(page);
+  await expect(page.getByText(/Listings used: 0/)).toBeVisible();
+  await expect(page.getByText('Duplicate listing')).toBeVisible();
+  await expect(page.getByLabel('Use in estimate').first()).toBeDisabled();
+  await page.getByLabel('Use in estimate').last().click();
+  await expect(page.getByText(/Listings used: 1/)).toBeVisible();
+  await expect(page.getByText('Median asking price')).toHaveCount(0);
+});
+
+test('only known delivery totals count and corrected matches update the estimate', async ({ page }) => {
+  await prepare(page);
+  const sampled_items = comparables.map(item => ({
+    ...item, seller_username: 'shop', shipping_price: '5', delivered_price: String(Number(item.price) + 5),
+  }));
+  sampled_items.push(
+    { ...comparables[1], provider_item_id: 'other', title: 'Unknown delivery', price: '200', seller_username: 'second' },
+    { ...comparables[2], provider_item_id: 'low', title: 'Low offer', price: '40' },
+    { ...comparables[1], provider_item_id: 'variant', title: 'Other phone', price: '900', exclusion_reason: 'variant' },
+  );
+  await page.route(/\/api\/price-checks\/$/, route => route.fulfill({ json: { ...completedResult, sampled_items } }));
+  await page.goto('/price-checker');
+  await submitText(page);
+  await expect(page.getByText(/Listings used: 7 · Known sellers: 2/)).toBeVisible();
+  await expect(page.getByText('$90 – $150')).toBeVisible();
+  await page.getByRole('button', { name: /Show more listings/ }).click();
+  await expect(page.getByText('Low offer')).toBeVisible();
+  await page.getByText(/Excluded by FlipIt/).click();
+  await expect(page.getByText('Different variant', { exact: true })).toBeVisible();
+  await page.getByLabel('Use in estimate · Other phone').click();
+  await expect(page.getByText('$95 – $170')).toBeVisible();
+  await page.getByRole('switch', { name: 'Include delivery' }).click();
+  await expect(page.getByText(/Listings used: 5 · Known sellers: 1/)).toBeVisible();
+  await expect(page.getByText('$105 – $145')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set a listing price' })).toHaveCount(0);
+});
+
+test('guest chooses a price and reaches sign-up with only an opaque draft reference', async ({ page }, testInfo) => {
+  await prepare(page);
+  await page.route(/\/api\/price-checks\/$/, route => route.fulfill({ json: completedResult }));
+  await page.goto('/price-checker');
+  await submitText(page, completedResult.query);
+  await expect(page.getByText('Typical asking range')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('price-check-desktop.png') });
+  await page.getByRole('button', { name: 'Set a listing price' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Title (optional)')).toHaveValue(completedResult.query);
+  const submit = dialog.getByRole('button', { name: 'Use price in new draft' });
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('button', { name: /Use median asking price/ }).click();
+  await expect(dialog.getByLabel('Your price')).toHaveValue('120.00');
+  await dialog.getByLabel('Your price').fill('119.50');
+  await submit.click();
+  await expect(page).toHaveURL(/\/login\?register=1&returnTo=/);
+  const returnTo = new URL(page.url()).searchParams.get('returnTo');
+  expect(returnTo).toMatch(/^\/add-item\?priceCheck=[0-9a-f-]{36}$/);
+  await expect(page.locator('#register-name')).toBeVisible();
+});
+
+test('Polish external comparisons stay available without an eBay sample', async ({ page }) => {
+  await prepare(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route(/\/api\/price-checks\/$/, route =>
+    route.fulfill({ json: { ...completedResult, status: 'no_results', sampled_items: [], sample_count: 0 } }));
+  await page.goto('/pl/wycena-przedmiotu');
+  const input = page.getByLabel('Co chcesz wycenić?');
+  await input.fill('Słuchawki A&B');
+  await input.press('Enter');
+  await expect(page.getByText('Nie znaleźliśmy pasujących ofert')).toBeVisible();
+  await page.getByText('Porównaj na innych stronach').click();
+  await expect(page.getByRole('link', { name: 'Allegro', exact: true })).toHaveAttribute(
+    'href', 'https://allegro.pl/listing?string=' + encodeURIComponent('Słuchawki A&B'),
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
