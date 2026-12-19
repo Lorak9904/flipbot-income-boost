@@ -5,7 +5,7 @@ import './homepage-listing-deck.css';
 
 export function HomepageListingDeck({ examples, labels, renderListing }) {
   const exampleCount = examples.length;
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [{ index, incoming }, setPosition] = useState({ index: 0, incoming: null });
   const [paused, setPaused] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -20,6 +20,7 @@ export function HomepageListingDeck({ examples, labels, renderListing }) {
       setReducedMotion(preference.matches);
       if (preference.matches) setPosition(current => ({ index: current.index, incoming: null }));
     };
+    update();
     preference.addEventListener('change', update);
     return () => preference.removeEventListener('change', update);
   }, []);

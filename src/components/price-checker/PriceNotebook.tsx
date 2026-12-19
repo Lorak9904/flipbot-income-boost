@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCurrentLanguage } from '@/components/language-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +49,13 @@ function Notebook({ signedIn }: { signedIn: boolean }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const rows = parsePrices(text);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const notes = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (notes.current?.value) setText(notes.current.value);
+    if (panel.current && window.location.hash === '#compare-prices') panel.current.open = true;
+  }, []);
 
   const perform = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -81,7 +88,7 @@ function Notebook({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <details id="compare-prices" open={typeof window !== 'undefined' && window.location.hash === '#compare-prices'}
+    <details id="compare-prices" ref={panel}
       className="ph-no-capture ph-mask scroll-mt-24 rounded-lg border bg-card px-4">
       <summary className="cursor-pointer py-3 font-medium">
         {pl ? 'Porównaj własne ceny i sprawdź historię' : 'Compare your own prices and view history'}
@@ -93,7 +100,7 @@ function Notebook({ signedIn }: { signedIn: boolean }) {
         </p>
         <fieldset className="space-y-2" disabled={busy}>
           <Label htmlFor="compare-rows">{pl ? 'Jedna oferta w wierszu, np. OLX 120 PLN' : 'One offer per line, e.g. OLX 120 PLN'}</Label>
-          <Textarea id="compare-rows" value={text} onChange={event => { setText(event.target.value); setNotice(''); }}
+          <Textarea ref={notes} id="compare-rows" value={text} onChange={event => { setText(event.target.value); setNotice(''); }}
             placeholder={'OLX 120 PLN\nOLX 150 PLN\nVinted 35 EUR'} spellCheck={false}
             className="min-h-24 text-base" aria-invalid={!rows} aria-describedby="compare-help" />
           <p id="compare-help" className="text-xs leading-5 text-muted-foreground">

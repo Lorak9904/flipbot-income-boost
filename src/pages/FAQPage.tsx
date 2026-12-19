@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { ChevronDown } from 'lucide-react';
 
 import { SEOHead } from '@/components/SEOHead';
 import { getCurrentLanguage, getLocalizedPathForLanguage } from '@/components/language-utils';
@@ -38,26 +38,29 @@ const FAQPage = () => {
         <p className="text-muted-foreground">{copy.heroDescription}</p>
       </header>
 
-      <Accordion type="single" collapsible className="space-y-6">
+      <div className="space-y-6">
         {copy.sections.map((section) => (
           <section key={section.title} className="rounded-lg border border-border bg-card px-5 pt-4 sm:px-6">
             <h2 className="mb-2 text-lg font-semibold">{section.title}</h2>
             <div className="divide-y divide-border">
               {section.items.map((item) => (
-                <AccordionItem key={item.question} value={item.question} className="border-b-0">
-                  <AccordionTrigger className="min-h-12 gap-4 text-left">{item.question}</AccordionTrigger>
-                  <AccordionContent className="leading-relaxed text-muted-foreground">
+                <details key={item.question} name="faq" className="group">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium hover:underline">
+                    {item.question}
+                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="pb-4 text-sm leading-relaxed text-muted-foreground">
                     <p>{item.answer}</p>
                     {'linkHref' in item && item.linkHref && (
                       <Link to={localized(item.linkHref)} className="mt-1 inline-flex min-h-11 items-center font-medium text-clay underline underline-offset-2">{item.linkText}</Link>
                     )}
-                  </AccordionContent>
-                </AccordionItem>
+                  </div>
+                </details>
               ))}
             </div>
           </section>
         ))}
-      </Accordion>
+      </div>
 
       <section className="mt-8 border-t border-border pt-6">
         <h2 className="text-lg font-semibold">{copy.contactTitle}</h2>

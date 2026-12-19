@@ -56,7 +56,7 @@ function assertPublicPage(body, { title, canonical, language, alternate }) {
   assert.ok(body.includes(`<link rel="canonical" href="${canonical}"`), `expected canonical ${canonical}`);
   assert.ok(body.includes(`hreflang="${alternate.language}" href="${alternate.url}"`));
   assert.doesNotMatch(body, /<meta name="robots" content="noindex/i);
-  assert.match(body, /id="seo-prerender"/);
+  assert.match(body, /<div id="root" data-prerendered>/);
 }
 
 test('declares a square PNG favicon and serves the matching image', async () => {
@@ -72,10 +72,12 @@ test('links all public pages from the two homepages and guide indexes without Ja
     const home = await request(routes.home[language]);
     const guides = await request(routes.articles[language]);
     const article = await request(routes.productRelisterVinted[language]);
-    assert.ok(home.body.includes(`<a href="${routes.home[language === 'pl' ? 'en' : 'pl']}"`));
-    assert.ok(article.body.includes(`<a href="${routes.priceChecker[language]}"`));
+    const links = html => new Set([...html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(match => match[1]));
+    assert.ok(links(home.body).has(routes.home[language === 'pl' ? 'en' : 'pl']));
+    assert.ok(links(article.body).has(routes.priceChecker[language]));
+    const allLinks = links(home.body + guides.body);
     for (const route of Object.values(routes).filter(route => route.indexable)) {
-      assert.ok((home.body + guides.body).includes(`<a href="${route[language]}"`), route[language]);
+      assert.ok(allLinks.has(route[language]), route[language]);
     }
   }
 });
@@ -84,8 +86,9 @@ test('links every published guide from the initial HTML of its localized index',
   for (const language of ['en', 'pl']) {
     const { response, body } = await request(routes.articles[language]);
     assert.equal(response.status, 200);
-    const main = body.match(/<main>([\s\S]*?)<\/main>/)[1];
-    const links = [...main.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)];
+    const main = body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    const links = [...main.matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+      .filter(([, href]) => href.startsWith(routes.articles[language] + '/'));
     const expected = Object.entries(routes)
       .filter(([key, route]) => route.indexable && metadata[key]?.type === 'article')
       .map(([, route]) => route[language]);
@@ -102,12 +105,15 @@ test('every public route has readable localized HTML before JavaScript runs', as
       const url = route[language];
       const { response, body } = await request(url);
       assert.equal(response.status, 200, url);
-      const main = body.match(/<main>([\s\S]*?)<\/main>/)?.[1] ?? '';
+      const main = body.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
       assert.equal(main.match(/<h1\b/g)?.length, 1, url);
       assert.ok(body.includes(`<html lang="${language}">`), url);
       assert.ok(body.includes(`rel="canonical" href="https://myflipit.live${url}"`), url);
       assert.doesNotMatch(main, /\bundefined\b|\[object Object\]/, url);
-      if (key === 'articles') continue;
+      assert.match(body, /<div id="root" data-prerendered>/, url);
+      assert.doesNotMatch(body, /id="seo-prerender"/, url);
+      if (key === 'priceChecker') assert.match(main, /<form\b/, url);
+      if (key === 'faq') assert.match(main, /<details\b[^>]*>[\s\S]*?<summary\b[\s\S]*?<p>/, url);
       assert.match(main, /<h2\b/, url);
       assert.ok(main.match(/<p\b/g)?.length >= 2, url);
       if (metadata[key].type !== 'article') continue;
@@ -181,7 +187,7 @@ test('serves the noindex application shell for login and account-only routes', a
     assert.match(result.body, /<title>FlipIt seller workspace<\/title>/);
     assert.match(result.body, /<meta name="robots" content="noindex, nofollow"/);
     assert.notEqual(result.body, HOMEPAGE_HTML, urlPath);
-    assert.doesNotMatch(result.body, /id="seo-prerender"/);
+    assert.match(result.body, /<div id="root"><\/div>/);
     assert.doesNotMatch(result.body, /rel="canonical"/);
     assert.doesNotMatch(result.body, /href="https:\/\/myflipit\.live\/"/);
   }
@@ -204,7 +210,7 @@ test('uses a noindex 404 shell for unknown client paths but not missing assets',
   assert.match(unknownRoute.body, /<title>FlipIt seller workspace<\/title>/);
   assert.match(unknownRoute.body, /<meta name="robots" content="noindex, nofollow"/);
   assert.notEqual(unknownRoute.body, HOMEPAGE_HTML);
-  assert.doesNotMatch(unknownRoute.body, /id="seo-prerender"/);
+  assert.match(unknownRoute.body, /<div id="root"><\/div>/);
   assert.doesNotMatch(unknownRoute.body, /rel="canonical"/);
 
   const missingAsset = await request('/assets/missing.js');

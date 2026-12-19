@@ -58,8 +58,7 @@ function stripManagedHead(html) {
     .replace(/<title>[\s\S]*?<\/title>/gi, '')
     .replace(/\s*<meta\s+(?:name|property)=["'](?:description|title|robots|og:[^"']+|twitter:[^"']+)["'][^>]*\/?>(?:\s*)/gi, '\n')
     .replace(/\s*<link\s+rel=["'](?:canonical|alternate)["'][^>]*\/?>(?:\s*)/gi, '\n')
-    .replace(/\s*<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>(?:\s*)/gi, '\n')
-    .replace(/\s*<style\s+data-seo-prerender[^>]*>[\s\S]*?<\/style>(?:\s*)/gi, '\n');
+    .replace(/\s*<script\s+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>(?:\s*)/gi, '\n');
 }
 
 function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
@@ -127,52 +126,6 @@ function buildStructuredData(routeKey, language, metadata, canonicalUrl) {
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
-function localizedNav(language) {
-  const links = {
-    home: { en: 'Home', pl: 'Strona główna' },
-    howItWorks: { en: 'How it works', pl: 'Jak to działa' },
-    priceChecker: { en: 'Used item price checker', pl: 'Wycena używanego przedmiotu' },
-    guide: { en: 'Marketplace automation guide', pl: 'Przewodnik po automatyzacji ogłoszeń' },
-    articles: { en: 'Guides', pl: 'Poradniki' },
-    successStories: { en: 'Seller workflows', pl: 'Procesy sprzedawcy' },
-    pricing: { en: 'Pricing', pl: 'Cennik' },
-    faq: { en: 'FAQ', pl: 'FAQ' },
-    getStarted: { en: 'Get started', pl: 'Zacznij' },
-    terms: { en: 'Terms', pl: 'Regulamin' },
-    privacy: { en: 'Privacy policy', pl: 'Polityka prywatności' },
-    cookies: { en: 'Cookies policy', pl: 'Polityka cookies' },
-  };
-  return Object.entries(links)
-    .map(([key, label]) => `<a href="${escapeHtml(pagePath(key, language))}">${escapeHtml(label[language])}</a>`)
-    .join('');
-}
-
-function articleIndexMarkup(language) {
-  const links = Object.entries(routeManifest.routes)
-    .filter(([key, route]) => route.indexable && pageMetadata[key]?.type === 'article')
-    .map(([key, route]) => {
-      const title = pageMetadata[key][language].title.replace(/\s*\|\s*FlipIt$/i, '');
-      return `<li><a href="${escapeHtml(route[language])}">${escapeHtml(title)}</a></li>`;
-    });
-  return `<ul>${links.join('')}</ul>`;
-}
-
-function fallbackMarkup(routeKey, language, metadata, renderPublic) {
-  const summary = `
-        <h1>${escapeHtml(metadata.title.replace(/\s*\|\s*FlipIt$/i, ''))}</h1>
-        <p>${escapeHtml(metadata.description)}</p>`;
-  const page = routeKey === 'articles'
-    ? summary + articleIndexMarkup(language)
-    : renderPublic(routeKey, language, summary);
-  const navLabel = language === 'pl' ? 'Główna nawigacja' : 'Primary navigation';
-  return `
-    <div id="seo-prerender" class="seo-prerender">
-      <header><a class="seo-prerender__brand" href="${pagePath('home', language)}"><img src="/brand/folded-palm.svg" width="32" height="28" alt="" />FlipIt</a></header>
-      <main>${page}</main>
-      <nav aria-label="${escapeHtml(navLabel)}">${localizedNav(language)}<a href="${pagePath(routeKey, language === 'pl' ? 'en' : 'pl')}">${language === 'pl' ? 'English' : 'Polski'}</a></nav>
-    </div>`;
-}
-
 function buildPage(routeKey, language, renderPublic) {
   const metadata = pageMetadata[routeKey]?.[language];
   if (!metadata) throw new Error(`Missing SEO metadata for ${routeKey}.${language}`);
@@ -201,26 +154,13 @@ function buildPage(routeKey, language, renderPublic) {
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(metadata.description)}" />
     <meta name="twitter:image" content="${DEFAULT_IMAGE}" />
-    <script type="application/ld+json" data-seo-prerender>${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>
-    <style data-seo-prerender>
-      .seo-prerender{min-height:100vh;background:#efede7;color:#252524;font:16px/1.6 Inter,system-ui,sans-serif}
-      .seo-prerender>header,.seo-prerender>main,.seo-prerender>nav{padding-inline:max(1rem,calc((100vw - 72rem)/2))}
-      .seo-prerender>header{display:flex;min-height:56px;align-items:center;background:#181818}
-      .seo-prerender__brand{display:inline-flex;align-items:center;gap:8px;color:#f3f4ee;font-size:1.25rem;font-weight:700;text-decoration:none}
-      .seo-prerender>main{box-sizing:content-box;max-width:44rem;padding-block:2rem}
-      .seo-prerender>main>h1{font-size:clamp(2rem,4vw,2.5rem);line-height:1.2;font-weight:700}.seo-prerender>main>p{color:#625f58}
-      .seo-prerender>nav{display:flex;flex-wrap:wrap;gap:1rem;padding-block:1.5rem}.seo-prerender>nav a,.seo-prerender>main:not(:has(> .container)) a{color:#854c3c;text-decoration:underline}
-      .seo-prerender>main:has(> .container){max-width:none;padding-inline:0}
-      .seo-prerender>main:not(:has(> .container)) :is(h2,h3,dt){font-weight:600;margin-top:1.25rem}
-      .seo-prerender>main:not(:has(> .container)) h2{font-size:1.25rem}
-      .seo-prerender>main:not(:has(> .container)) :is(p,li,dd){margin-block:.5rem}
-    </style>`;
+    <script type="application/ld+json" data-seo-prerender>${JSON.stringify(structuredData).replaceAll('<', '\\u003c')}</script>`;
 
-  let html = stripManagedHead(baseHtml)
+  const html = stripManagedHead(baseHtml)
     .replace(/<html\s+lang=["'][^"']*["']>/i, `<html lang="${language}">`)
     .replace('</head>', () => `${managedHead}\n  </head>`);
-  html = html.replace('<div id="root"></div>', () => `${fallbackMarkup(routeKey, language, metadata, renderPublic)}\n    <div id="root"></div>`);
-  return html;
+  return html.replace('<div id="root"></div>', () =>
+    `<div id="root" data-prerendered>${renderPublic(routePath, language)}</div>`);
 }
 
 function outputPath(routePath) {

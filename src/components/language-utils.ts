@@ -24,7 +24,12 @@ export const getLocalizedPathForCurrentLanguage = (pathname: string): string => 
   return getLocalizedPathForLanguage(pathname, lang);
 };
 
-// Get current language from cookie
+// The static build renders one route at a time without a browser URL.
+let buildLanguage: Language = 'en';
+export function setBuildLanguage(language: Language) {
+  buildLanguage = language;
+}
+
 export const getCurrentLanguage = (): Language => {
   if (typeof window !== 'undefined') {
     const routeLanguage = getPathLanguage(window.location.pathname);
@@ -34,7 +39,7 @@ export const getCurrentLanguage = (): Language => {
   const match = typeof document !== 'undefined'
     ? document.cookie.match(/(?:^|; )lang=(pl|en)/)
     : null;
-  return (match?.[1] as Language) || 'en';
+  return (match?.[1] as Language) || buildLanguage;
 };
 
 // Set language in cookie (internal helper)

@@ -124,7 +124,7 @@ const Footer = () => {
         </div>
 
         <div className="mt-16 border-t border-border pt-8 text-center text-xs text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} {t.copyright}</p>
+          <p>&copy; <span suppressHydrationWarning>{new Date().getFullYear()}</span> {t.copyright}</p>
         </div>
       </div>
     </footer>

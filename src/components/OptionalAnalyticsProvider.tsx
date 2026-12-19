@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { PostHogProvider } from '@posthog/react';
-import type { PostHogConfig } from 'posthog-js';
+import posthog, { type PostHogConfig } from 'posthog-js';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   COOKIE_CONSENT_CHOICE_EVENT,
@@ -92,7 +92,10 @@ export function OptionalAnalyticsProvider({ children }: { children: ReactNode })
     }
   }, [hasConsent, initialized, isLoading, user]);
 
-  if (!POSTHOG_KEY || !initialized) return children;
+  if (!POSTHOG_KEY) return children;
+
+  // Keep the tree mounted when consent changes. A supplied client skips SDK initialization.
+  if (!initialized) return <PostHogProvider client={posthog}>{children}</PostHogProvider>;
 
   return (
     <PostHogProvider apiKey={POSTHOG_KEY} options={postHogOptions}>

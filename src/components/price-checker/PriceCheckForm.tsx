@@ -52,7 +52,14 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   const [mode, setMode] = useState<PriceCheckSearchMode>('keyword');
   const [query, setQuery] = useState(initialQuery?.trim().slice(0, 100) || '');
   const [barcode, setBarcode] = useState('');
-  const [marketplace, setMarketplace] = useState<string>(() => initialMarket || defaultMarketplace(language));
+  // A visitor can type while the script is still downloading.
+  useEffect(() => {
+    if (inputRef.current?.value) setQuery(inputRef.current.value);
+  }, []);
+  const [marketplace, setMarketplace] = useState(initialMarket || (language === 'pl' ? 'EBAY_PL' : 'EBAY_US'));
+  useEffect(() => {
+    if (!initialMarket) setMarketplace(defaultMarketplace(language));
+  }, [initialMarket, language]);
   const [condition, setCondition] = useState(initialCondition || 'USED');
   const [image, setImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');

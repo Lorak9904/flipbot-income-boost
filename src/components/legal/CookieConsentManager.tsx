@@ -10,9 +10,10 @@ import {
 
 export function CookieConsentManager() {
   const language = getCurrentLanguage();
-  const [optionalEnabled, setOptionalEnabled] = useState(hasOptionalCookieConsent);
+  const [optionalEnabled, setOptionalEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
+    setOptionalEnabled(hasOptionalCookieConsent());
     const handleChoice = (event: Event) => {
       setOptionalEnabled((event as CookieConsentEvent).detail.choice === 'accepted');
     };
@@ -26,12 +27,12 @@ export function CookieConsentManager() {
         {language === 'pl' ? 'Ustawienia opcjonalnych technologii' : 'Optional technology settings'}
       </h2>
       <p className="mt-3 text-sm leading-6 text-muted-foreground" aria-live="polite">
-        {language === 'pl'
+        {optionalEnabled === null ? null : language === 'pl'
           ? `Opcjonalna analityka, nagrania sesji i czat są obecnie ${optionalEnabled ? 'włączone' : 'wyłączone'}. Zmiana działa od razu.`
           : `Optional analytics, session replay, and chat are currently ${optionalEnabled ? 'enabled' : 'disabled'}. Changes take effect immediately.`}
       </p>
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <Button type="button" className="min-h-11" onClick={() => persistCookieConsentChoice('accepted')} disabled={optionalEnabled}>
+        <Button type="button" className="min-h-11" onClick={() => persistCookieConsentChoice('accepted')} disabled={optionalEnabled !== false}>
           {language === 'pl' ? 'Włącz opcjonalne' : 'Allow optional'}
         </Button>
         <Button type="button" variant="outline" className="min-h-11" onClick={() => persistCookieConsentChoice('essential')} disabled={!optionalEnabled}>

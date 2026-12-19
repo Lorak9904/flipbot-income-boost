@@ -201,12 +201,22 @@ const Navbar = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={toggleLanguage}
+            asChild
             className="h-10 rounded-full text-neutral-300 hover:text-white hover:bg-neutral-800/50 flex items-center gap-1 px-3"
             title={t.switchLanguage}
           >
-            <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
-            {t.languageToggle}
+            <a
+              href={getLocalizedPathForLanguage(location.pathname, lang === 'pl' ? 'en' : 'pl')}
+              hrefLang={lang === 'pl' ? 'en' : 'pl'}
+              onClick={event => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                void toggleLanguage();
+              }}
+            >
+              <img src={`/flags/${flagCode.toLowerCase()}.svg`} alt="" width="24" height="16" className="h-4 w-6 rounded-sm object-cover" />
+              {t.languageToggle}
+            </a>
           </Button>
           
           {isAuthenticated ? (

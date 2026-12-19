@@ -118,11 +118,6 @@ export const SeoArticleLayout = ({
     })),
   } : null;
 
-  // Combine structured data
-  const allStructuredData = faqStructuredData 
-    ? [articleStructuredData, faqStructuredData]
-    : articleStructuredData;
-
   return (
     <div className="container max-sm:px-[18px] py-8 sm:py-12">
       <SEOHead
@@ -131,11 +126,11 @@ export const SeoArticleLayout = ({
         canonicalUrl={canonicalUrl}
         type="article"
         keywords={keywords}
-        structuredData={allStructuredData}
+        structuredData={articleStructuredData}
         language={language}
       />
-      {import.meta.env.SSR && faqStructuredData && (
-        <script type="application/ld+json" data-seo-prerender
+      {faqStructuredData && (
+        <script type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData).replace(/</g, '\\u003c') }}
         />
       )}

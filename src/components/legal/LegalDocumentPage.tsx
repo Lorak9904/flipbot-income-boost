@@ -135,7 +135,7 @@ export function LegalDocumentPage({ documents, dateModified, afterContent }: Leg
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
           {copy.content}
         </ReactMarkdown>
-        {!import.meta.env.SSR && afterContent}
+        {afterContent}
       </ReadingLayout>
     </div>
   );

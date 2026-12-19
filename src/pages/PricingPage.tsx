@@ -37,9 +37,11 @@ import { HeroCTA, SecondaryAction } from '@/components/ui/button-presets';
 
 const PricingPage = () => {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [billingCurrency, setBillingCurrency] = useState<BillingCurrency>(() =>
-    getInitialBillingCurrency(getCurrentLanguage())
-  );
+  const language = getCurrentLanguage();
+  const [billingCurrency, setBillingCurrency] = useState<BillingCurrency>(language === 'pl' ? 'pln' : 'eur');
+  useEffect(() => {
+    setBillingCurrency(getInitialBillingCurrency(language));
+  }, [language]);
   const [pendingCheckout, setPendingCheckout] = useState<{
     plan: PaidPlan;
     cycle: 'monthly' | 'annual';
@@ -50,7 +52,6 @@ const PricingPage = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const language = getCurrentLanguage();
   const localized = (path: string) => getLocalizedPathForLanguage(path, language);
 
   const clearCheckoutIntent = () => {
