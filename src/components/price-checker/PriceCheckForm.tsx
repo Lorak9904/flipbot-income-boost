@@ -11,6 +11,7 @@ import {
   createPriceCheck, PriceCheckRequestError, uploadPriceCheckImage,
   type PriceCheckFailureType, type PriceCheckResult, type PriceCheckSearchMode,
 } from '@/lib/api/price-checks';
+import { fetchBuyBoxOffers } from '@/lib/api/buybox-offers';
 import { scanGtin } from '@/lib/barcode-scan';
 import { EBAY_NATIVE_IMAGE_MARKETS, EBAY_PRICE_CHECK_MARKETS, normalizeGtin } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
@@ -25,6 +26,7 @@ const defaultMarketplace = (language: 'en' | 'pl') => {
 };
 
 export interface PriceSearch {
+  buybox?: ReturnType<typeof fetchBuyBoxOffers>;
   result: PriceCheckResult | null;
   term: string;
   marketplace: string;
@@ -118,6 +120,13 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
     submitting.current = true;
     setIsSubmitting(true);
     const term = mode === 'image' ? '' : gtin || query.trim();
+    const lookup = (value: string) => marketplace === 'EBAY_PL' && value
+      ? fetchBuyBoxOffers(value, gtin ? query : '') : undefined;
+    // Photos need the identified name. Text and barcodes can start immediately.
+    const buybox = lookup(term);
+    const finish = (result: PriceCheckResult | null, value: string) => {
+      if (fileRef.current) onResult({ result, term: value, marketplace, condition, buybox: buybox ?? lookup(value) });
+    };
     try {
       const uploaded = mode === 'image' && image ? await uploadPriceCheckImage(image) : null;
       const response = await createPriceCheck({
@@ -133,11 +142,11 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
           content_type: uploaded.content_type, size: uploaded.size,
         }] : undefined,
       });
-      onResult({ result: response, term: term || response.query, marketplace, condition });
+      finish(response, term || response.query);
     } catch (requestError) {
       const identified = aiSearch && requestError instanceof PriceCheckRequestError ? requestError.identifiedQuery : '';
       if (identified) setIdentifiedQuery(identified);
-      if (term || identified) onResult({ result: null, term: term || identified, marketplace, condition });
+      if (term || identified) finish(null, term || identified);
       setError(errorCopy[requestError instanceof PriceCheckRequestError ? requestError.failureType : 'network']);
     } finally {
       submitting.current = false;
@@ -239,6 +248,11 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
               {busy ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
             </Button>
           </div>
+          {useBarcode && marketplace === 'EBAY_PL' && (
+            <input aria-label={t.barcodeFallback} placeholder={t.barcodeFallback} value={query} maxLength={100}
+              autoComplete="off" className="min-h-11 w-full border-t bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground"
+              onChange={event => { setQuery(event.target.value); resetResult(); }} />
+          )}
           <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1 sm:gap-x-2">
             {useBarcode ? (
               <Button type="button" variant="ghost" className={toolButton} aria-label={t.scanLive} onClick={() => setCamera(true)}>

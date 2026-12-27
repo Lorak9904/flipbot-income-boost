@@ -42,6 +42,7 @@ const completedResult = {
 };
 
 async function prepare(page: Page) {
+  await page.route('**/api/price-checks/buybox/', route => route.fulfill({ json: { offers: [] } }));
   await page.addInitScript(() => {
     localStorage.setItem('flipit_cookie_consent', 'essential');
   });
@@ -72,7 +73,7 @@ test('one visible product field supports dropping and removing a photo without u
   await page.goto('/price-checker');
   await expect(page.getByRole('heading', { name: 'What’s it worth?' })).toBeVisible();
   await expect(page.getByText('Compare asking prices for similar items on eBay.')).toHaveCount(0);
-  await expect(page.getByLabel('eBay market', { exact: true })).toBeHidden();
+  await expect(page.getByLabel('Market', { exact: true })).toBeHidden();
   await expect(page.getByText('Compare your own prices and view history')).toBeHidden();
   await expect(page.getByText('How does the price checker work?')).toBeHidden();
   const input = page.getByLabel('What are you pricing?');
@@ -429,7 +430,7 @@ test('Polish photo search preserves Poland, explains AI and allows refinement af
     buffer: Buffer.from('89504e470d0a1a0a', 'hex'),
   };
   await (await chooser).setFiles(photo);
-  await expect(page.getByText(/Model AI Gemini rozpozna przedmiot.*eBay Polska/)).toBeVisible();
+  await expect(page.getByText(/Model AI Gemini rozpozna przedmiot.*wyszuka oferty po nazwie/)).toBeVisible();
   expect(createCount).toBe(0);
   const check = page.getByRole('button', { name: 'Sprawdź ceny', exact: true });
   await check.click();
@@ -556,7 +557,7 @@ test('barcode validates checksum, preserves leading zeros and clears stale resul
   await input.press('Enter');
   await expect(range).toBeVisible();
   expect(payloads[1]).toMatchObject({ condition: 'NEW' });
-  await page.getByLabel('eBay market', { exact: true }).click();
+  await page.getByLabel('Market', { exact: true }).click();
   await page.getByRole('option', { name: /Poland/ }).click();
   await expect(range).toHaveCount(0);
 });
@@ -623,6 +624,81 @@ test('guest chooses a price and reaches sign-up with only an opaque draft refere
   const returnTo = new URL(page.url()).searchParams.get('returnTo');
   expect(returnTo).toMatch(/^\/add-item\?priceCheck=[0-9a-f-]{36}$/);
   await expect(page.locator('#register-name')).toBeVisible();
+});
+
+test('BUY.BOX references share the eBay list and keep barcode fallback out of the estimate', async ({ page }, info) => {
+  await prepare(page);
+  const requests: Record<string, string>[] = [];
+  const offer = {
+    source: 'Empik', price: '412.99', title: 'TAVO AUREN', currency: 'PLN',
+    url: 'https://go.buybox.click/spaceclick_123_45', image_url: 'https://a.allegroimg.com/original/a',
+  };
+  await page.route(offer.image_url, route => route.fulfill({ contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="14"/></svg>' }));
+  await page.route('**/api/price-checks/', route => {
+    const body = route.request().postDataJSON();
+    const items = body.gtin ? comparables.map((item, index) => ({
+      ...item, title: `TAVO AUREN 9 L ${index + 1}`, currency: 'PLN', marketplace_id: 'EBAY_PL', item_location_country: 'PL',
+    })) : [];
+    return route.fulfill({ json: { ...completedResult, ...body, currency: 'PLN', sampled_items: items } });
+  });
+  await page.route('**/api/price-checks/buybox/', route => {
+    const body = route.request().postDataJSON();
+    requests.push(body);
+    if (requests.length === 3) return route.fulfill({ status: 503, json: { code: 'unavailable' } });
+    return route.fulfill({ json: { matched_by: body.gtin ? 'gtin' : 'name', offers: [offer] } });
+  });
+  await page.goto('/pl/wycena-przedmiotu');
+  const input = page.locator('#price-check-query');
+  await input.fill('TAVO AUREN');
+  await input.press('Enter');
+  const list = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(list).toContainText('Możliwe dopasowanie · Sprawdź model');
+  await expect(page.getByText('Nie znaleźliśmy pasujących ofert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Kod kreskowy', exact: true }).click();
+  await expect(page.getByLabel(/Nazwa w razie braku/)).toHaveValue('TAVO AUREN');
+  await input.fill('5905817993253');
+  await input.press('Enter');
+  await expect(list).toContainText('Dopasowano po kodzie');
+  expect(requests).toEqual([{ name: 'TAVO AUREN' }, { gtin: '5905817993253', name: 'TAVO AUREN' }]);
+  await expect(list).toHaveCount(1);
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  await expect(list.getByRole('checkbox')).toHaveCount(5);
+  await expect(list).toContainText('eBay');
+  const shop = list.getByRole('listitem').filter({ hasText: 'Empik' });
+  await expect(shop).toContainText('412,99');
+  await expect(shop.getByRole('link')).toHaveAttribute('href', offer.url);
+  await expect(shop.locator('img')).toHaveAttribute('src', offer.image_url);
+  await expect(shop).toContainText('Link afiliacyjny');
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 860 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await list.screenshot({ path: info.outputPath('buybox-' + width + '.png') });
+  }
+  await input.press('Enter');
+  await expect(page.getByText('Niektóre ceny sklepowe są niedostępne.')).toBeVisible();
+  await expect(list).toContainText('eBay');
+  await expect(list).not.toContainText('Empik');
+});
+
+test('sandbox prices cannot contribute to an estimate or hide live shop results', async ({ page }) => {
+  await prepare(page);
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: { ...completedResult, sandbox: true } }));
+  await page.goto('/pl/wycena-przedmiotu');
+  const query = page.locator('#price-check-query');
+  await query.fill('Sony WH-1000XM4');
+  await query.press('Enter');
+  await expect(page.getByText(/Pomijamy testowe ceny/)).toBeVisible();
+  await expect(page.getByText(/Comparable phone/)).toHaveCount(0);
+  await expect(page.getByText('Typowy zakres cen ofertowych')).toHaveCount(0);
+  await page.route('**/api/price-checks/buybox/', route => route.fulfill({ json: {
+    matched_by: 'name', offers: [{ source: 'Allegro', title: 'Sony WH1000XM4', price: '1399.00',
+      currency: 'PLN', url: 'https://go.buybox.click/spaceclick_123_45', image_url: '' }],
+  } }));
+  await query.press('Enter');
+  await expect(page.getByText('Sony WH1000XM4', { exact: false })).toBeVisible();
+  await expect(page.getByText(/Pomijamy testowe ceny/)).toHaveCount(0);
+  await expect(page.getByText(/Comparable phone/)).toHaveCount(0);
 });
 
 test('Polish external comparisons stay available without an eBay sample', async ({ page }) => {

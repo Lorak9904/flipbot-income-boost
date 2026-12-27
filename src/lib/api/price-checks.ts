@@ -28,6 +28,7 @@ export interface PriceCheckComparable {
 }
 
 export interface PriceCheckResult {
+  sandbox?: boolean;
   id: string;
   provider: 'ebay';
   marketplace_id: string;
@@ -85,6 +86,7 @@ interface PriceCheckCreatePayload {
 type CompletedPriceCheckResult = PriceCheckResult & { status: 'completed' | 'no_results' };
 
 interface PresignedPriceCheckImage {
+  uploaded?: boolean;
   url: string;
   key: string;
   public_url: string;
@@ -121,11 +123,20 @@ const request = async (input: RequestInfo | URL, init: RequestInit, timeoutMs = 
 };
 
 export async function uploadPriceCheckImage(file: File): Promise<PriceCheckImage> {
+  // The local bucket only allows browser uploads from localhost:5173.
+  const localPreview = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+    && location.origin !== 'http://localhost:5173';
+  const headers = new Headers(requestHeaders());
+  const form = new FormData();
+  if (localPreview) {
+    headers.delete('Content-Type');
+    form.append('photo', file);
+  }
   const presignResponse = await request('/api/price-checks/images/presign/', {
     method: 'POST',
     credentials: 'include',
-    headers: requestHeaders(),
-    body: JSON.stringify({
+    headers,
+    body: localPreview ? form : JSON.stringify({
       filename: file.name,
       content_type: file.type,
       size: file.size,
@@ -134,12 +145,12 @@ export async function uploadPriceCheckImage(file: File): Promise<PriceCheckImage
   if (!presignResponse.ok) throw new PriceCheckRequestError(failureTypeForStatus(presignResponse.status));
   const presigned = (await presignResponse.json()) as PresignedPriceCheckImage;
 
-  const uploadResponse = await request(presigned.url, {
-    method: 'PUT',
-    headers: { 'Content-Type': file.type },
-    body: file,
-  });
-  if (!uploadResponse.ok) throw new PriceCheckRequestError('upload_failed');
+  if (!presigned.uploaded) {
+    const upload = await request(presigned.url, {
+      method: 'PUT', headers: { 'Content-Type': file.type }, body: file,
+    }).catch(() => null);
+    if (!upload?.ok) throw new PriceCheckRequestError('upload_failed');
+  }
 
   return {
     key: presigned.key,

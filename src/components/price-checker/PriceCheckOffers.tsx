@@ -4,15 +4,18 @@ import { ExternalLink, PackageSearch } from 'lucide-react';
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import type { BuyBoxOffer } from '@/lib/api/buybox-offers';
 import type { PriceCheckComparable } from '@/lib/api/price-checks';
 import { formatCountryLabel } from '@/lib/country-label';
 import { formatPrice, hasDeliveryPrice } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 import type { AddedOffer } from './useOfferComparison';
 
+type ReferenceOffer = AddedOffer | BuyBoxOffer;
+
 interface PriceCheckOffersProps {
   items: PriceCheckComparable[];
-  prices?: AddedOffer[];
+  prices?: ReferenceOffer[];
   selectedIds: Set<string>;
   includeDelivery: boolean;
   onToggle: (id: string) => void;
@@ -21,15 +24,15 @@ interface PriceCheckOffersProps {
 const PAGE_SIZE = 6;
 
 // Show a price from each source before showing a second price from the same one.
-function interleaveOffers(items: PriceCheckComparable[], observations: AddedOffer[]) {
+function interleaveOffers(items: PriceCheckComparable[], observations: ReferenceOffer[]) {
   if (!observations.length) return items;
-  const groups = new Map<string, AddedOffer[]>();
+  const groups = new Map<string, ReferenceOffer[]>();
   for (const row of observations) {
     if (!groups.has(row.source)) groups.set(row.source, []);
     groups.get(row.source)!.push(row);
   }
   const sources = [items, ...groups.values()];
-  const rows: (PriceCheckComparable | AddedOffer)[] = [];
+  const rows: (PriceCheckComparable | ReferenceOffer)[] = [];
   const maxLength = Math.max(...sources.map(source => source.length));
   for (let i = 0; i < maxLength; i++) {
     for (const source of sources) if (source[i]) rows.push(source[i]);
@@ -43,13 +46,21 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   const rows = interleaveOffers(items, prices);
+  const visibleRows = rows.slice(0, visible);
+  const hasShopPrices = prices.some(row => 'buybox' in row);
+  // Keep the eBay sample visually together without pushing shop prices off the first page.
+  if (hasShopPrices) {
+    visibleRows.sort((a, b) => Number('provider_item_id' in b) - Number('provider_item_id' in a));
+  }
   const date = new Intl.DateTimeFormat(language === 'pl' ? 'pl-PL' : 'en-GB');
 
   return (
     <>
       <ul className="divide-y border-y" aria-label={t.comparableTitle}>
-        {rows.slice(0, visible).map((row, index) => {
+        {visibleRows.map((row, index) => {
           const item = 'provider_item_id' in row ? row : null;
+          const shop = 'buybox' in row ? row : null;
+          const imageUrl = item?.image_url || shop?.image_url;
           const selected = item && selectedIds.has(item.provider_item_id);
           const withDelivery = item && includeDelivery && hasDeliveryPrice(item);
           const price = formatPrice(Number(withDelivery ? item.delivered_price : row.price), row.currency, language);
@@ -64,35 +75,37 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
             ? formatCountryLabel({ country_code: item.item_location_country }, language) : '';
           const reason = item?.exclusion_reason && (t.excludedReasons[item.exclusion_reason] || t.excludedReasons.uncertain);
           const source = 'source' in row ? row.source : 'eBay';
+          const url = item?.item_url || shop?.url;
+          if (shop) detail = shop.buybox === 'gtin' ? t.shopCodeMatch : t.shopNameMatch;
 
           return (
-            <li key={item ? 'live-' + item.provider_item_id : 'added-' + index}
-              className={(item ? '' : 'ph-no-capture ph-mask ') + 'grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 py-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-3'}>
+            <li key={item ? 'live-' + item.provider_item_id : shop?.url || 'added-' + index}
+              className={(item && hasShopPrices ? 'bg-muted/50 ' : '') + (item ? '' : 'ph-no-capture ph-mask ') + 'grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 py-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-3'}>
               {item ? <label className="flex min-h-11 w-11 cursor-pointer items-center justify-center">
                 <Checkbox aria-label={`${t.includeListing} · ${item.title}`} checked={selected}
                   disabled={item.exclusion_reason === 'duplicate'}
                   onCheckedChange={() => onToggle(item.provider_item_id)} />
-              </label> : <span aria-hidden="true" className="w-11" />}
+              </label> : <span aria-hidden="true" className={items.length ? 'w-11' : ''} />}
               <div className="flex size-12 items-center justify-center rounded-md bg-muted sm:size-16">
-                {item?.image_url ? (
-                  <img src={item.image_url} alt="" className="size-full rounded-md object-contain" loading="lazy" />
+                {imageUrl ? (
+                  <img src={imageUrl} alt="" className="size-full rounded-md object-contain" loading="lazy" referrerPolicy="no-referrer" />
                 ) : <PackageSearch className="size-5 text-muted-foreground" aria-hidden="true" />}
               </div>
               <div className="min-w-0 space-y-1 break-words text-sm">
-                {item?.item_url ? (
-                  <a href={item.item_url} target="_blank" rel="noreferrer sponsored"
+                {url ? (
+                  <a href={url} target="_blank" rel="noreferrer sponsored"
                     className="font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                    {item.title} <ExternalLink className="inline size-3.5 text-clay" aria-hidden="true" />
-                    <span className="sr-only"> {t.viewOnEbay}</span>
+                    {row.title} <ExternalLink className="inline size-3.5 text-clay" aria-hidden="true" />
+                    <span className="sr-only"> {item ? t.viewOnEbay : source}</span>
                   </a>
                 ) : <p className="font-medium">{row.title || t.added}</p>}
                 <p className="text-xs text-muted-foreground"><strong className="font-medium text-foreground">{source}</strong>
-                  {item?.condition && ' · ' + item.condition}{location && ' · ' + location}</p>
+                  {item?.condition && ' · ' + item.condition}{location && ' · ' + location}{shop && ' · ' + t.affiliateLink}</p>
                 {reason && <p className="text-xs font-medium text-attention">{reason}</p>}
               </div>
               <div className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums sm:col-auto sm:mt-0 sm:block sm:text-right">
                 <p className="font-semibold">{price}</p>
-                <p className="text-xs text-muted-foreground">{detail}</p>
+                <p className={shop?.buybox === 'name' ? 'text-xs text-attention' : 'text-xs text-muted-foreground'}>{detail}</p>
               </div>
             </li>
           );

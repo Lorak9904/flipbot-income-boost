@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Info, Plus, X } from 'lucide-react';
 
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
@@ -16,14 +16,26 @@ interface PriceCheckResultsProps {
   draft?: { currency: string; onApply: (value: string) => void };
 }
 
+function useOfferRequest<T>(request?: Promise<T[] | null>) {
+  const [response, setResponse] = useState<{ request: typeof request; rows: T[] | null }>();
+  useEffect(() => {
+    let active = true;
+    request?.then(rows => { if (active) setResponse({ request, rows }); });
+    return () => { active = false; };
+  }, [request]);
+  return response?.request === request ? response?.rows : undefined;
+}
+
 export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps) {
   const language = getCurrentLanguage();
   const t = getTranslations(priceCheckerTranslations);
   const [localOnly, setLocalOnly] = useState(false);
   const { search, prices } = comparison;
   const result = search.result;
-  const addedPrices = localOnly ? [] : prices;
-  const sampled = result?.sampled_items ?? [];
+  const shops = useOfferRequest(search.buybox);
+  const checkingShops = search.buybox && shops === undefined;
+  const addedPrices = localOnly ? [] : [...(shops ?? []), ...prices];
+  const sampled = result?.sandbox ? [] : result?.sampled_items ?? [];
   const region = search.marketplace.slice(5);
   const canFilter = sampled.some(item => item.item_location_country) &&
     sampled.some(item => item.item_location_country !== region);
@@ -118,7 +130,9 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
         </div>
         {localOnly && <p className="text-xs text-muted-foreground">{t.localNote}</p>}
       </section>}
-      {result && !sampled.length && !prices.length && (
+      {result?.sandbox && !addedPrices.length && !checkingShops &&
+        <p role="status" className="text-sm text-muted-foreground">{t.sandboxNote}</p>}
+      {result && !result.sandbox && !sampled.length && !addedPrices.length && !checkingShops && shops !== null && (
         <div role="status" className="rounded-lg border bg-card p-4">
           <h2 className="text-lg font-semibold">{t.noResultsTitle}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t.noResultsBody}</p>
@@ -140,6 +154,8 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
             </Button>
           </div>
         </div>
+        {!localOnly && checkingShops && <p role="status" className="text-sm text-muted-foreground">{t.checkingShops}</p>}
+        {!localOnly && shops === null && <p role="status" className="text-sm text-muted-foreground">{t.shopsUnavailable}</p>}
         {!!sampled.length && <p className="text-sm text-muted-foreground">
           {!items.length ? t.noLocal : addedPrices.length ? t.comparisonNote : t.refineBody}
         </p>}
