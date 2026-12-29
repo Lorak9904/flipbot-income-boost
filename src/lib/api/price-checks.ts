@@ -29,6 +29,7 @@ export interface PriceCheckComparable {
 
 export interface PriceCheckResult {
   sandbox?: boolean;
+  listing_sources?: string[];
   id: string;
   provider: 'ebay';
   marketplace_id: string;
@@ -61,7 +62,11 @@ export type PriceCheckFailureType =
   | 'network';
 
 export class PriceCheckRequestError extends Error {
-  constructor(public readonly failureType: PriceCheckFailureType, public readonly identifiedQuery?: string) {
+  constructor(
+    public readonly failureType: PriceCheckFailureType,
+    public readonly identifiedQuery?: string,
+    public readonly listingSources?: string[],
+  ) {
     super(failureType);
     this.name = 'PriceCheckRequestError';
   }
@@ -169,17 +174,15 @@ export async function createPriceCheck(payload: PriceCheckCreatePayload): Promis
     body: JSON.stringify(payload),
   }, payload.search_mode === 'image' ? 25_000 : undefined);
   if (!response.ok) {
-    if (payload.search_mode === 'image') {
-      const error = await response.json().catch(() => null);
-      if (error?.error_code === 'image_unrecognized' || error?.error_code === 'identification_unavailable') {
-        throw new PriceCheckRequestError(error.error_code);
-      }
-      // Identification can succeed before eBay's listing request fails.
-      if (error?.search_mode === 'image' && error.marketplace_id === payload.marketplace_id && typeof error.query === 'string') {
-        throw new PriceCheckRequestError(failureTypeForStatus(response.status), error.query.trim().slice(0, 100));
-      }
+    const error = await response.json().catch(() => null);
+    if (error?.error_code === 'image_unrecognized' || error?.error_code === 'identification_unavailable') {
+      throw new PriceCheckRequestError(error.error_code);
     }
-    throw new PriceCheckRequestError(failureTypeForStatus(response.status));
+    // A provider can fail after identification. Other marketplaces can still search.
+    const identified = payload.search_mode === 'image' && error?.search_mode === 'image'
+      && error.marketplace_id === payload.marketplace_id && typeof error.query === 'string'
+      ? error.query.trim().slice(0, 100) : undefined;
+    throw new PriceCheckRequestError(failureTypeForStatus(response.status), identified, error?.listing_sources);
   }
   const data = (await response.json()) as PriceCheckResult;
   if (data.status !== 'completed' && data.status !== 'no_results') {

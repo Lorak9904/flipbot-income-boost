@@ -5,13 +5,14 @@ import { getCurrentLanguage, getTranslations } from '@/components/language-utils
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { BuyBoxOffer } from '@/lib/api/buybox-offers';
+import type { MarketplaceListing } from '@/lib/api/marketplace-listings';
 import type { PriceCheckComparable } from '@/lib/api/price-checks';
 import { formatCountryLabel } from '@/lib/country-label';
 import { formatPrice, hasDeliveryPrice } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 import type { AddedOffer } from './useOfferComparison';
 
-type ReferenceOffer = AddedOffer | BuyBoxOffer;
+type ReferenceOffer = AddedOffer | BuyBoxOffer | MarketplaceListing;
 
 interface PriceCheckOffersProps {
   items: PriceCheckComparable[];
@@ -60,7 +61,8 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
         {visibleRows.map((row, index) => {
           const item = 'provider_item_id' in row ? row : null;
           const shop = 'buybox' in row ? row : null;
-          const imageUrl = item?.image_url || shop?.image_url;
+          const listing = 'url' in row && 'image_url' in row && !('buybox' in row) ? row : null;
+          const imageUrl = item?.image_url || listing?.image_url || shop?.image_url;
           const selected = item && selectedIds.has(item.provider_item_id);
           const withDelivery = item && includeDelivery && hasDeliveryPrice(item);
           const price = formatPrice(Number(withDelivery ? item.delivered_price : row.price), row.currency, language);
@@ -75,32 +77,36 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
             ? formatCountryLabel({ country_code: item.item_location_country }, language) : '';
           const reason = item?.exclusion_reason && (t.excludedReasons[item.exclusion_reason] || t.excludedReasons.uncertain);
           const source = 'source' in row ? row.source : 'eBay';
-          const url = item?.item_url || shop?.url;
+          const url = item?.item_url || listing?.url || shop?.url;
+          const condition = item?.condition || listing?.condition;
           if (shop) detail = shop.buybox === 'gtin' ? t.shopCodeMatch : t.shopNameMatch;
+          else if (listing && 'possible_match' in listing && listing.possible_match) detail = t.shopNameMatch;
+          else if (listing) detail = source === 'Amazon' || source === 'Empik' ? t.shopPrice : t.askingPrice;
 
           return (
-            <li key={item ? 'live-' + item.provider_item_id : shop?.url || 'added-' + index}
-              className={(item && hasShopPrices ? 'bg-muted/50 ' : '') + (item ? '' : 'ph-no-capture ph-mask ') + 'grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 py-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-3'}>
+            <li key={item ? 'live-' + item.provider_item_id : listing?.url || shop?.url || 'added-' + index}
+              className={(listing ? 'relative hover:bg-muted/50 ' : '') + (item && hasShopPrices ? 'bg-muted/50 ' : '') + (item ? '' : 'ph-no-capture ph-mask ') + 'grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 py-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-3'}>
               {item ? <label className="flex min-h-11 w-11 cursor-pointer items-center justify-center">
                 <Checkbox aria-label={`${t.includeListing} · ${item.title}`} checked={selected}
                   disabled={item.exclusion_reason === 'duplicate'}
                   onCheckedChange={() => onToggle(item.provider_item_id)} />
               </label> : <span aria-hidden="true" className={items.length ? 'w-11' : ''} />}
-              <div className="flex size-12 items-center justify-center rounded-md bg-muted sm:size-16">
-                {imageUrl ? (
-                  <img src={imageUrl} alt="" className="size-full rounded-md object-contain" loading="lazy" referrerPolicy="no-referrer" />
-                ) : <PackageSearch className="size-5 text-muted-foreground" aria-hidden="true" />}
+              <div className="relative flex size-12 items-center justify-center rounded-md bg-muted sm:size-16">
+                <PackageSearch className="size-5 text-muted-foreground" aria-hidden="true" />
+                {imageUrl && <img key={imageUrl} src={imageUrl} alt="" className="absolute inset-0 size-full rounded-md bg-muted object-contain"
+                  loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}
               </div>
               <div className="min-w-0 space-y-1 break-words text-sm">
                 {url ? (
-                  <a href={url} target="_blank" rel="noreferrer sponsored"
-                    className="font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  <a href={url} target="_blank" rel={shop ? 'noreferrer sponsored' : 'noreferrer nofollow'}
+                    className={(listing ? 'after:absolute after:inset-0 ' : '') +
+                      'font-medium underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring'}>
                     {row.title} <ExternalLink className="inline size-3.5 text-clay" aria-hidden="true" />
                     <span className="sr-only"> {item ? t.viewOnEbay : source}</span>
                   </a>
                 ) : <p className="font-medium">{row.title || t.added}</p>}
                 <p className="text-xs text-muted-foreground"><strong className="font-medium text-foreground">{source}</strong>
-                  {item?.condition && ' · ' + item.condition}{location && ' · ' + location}{shop && ' · ' + t.affiliateLink}</p>
+                  {condition && ' · ' + condition}{location && ' · ' + location}{shop && ' · ' + t.affiliateLink}</p>
                 {reason && <p className="text-xs font-medium text-attention">{reason}</p>}
               </div>
               <div className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums sm:col-auto sm:mt-0 sm:block sm:text-right">

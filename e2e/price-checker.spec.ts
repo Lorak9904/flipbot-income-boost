@@ -42,6 +42,7 @@ const completedResult = {
 };
 
 async function prepare(page: Page) {
+  await page.route('**/api/price-checks/listings/', route => route.fulfill({ json: { offers: [] } }));
   await page.route('**/api/price-checks/buybox/', route => route.fulfill({ json: { offers: [] } }));
   await page.addInitScript(() => {
     localStorage.setItem('flipit_cookie_consent', 'essential');
@@ -679,6 +680,83 @@ test('BUY.BOX references share the eBay list and keep barcode fallback out of th
   await expect(page.getByText('Niektóre ceny sklepowe są niedostępne.')).toBeVisible();
   await expect(list).toContainText('eBay');
   await expect(list).not.toContainText('Empik');
+});
+
+test('marketplace cards arrive independently and stay out of the estimate when a shop fails', async ({ page }, info) => {
+  await prepare(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: { ...completedResult, sandbox: true,
+    listing_sources: ['olx', 'allegro', 'empik', 'amazon', 'ebay'], } }));
+  await page.route('**/api/price-checks/buybox/', route => route.fulfill({ status: 503, json: {} }));
+  const requests: string[] = [];
+  let release!: () => void;
+  const slowSite = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/price-checks/listings/', async route => {
+    const { source, query, marketplace_id, condition } = route.request().postDataJSON();
+    expect(marketplace_id).toBe('EBAY_PL');
+    expect(condition).toBe('USED');
+    requests.push(source);
+    if (source === 'amazon') return route.fulfill({ status: 503, json: {} });
+    if (source === 'empik') await slowSite;
+    const offer = {
+      source: source === 'olx' ? 'OLX' : source, title: query + ' – ' + source,
+      currency: 'PLN', price: '1250.00', condition: source === 'olx' ? 'Używane' : '',
+      url: 'https://www.' + source + '.pl/d/oferta/phone', image_url: '/favicon.ico',
+    };
+    return route.fulfill({ json: { offers: [offer] } });
+  });
+  await page.goto('/pl/wycena-przedmiotu');
+  const input = page.locator('#price-check-query');
+  await input.fill('iPhone 15');
+  await input.press('Enter');
+  const list = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(list.getByRole('link', { name: /iPhone 15 – olx/ })).toHaveAttribute('href', 'https://www.olx.pl/d/oferta/phone');
+  await expect(list.locator('img').first()).toHaveAttribute('src', '/favicon.ico');
+  await expect(list).toContainText('Używane');
+  await expect(list).toContainText('1250,00');
+  await expect(list).not.toContainText('Link afiliacyjny');
+  await expect(list).not.toContainText('Comparable phone');
+  await expect(list.getByRole('checkbox')).toHaveCount(0);
+  expect(requests.sort()).toEqual(['allegro', 'amazon', 'ebay', 'empik', 'olx']);
+  await expect(page.getByText('Typowy zakres cen ofertowych')).toHaveCount(0);
+  await expect(page.getByText('Nie znaleźliśmy pasujących ofert')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await list.screenshot({ path: info.outputPath('marketplace-cards.png') });
+  await input.fill('Samsung');
+  await expect(list).toHaveCount(0);
+  release();
+  await input.press('Enter');
+  await expect(list.getByRole('listitem')).toHaveCount(4);
+  await expect(list).not.toContainText('iPhone');
+  await expect(list).toContainText('Samsung – empik');
+});
+
+test('barcode fallback requests only Allegro and labels a possible match', async ({ page }) => {
+  await prepare(page);
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: {
+    ...completedResult, sandbox: true, listing_sources: ['olx', 'allegro', 'empik', 'amazon', 'ebay'],
+  } }));
+  await page.route('**/api/price-checks/buybox/', route => route.fulfill({ status: 503, json: {} }));
+  const requests: string[] = [];
+  await page.route('**/api/price-checks/listings/', route => {
+    const { source, gtin, query } = route.request().postDataJSON();
+    requests.push(source);
+    expect(gtin).toBe('4548736112117');
+    expect(query).toBeUndefined();
+    return route.fulfill({ json: { offers: [{
+      title: 'Sony WH-1000XM4', source: 'Allegro', price: '999.00', currency: 'PLN',
+      image_url: '', url: 'https://allegro.pl/oferta/123', possible_match: true,
+    }] } });
+  });
+  await page.goto('/pl/wycena-przedmiotu');
+  const input = page.locator('#price-check-query');
+  await input.fill('4548736112117');
+  await input.press('Enter');
+  const list = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(list.getByRole('link')).toContainText('Sony WH-1000XM4');
+  await expect(list).toContainText('Możliwe dopasowanie');
+  expect(requests).toEqual(['allegro']);
 });
 
 test('sandbox prices cannot contribute to an estimate or hide live shop results', async ({ page }) => {

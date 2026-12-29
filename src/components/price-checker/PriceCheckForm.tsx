@@ -29,6 +29,8 @@ export interface PriceSearch {
   buybox?: ReturnType<typeof fetchBuyBoxOffers>;
   result: PriceCheckResult | null;
   term: string;
+  fallbackName?: string;
+  listingSources?: string[];
   marketplace: string;
   condition: string;
 }
@@ -124,8 +126,11 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
       ? fetchBuyBoxOffers(value, gtin ? query : '') : undefined;
     // Photos need the identified name. Text and barcodes can start immediately.
     const buybox = lookup(term);
-    const finish = (result: PriceCheckResult | null, value: string) => {
-      if (fileRef.current) onResult({ result, term: value, marketplace, condition, buybox: buybox ?? lookup(value) });
+    const finish = (result: PriceCheckResult | null, value: string, listingSources = result?.listing_sources) => {
+      if (fileRef.current) onResult({
+        result, term: value, marketplace, condition, buybox: buybox ?? lookup(value),
+        fallbackName: gtin ? query.trim() : undefined, listingSources,
+      });
     };
     try {
       const uploaded = mode === 'image' && image ? await uploadPriceCheckImage(image) : null;
@@ -146,7 +151,7 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
     } catch (requestError) {
       const identified = aiSearch && requestError instanceof PriceCheckRequestError ? requestError.identifiedQuery : '';
       if (identified) setIdentifiedQuery(identified);
-      if (term || identified) finish(null, term || identified);
+      if (term || identified) finish(null, term || identified, requestError instanceof PriceCheckRequestError ? requestError.listingSources : undefined);
       setError(errorCopy[requestError instanceof PriceCheckRequestError ? requestError.failureType : 'network']);
     } finally {
       submitting.current = false;
