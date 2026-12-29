@@ -9,8 +9,16 @@ export type AllegroOffer = {
   price: string;
 };
 
+const adPath = 'https://allegro.pl/events/clicks';
+
 function offerUrl(link: Element | null) {
   const [href, query] = (link?.getAttribute('href') ?? '').split('#', 1)[0].split('?', 2);
+  if (href === adPath) {
+    // Keep only a single direct Allegro offer ID. Never follow a click tracker.
+    const targets = new URLSearchParams(query).getAll('redirect');
+    const id = targets.length === 1 && /^https:\/\/allegro\.pl\/oferta\/([1-9]\d{7,13})\/?(?:\?|$)/.exec(targets[0])?.[1];
+    return id ? 'https://allegro.pl/oferta/' + id : '';
+  }
   const path = /^(?:https:\/\/(?:www\.)?allegro\.pl)?(\/(?:produkt|oferta)\/[\w%-]+)\/?$/.exec(href)?.[1];
   if (!path || /%(?:2e|2f|5c)/i.test(path)) return '';
   // A product can have several sellers. Preserve the selected offer, discard tracking.
@@ -50,7 +58,9 @@ export function readAllegroCards(root: DocumentFragment): MarketplaceListing[] {
     const [price] = parsePrices(extractOfferPrices(label, 'Allegro').join('\n')) ?? [];
     if (price?.currency !== 'PLN') continue;
     seen.add(url);
-    offers.push({ ...price, title, url, image_url: photoUrl(card, url, title), condition: '' });
+    const sponsored = links[0].getAttribute('href')?.startsWith(adPath + '?');
+    offers.push({ ...price, title, url, image_url: photoUrl(card, url, title), condition: '',
+      ...(sponsored && { sponsored: true }) });
   }
   return offers;
 }
@@ -59,7 +69,7 @@ export function parseAllegroOffers(html: string): AllegroOffer[] {
   // Keep the entire document inert. Only text and validated links leave the template.
   const template = document.createElement('template');
   template.innerHTML = html;
-  return readAllegroCards(template.content).map(({ title, url, price }) => ({
+  return readAllegroCards(template.content).filter(row => !row.sponsored).map(({ title, url, price }) => ({
     title, url, price, source: 'Allegro', currency: 'PLN',
   }));
 }

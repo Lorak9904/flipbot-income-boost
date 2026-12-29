@@ -48,7 +48,7 @@ export function readAmazonCards(root: DocumentFragment): MarketplaceListing[] {
     const image = Array.from(card.querySelectorAll('img.s-image[src]'))
       .find(img => productId(img.closest('a')) === asin);
     const src = image?.getAttribute('src')?.split(/[?#]/, 1)[0] ?? '';
-    const image_url = /^https:\/\/m\.media-amazon\.com\/images\/I\/[\w%+.-]+\.(?:jpg|jpeg|png|webp)$/i.test(src) ? src : '';
+    const image_url = /^https:\/\/m\.media-amazon\.com\/images\/(?:W\/[\w-]+\/images\/)?I\/[\w%+.-]+\.(?:jpg|jpeg|png|webp)$/i.test(src) ? src : '';
     seen.add(asin);
     offers.push({ ...price, title, url: 'https://www.amazon.pl/dp/' + asin, image_url, condition: '' });
   }

@@ -25,6 +25,8 @@ test('selected Amazon.pl cards preserve complete Polish prices without loading p
   const offer = { title: 'Bellissima 2300 W', source: 'Amazon', currency: 'PLN', price: '3198.92',
     url, image_url: photo, condition: '' };
   assert.deepEqual(await parse(selection), [offer]);
+  const alternate = photo.replace('/images/I/', '/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/');
+  assert.deepEqual(await parse(card(selection.replace(photo, alternate))), [{ ...offer, image_url: alternate }]);
   assert.deepEqual(await parse(card(selection) + card(selection)), [offer]);
   const other = card(selection).replaceAll(asin, 'B0C6B7M2M8').replace('3&nbsp;198,92', '162,69').replace('2300 W', '1400 W');
   assert.deepEqual(await parse(card(selection) + other), [

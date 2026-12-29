@@ -19,6 +19,9 @@ test('selected eBay.pl cards pair a single PLN price with the original title and
   const offer = { title: 'Sony WH-1000XM5', source: 'eBay', currency: 'PLN', price: '1234.56',
     url, image_url: image, condition: '' };
   assert.deepEqual(await parse(selection), [offer]);
+  const withHint = selection.replace('<span>Sony WH-1000XM5</span>',
+    '<span class="su-styled-text primary default">Sony WH-1000XM5</span><span class="clipped">Otwiera się w nowym oknie lub nowej karcie</span>');
+  assert.deepEqual(await parse(wrap(withHint)), [offer]);
   const next = selection.replaceAll('123456789012', '123456789013').replace('1&nbsp;234,56', '780');
   assert.deepEqual(await parse(wrap(selection) + wrap(selection) + wrap(next)), [
     offer, { ...offer, url: 'https://www.ebay.pl/itm/123456789013', price: '780.00' },

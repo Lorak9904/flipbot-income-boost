@@ -14,6 +14,13 @@ function productUrl(link: Element | null) {
 export function readEmpikCards(root: DocumentFragment): MarketplaceListing[] {
   const offers: MarketplaceListing[] = [];
   const seen = new Set<string>();
+  // The product photo is often a sibling of the entire price and title block.
+  const photos = new Map<string, string>();
+  for (const image of root.querySelectorAll('a[href] img[src]')) {
+    const url = productUrl(image.closest('a'));
+    const src = image.getAttribute('src')?.split(/[?#]/, 1)[0] ?? '';
+    if (url && /^https:\/\/ecsmedia\.pl\/[\w%./-]+$/.test(src)) photos.set(url, src);
+  }
   const headings = Array.from(root.querySelectorAll('h2'));
   for (const [index, heading] of headings.entries()) {
     const url = productUrl(heading.querySelector('a[href]') ?? heading.closest('a[href]'));
@@ -35,13 +42,9 @@ export function readEmpikCards(root: DocumentFragment): MarketplaceListing[] {
 
       const links = Array.from(card.querySelectorAll('a[href]')).filter(productUrl);
       if (links.some(link => productUrl(link) !== url)) break;
-      const photo = Array.from(card.querySelectorAll('a[href] img[src]'))
-        .find(image => productUrl(image.closest('a')) === url);
-      const src = photo?.getAttribute('src')?.split(/[?#]/, 1)[0] ?? '';
-      const image_url = /^https:\/\/ecsmedia\.pl\/[\w%./-]+$/.test(src) ? src : '';
       const condition = /^outlet/i.test(line) ? 'Outlet' : '';
       seen.add(url);
-      offers.push({ ...price, source: 'Empik', title, url, image_url, condition });
+      offers.push({ ...price, source: 'Empik', title, url, image_url: photos.get(url) ?? '', condition });
       break;
     }
   }

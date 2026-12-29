@@ -31,6 +31,12 @@ test('Allegro selection keeps each current price tied to its product, seller and
   const relative = selection.replaceAll(product, '/oferta/1234567890').replace('img src=', 'img data-src=');
   assert.deepEqual(await read(card(relative)), [{ ...full, url: 'https://allegro.pl/oferta/1234567890' }]);
   assert.deepEqual(await read(card('<img src="' + image + '">' + heading + price)), [full]);
+  const target = 'https://allegro.pl/oferta/19027997485';
+  const ad = destination => card(selection.replaceAll(product + '?tracking=1',
+    'https://allegro.pl/events/clicks?type=click&amp;redirect=' + encodeURIComponent(destination))
+    .replaceAll(product, target));
+  assert.deepEqual(await read(ad(target + '?bi_s=ad&bi_m=listing')), [{ ...full, url: target, sponsored: true }]);
+  assert.deepEqual(await read(ad(target.replace('allegro.pl', 'allegro.pl.evil.test')) + ad(target + '/other')), []);
   assert.deepEqual(await read(card(heading.replace('?tracking=1', '#offerId=1234567890') + price)),
     [{ ...full, image_url: '' }]);
   assert.deepEqual(await read(price + heading), []);

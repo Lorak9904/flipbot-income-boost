@@ -21,6 +21,8 @@ test('Empik clipboard pairs only one selected PLN price with its direct product 
   const offer = { title: 'Smartfon Apple iPhone 15 128GB Black', source: 'Empik', currency: 'PLN',
     price: '3121.99', url, image_url: photo, condition: '' };
   assert.deepEqual(await parse(selection), [offer]);
+  const nested = selection.replace('</a>', '</a>TOP<div>') + '<img src="https://marketplace.empik.com/mmp/media/shop-logo/21133"></div>';
+  assert.deepEqual(await parse(card(nested)), [offer]);
   const otherUrl = 'https://www.empik.com/suszarka-diffon,p1805822022,agd-p';
   const second = '<p>outlet 359 zł</p><h2><a href="' + otherUrl + '">Diffon</a></h2>';
   assert.deepEqual(await parse(card(selection) + card(second) + card(selection)), [

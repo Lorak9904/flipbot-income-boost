@@ -19,7 +19,9 @@ export function readEbayCards(root: DocumentFragment): MarketplaceListing[] {
     if (card.querySelector('.s-item__bids, .s-card__bids') ||
         /\b(?:licytacj[aei]|bids?|sponsorowan[eya]|sponsored)\b/i.test(card.textContent ?? '')) continue;
     const id = itemId(titles[0].closest('a[href]'));
-    const title = titles[0].textContent?.replace(/\s+/g, ' ').trim();
+    // The title can also contain a clipped announcement about opening a new tab.
+    const label = titles[0].querySelector('.su-styled-text.primary') ?? titles[0];
+    const title = label.textContent?.replace(/\s+/g, ' ').trim();
     if (!id || seen.has(id) || !title) continue;
     const priceLink = amounts[0].closest('a[href]');
     if (priceLink && itemId(priceLink) !== id) continue;
