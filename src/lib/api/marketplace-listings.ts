@@ -1,4 +1,4 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { normalizeGtin } from '@/lib/price-checker';
 
 export interface MarketplaceListing {
@@ -10,6 +10,7 @@ export interface MarketplaceListing {
   price: string;
   condition: string;
   possible_match?: boolean;
+  sponsored?: boolean;
 }
 
 async function fetchListings(source: string, query: string, marketplace: string, condition: string) {
@@ -18,7 +19,7 @@ async function fetchListings(source: string, query: string, marketplace: string,
     headers: { 'Content-Type': 'application/json' },
     credentials: 'omit',
     body: JSON.stringify({ source, marketplace_id: marketplace, condition, ...(normalizeGtin(query) ? { gtin: query } : { query }) }),
-    signal: AbortSignal.timeout(14000),
+    signal: AbortSignal.timeout(19000),
   });
   if (!response.ok) throw new Error('Listing search unavailable');
   const data = await response.json();
@@ -26,23 +27,42 @@ async function fetchListings(source: string, query: string, marketplace: string,
   return data.offers as MarketplaceListing[];
 }
 
-export function useMarketplaceListings(query: string, marketplace: string, condition: string, sources: string[] = []) {
-  // A raw barcode used as a keyword can return entirely unrelated products.
-  const gtin = normalizeGtin(query);
-  const eligible = gtin ? sources.filter(source => source === 'allegro') : sources;
-  const hasInput = gtin || (query.length >= 3 && /\p{L}/u.test(query));
-  const results = useQueries({
-    queries: (hasInput ? eligible : []).map(source => ({
-      queryKey: ['price-listings', marketplace, query, condition, source],
-      queryFn: () => fetchListings(source, gtin || query, marketplace, condition),
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: false,
-    })),
+// Polish catalog titles often include category and feature labels missing on other sites.
+// Only shorten a catalog suggestion when at least two identifying words remain.
+function catalogName(title: string) {
+  const words = title.split(/\s+/).filter(word =>
+    !/^(?:słuchawki|bezprzewodowe|nauszne|douszne|wokółuszne|anc|bt|nawilżacz|powietrza|smartfon)$/i.test(word));
+  return (words.length >= 2 ? words.join(' ') : title).slice(0, 100);
+}
+
+export function useMarketplaceListings(
+  query: string, marketplace: string, condition: string, sources: string[] = [], fallbackName = '',
+) {
+  const options = (source: string, term: string) => ({
+    queryKey: ['price-listings', marketplace, term, condition, source],
+    queryFn: () => fetchListings(source, term, marketplace, condition),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
+  // Only Allegro can identify a catalog product from digits. Other shops need a name.
+  const gtin = normalizeGtin(query);
+  const checkCatalog = !!gtin && sources.includes('allegro');
+  const catalog = useQuery({
+    ...options('allegro', gtin ?? ''),
+    enabled: checkCatalog,
+  });
+  const candidates = checkCatalog ? catalog.data ?? [] : [];
+  const name = gtin ? catalogName(candidates[0]?.title ?? '') || fallbackName : query;
+  const eligible = candidates.length ? sources.filter(source => source !== 'allegro') : sources;
+  const ready = !catalog.isLoading && name.length >= 3 && /\p{L}/u.test(name);
+  const results = useQueries({
+    queries: ready ? eligible.map(source => options(source, name)) : [],
+  });
+  const byName = results.flatMap(result => result.data ?? []);
   return {
-    offers: results.flatMap(result => result.data ?? []),
-    loading: results.some(result => result.isPending),
-    unavailable: results.some(result => result.isError),
+    offers: gtin ? [...candidates, ...byName.map(offer => ({ ...offer, possible_match: true }))] : byName,
+    loading: catalog.isLoading || results.some(result => result.isPending),
+    unavailable: catalog.isError || results.some(result => result.isError),
   };
 }

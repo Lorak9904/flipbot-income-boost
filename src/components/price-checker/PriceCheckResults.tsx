@@ -37,8 +37,8 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
   const checkingBarcode = search.buybox && buybox === undefined && normalizeGtin(search.term);
   const barcodeTitle = buybox?.[0]?.buybox === 'gtin' ? buybox[0].title.slice(0, 100) : '';
   const listings = useMarketplaceListings(
-    checkingBarcode ? '' : barcodeTitle || search.fallbackName || search.term, search.marketplace, search.condition,
-    search.listingSources,
+    checkingBarcode ? '' : barcodeTitle || search.term, search.marketplace, search.condition,
+    search.listingSources, search.fallbackName,
   );
   const checkingShops = (search.buybox && buybox === undefined) || listings.loading;
   const shopsUnavailable = !checkingShops && !listings.offers.length && (buybox === null || listings.unavailable);

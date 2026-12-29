@@ -732,7 +732,7 @@ test('marketplace cards arrive independently and stay out of the estimate when a
   await expect(list).toContainText('Samsung – empik');
 });
 
-test('barcode fallback requests only Allegro and labels a possible match', async ({ page }) => {
+test('barcode goes only to Allegro and other sites get the catalog name as a possible match', async ({ page }) => {
   await prepare(page);
   await page.route('**/api/price-checks/', route => route.fulfill({ json: {
     ...completedResult, sandbox: true, listing_sources: ['olx', 'allegro', 'empik', 'amazon', 'ebay'],
@@ -742,21 +742,32 @@ test('barcode fallback requests only Allegro and labels a possible match', async
   await page.route('**/api/price-checks/listings/', route => {
     const { source, gtin, query } = route.request().postDataJSON();
     requests.push(source);
-    expect(gtin).toBe('4548736112117');
-    expect(query).toBeUndefined();
-    return route.fulfill({ json: { offers: [{
-      title: 'Sony WH-1000XM4', source: 'Allegro', price: '999.00', currency: 'PLN',
-      image_url: '', url: 'https://allegro.pl/oferta/123', possible_match: true,
-    }] } });
+    if (source === 'allegro') {
+      expect(gtin).toBe('4548736112117');
+      expect(query).toBeUndefined();
+      return route.fulfill({ json: { offers: [{
+        title: 'Słuchawki bezprzewodowe nauszne Sony WH-1000XM4 ANC BT', source: 'Allegro', price: '999.00', currency: 'PLN',
+        image_url: '', url: 'https://allegro.pl/oferta/123', possible_match: true, sponsored: true,
+      }] } });
+    }
+    expect(gtin).toBeUndefined();
+    expect(query).toBe('Sony WH-1000XM4');
+    return route.fulfill({ json: { offers: source === 'olx' ? [{
+      title: 'Słuchawki Sony WH-1000XM4', source: 'OLX', price: '549.00', currency: 'PLN',
+      image_url: '', url: 'https://www.olx.pl/d/oferta/sony.html',
+    }] : [] } });
   });
   await page.goto('/pl/wycena-przedmiotu');
   const input = page.locator('#price-check-query');
   await input.fill('4548736112117');
   await input.press('Enter');
   const list = page.getByRole('list', { name: 'Podobne oferty' });
-  await expect(list.getByRole('link')).toContainText('Sony WH-1000XM4');
-  await expect(list).toContainText('Możliwe dopasowanie');
-  expect(requests).toEqual(['allegro']);
+  await expect(list.getByRole('link', { name: /Allegro/ })).toHaveAttribute('rel', /sponsored/);
+  await expect(list).toContainText('Sponsorowane na Allegro');
+  await expect(list.getByRole('link', { name: /OLX/ })).toContainText('Sony WH-1000XM4');
+  await expect(list.getByText(/Możliwe dopasowanie/)).toHaveCount(2);
+  expect(requests[0]).toBe('allegro');
+  await expect.poll(() => requests.slice(1).sort()).toEqual(['amazon', 'ebay', 'empik', 'olx']);
 });
 
 test('sandbox prices cannot contribute to an estimate or hide live shop results', async ({ page }) => {

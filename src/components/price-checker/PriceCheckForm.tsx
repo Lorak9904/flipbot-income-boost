@@ -309,12 +309,12 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
                 <SelectTrigger id="price-check-market" className="h-11 border-control bg-input px-2 sm:px-3">
                   <SelectValue>
                     <span className="sm:hidden">{marketplace.slice(5)} · {market?.currency}</span>
-                    <span className="hidden sm:inline">{market?.[language]} · {market?.currency}</span>
+                    <span className="hidden sm:inline">{market?.[language].replace(/^eBay /, '')} · {market?.currency}</span>
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {EBAY_PRICE_CHECK_MARKETS.map(item => (
-                    <SelectItem key={item.id} value={item.id}>{item[language]} · {item.currency}</SelectItem>
+                    <SelectItem key={item.id} value={item.id}>{item[language].replace(/^eBay /, '')} · {item.currency}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
