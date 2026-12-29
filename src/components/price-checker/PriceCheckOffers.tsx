@@ -48,9 +48,9 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
 
   const rows = interleaveOffers(items, prices);
   const visibleRows = rows.slice(0, visible);
-  const hasShopPrices = prices.some(row => 'buybox' in row);
+  const hasShopPrices = prices.length > 0;
   // Keep the eBay sample visually together without pushing shop prices off the first page.
-  if (hasShopPrices) {
+  if (prices.some(row => 'buybox' in row)) {
     visibleRows.sort((a, b) => Number('provider_item_id' in b) - Number('provider_item_id' in a));
   }
   const date = new Intl.DateTimeFormat(language === 'pl' ? 'pl-PL' : 'en-GB');
@@ -81,6 +81,7 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
           const url = item?.item_url || listing?.url || shop?.url;
           const condition = item?.condition || listing?.condition;
           if (shop) detail = shop.buybox === 'gtin' ? t.shopCodeMatch : t.shopNameMatch;
+          else if (listing?.imported) detail = language === 'pl' ? 'Dodano z przeglądarki' : 'Added from browser';
           else if (listing && 'possible_match' in listing && listing.possible_match) detail = t.shopNameMatch;
           else if (listing) detail = source === 'Amazon' || source === 'Empik' ? t.shopPrice : t.askingPrice;
 
@@ -108,6 +109,7 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
                 ) : <p className="font-medium">{row.title || t.added}</p>}
                 <p className="text-xs text-muted-foreground"><strong className="font-medium text-foreground">{source}</strong>
                   {condition && ' · ' + condition}{location && ' · ' + location}{sponsored && ' · ' + t.sponsored}
+                  {listing && source === 'Facebook' && !listing.imported && (language === 'pl' ? ' · do 500 km od Warszawy' : ' · within 500 km of Warsaw')}
                   {shop && ' · ' + t.affiliateLink}</p>
                 {reason && <p className="text-xs font-medium text-attention">{reason}</p>}
               </div>

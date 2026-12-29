@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
+import { readOfferFile, readSelectedOffers } from '@/lib/selected-offers';
 import { deleteComparison, listComparisons, saveComparison, type ComparisonPage } from '@/lib/api/price-comparisons';
 import { conditions, currencies, extractOfferPrices, groupPrices, parsePrices, sources, type Observation } from '@/lib/price-comparisons';
 import { formatPrice } from '@/lib/price-checker';
@@ -53,6 +54,7 @@ function Notebook({ signedIn, comparison }: { signedIn: boolean; comparison: Off
   const rows = parsePrices(text);
   const panel = comparison.editor;
   const showResults = pl ? 'Pokaż w wynikach' : 'Show in results';
+  const canReadOffers = comparison.search?.marketplace === 'EBAY_PL';
   const notes = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -128,9 +130,39 @@ function Notebook({ signedIn, comparison }: { signedIn: boolean; comparison: Off
             {pl ? 'Wklej tekst ofert. Pobierzemy tylko ceny w osobnych wierszach, np. 1 200 zł. Sprawdź je przed zapisaniem.'
               : 'Paste listing text. Only standalone prices like 1 200 zł or 45 EUR are extracted locally. Review them before saving.'}
           </p>}
+          {canReadOffers && !pasteSource && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <p className="flex-1 basis-64 text-muted-foreground">
+              {pl ? 'Wklej skopiowane oferty z OLX, Allegro, Amazon, Empik, eBay lub Facebooka. Plik zostaje na urządzeniu.'
+                : 'Paste listings from OLX, Allegro, Amazon, Empik, eBay or Facebook. Files stay on this device.'}
+            </p>
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-control bg-input px-3 font-medium focus-within:ring-2 focus-within:ring-ring">
+              {pl ? 'Wczytaj HTML' : 'Import HTML'}
+              <input type="file" accept=".htm,.html,text/html" className="sr-only" onChange={async event => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
+                input.value = '';
+                if (!file) return;
+                const offers = await readOfferFile(file);
+                if (!input.isConnected) return;
+                if (offers.length) {
+                  setNotice('');
+                  comparison.addOffers(offers);
+                } else setNotice(pl ? 'Wybierz stronę HTML z ofertami do 10 MB.' : 'Choose a saved HTML results page up to 10 MB.');
+              }} />
+            </label>
+          </div>}
           <Label htmlFor="compare-rows">{pl ? 'Jedna oferta w wierszu, np. OLX 120 PLN' : 'One offer per line, e.g. OLX 120 PLN'}</Label>
           <Textarea ref={notes} id="compare-rows" value={text} onChange={event => { setText(event.target.value); setNotice(''); }}
             onPaste={event => {
+              if (canReadOffers) {
+                const cards = readSelectedOffers(event.clipboardData.getData('text/html'));
+                if (cards.length) {
+                  event.preventDefault();
+                  setNotice('');
+                  comparison.addOffers(cards);
+                  return;
+                }
+              }
               if (!pasteSource) return;
               event.preventDefault();
               const offers = extractOfferPrices(event.clipboardData.getData('text/plain'), pasteSource);

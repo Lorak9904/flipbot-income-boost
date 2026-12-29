@@ -3,6 +3,7 @@ import { Info, Plus, X } from 'lucide-react';
 
 import { getCurrentLanguage, getTranslations } from '@/components/language-utils';
 import { useMarketplaceListings } from '@/lib/api/marketplace-listings';
+import { offerKey } from '@/lib/selected-offers';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { calculateSelectedPriceStats, EBAY_PRICE_CHECK_MARKETS, formatPrice, hasDeliveryPrice, normalizeGtin } from '@/lib/price-checker';
@@ -31,7 +32,7 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
   const language = getCurrentLanguage();
   const t = getTranslations(priceCheckerTranslations);
   const [localOnly, setLocalOnly] = useState(false);
-  const { search, prices } = comparison;
+  const { search, prices, imported } = comparison;
   const result = search.result;
   const buybox = useOfferRequest(search.buybox);
   const checkingBarcode = search.buybox && buybox === undefined && normalizeGtin(search.term);
@@ -40,11 +41,13 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
     checkingBarcode ? '' : barcodeTitle || search.term, search.marketplace, search.condition,
     search.listingSources, search.fallbackName,
   );
+  const importedKeys = new Set(imported.map(row => offerKey(row.url)));
+  const liveListings = listings.offers.filter(row => !importedKeys.has(offerKey(row.url)));
   const checkingShops = (search.buybox && buybox === undefined) || listings.loading;
-  const shopsUnavailable = !checkingShops && !listings.offers.length && (buybox === null || listings.unavailable);
+  const shopsUnavailable = !checkingShops && !imported.length && !listings.offers.length && (buybox === null || listings.unavailable);
   const shops = (buybox ?? []).filter(row => !listings.offers.some(offer =>
     offer.source === row.source && offer.price === row.price && offer.title === row.title));
-  const addedPrices = localOnly ? [] : [...listings.offers, ...shops, ...prices];
+  const addedPrices = localOnly ? [] : [...imported, ...liveListings, ...shops, ...prices];
   const sampled = result?.sandbox ? [] : result?.sampled_items ?? [];
   const region = search.marketplace.slice(5);
   const canFilter = sampled.some(item => item.item_location_country) &&
@@ -155,7 +158,7 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
           <div className="flex flex-wrap gap-x-1 sm:gap-x-3">
             {hasSelectionChanged && <Button type="button" variant="link" className="px-0"
               onClick={() => setSelectedIds(defaultSelection())}>{t.restore}</Button>}
-            {!!prices.length && <Button type="button" variant="ghost" className="min-w-11 px-2 text-muted-foreground"
+            {(!!prices.length || !!imported.length) && <Button type="button" variant="ghost" className="min-w-11 px-2 text-muted-foreground"
               onClick={() => comparison.remove()} aria-label={t.clearPrices} title={t.clearPrices}>
               <X aria-hidden="true" /><span className="hidden sm:inline">{t.clearPrices}</span>
             </Button>}
@@ -183,7 +186,7 @@ export function PriceCheckResults({ comparison, draft }: PriceCheckResultsProps)
           <p className="text-xs text-muted-foreground">{t.duplicateCount.replace('{count}', String(removedDuplicates))}</p>
         )}
       </section>
-      {search.term && <MarketplaceSources query={search.term} marketplaceId={search.marketplace} showNotebook={!draft} />}
+      {search.term && <MarketplaceSources query={listings.resolvedName || barcodeTitle || search.term} marketplaceId={search.marketplace} showNotebook={!draft} />}
     </>
   );
 }

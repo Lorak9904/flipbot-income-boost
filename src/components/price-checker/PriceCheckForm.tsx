@@ -13,6 +13,8 @@ import {
 } from '@/lib/api/price-checks';
 import { fetchBuyBoxOffers } from '@/lib/api/buybox-offers';
 import { scanGtin } from '@/lib/barcode-scan';
+import type { MarketplaceListing } from '@/lib/api/marketplace-listings';
+import { readOfferFile, readSelectedOffers } from '@/lib/selected-offers';
 import { EBAY_NATIVE_IMAGE_MARKETS, EBAY_PRICE_CHECK_MARKETS, normalizeGtin } from '@/lib/price-checker';
 import { priceCheckerTranslations } from '@/pages/price-checker-translations';
 
@@ -31,6 +33,7 @@ export interface PriceSearch {
   term: string;
   fallbackName?: string;
   listingSources?: string[];
+  initialOffers?: MarketplaceListing[];
   marketplace: string;
   condition: string;
 }
@@ -160,11 +163,27 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   };
 
   const busy = scanning || isSubmitting;
+  function compareSelection(offers: MarketplaceListing[]) {
+    setImage(null);
+    setError('');
+    setIdentifiedQuery('');
+    setQuery(offers[0].title.slice(0, 100));
+    setMarketplace('EBAY_PL');
+    onResult({ result: null, term: '', marketplace: 'EBAY_PL', condition, initialOffers: offers });
+  }
+
   async function chooseImage(files: File[]) {
     if (busy || !files.length) return;
     setCamera(false);
     resetResult();
     const [file] = files;
+    if (!useBarcode && files.length === 1 && /\.html?$/i.test(file.name)) {
+      const offers = await readOfferFile(file);
+      if (!fileRef.current) return;
+      if (offers.length) compareSelection(offers);
+      else setError(language === 'pl' ? 'Wybierz plik HTML z ofertami do 10 MB.' : 'Choose a results page saved as HTML, up to 10 MB.');
+      return;
+    }
     if (files.length !== 1 || !IMAGE_TYPES.includes(file.type) || !file.size || file.size > 10 * 1024 * 1024) {
       if (useBarcode) setBarcode('');
       else setImage(null);
@@ -216,6 +235,14 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
             void chooseImage(Array.from(event.dataTransfer.files));
           }}
           onPaste={event => {
+            if (!useBarcode && !busy) {
+              const offers = readSelectedOffers(event.clipboardData.getData('text/html'));
+              if (offers.length) {
+                event.preventDefault();
+                compareSelection(offers);
+                return;
+              }
+            }
             if (!event.clipboardData.files.length) return;
             event.preventDefault();
             void chooseImage(Array.from(event.clipboardData.files));

@@ -20,6 +20,8 @@ function comparisonLinks(term: string, country: string) {
   if (country === 'PL') {
     resale.push(['Allegro', 'https://allegro.pl/listing?string=' + q]);
     if (slug) resale.push(['OLX', 'https://www.olx.pl/oferty/q-' + slug + '/']);
+    resale.push(['eBay', 'https://www.ebay.pl/sch/i.html?_nkw=' + q]);
+    retail.push(['Empik', 'https://www.empik.com/szukaj/produkt?q=' + q]);
     retail.push(['Ceneo', 'https://www.ceneo.pl/;szukaj-' + q]);
   }
   if (country === 'DE' && slug) {
@@ -43,7 +45,7 @@ export function MarketplaceSources({ query, marketplaceId, showNotebook }: { que
     [pl ? 'Gry i kolekcje' : 'Games & collectibles', games],
   ];
   return (
-    <details className="my-4 rounded-lg border border-border bg-card px-4">
+    <details className="ph-no-capture ph-mask my-4 rounded-lg border border-border bg-card px-4">
       <summary className="min-h-11 cursor-pointer py-3 font-medium">
         <span>{pl ? 'Porównaj na innych stronach' : 'Compare on other sites'}</span>
         {marketplaceId === 'EBAY_PL' && <span className="ml-2 inline-block text-sm font-normal text-muted-foreground">OLX · Allegro · Amazon</span>}
@@ -68,6 +70,10 @@ export function MarketplaceSources({ query, marketplaceId, showNotebook }: { que
           </div>
         ))}
       </dl>
+      {marketplaceId === 'EBAY_PL' && <p className="text-sm text-muted-foreground">
+        {pl ? 'Skopiuj zaznaczone oferty i wklej je w pole wyszukiwania lub dodaj je do bieżącej listy.'
+          : 'Copy selected listings into the search box for a new comparison, or use Add prices to keep this list.'}
+      </p>}
       {showNotebook && <a className="inline-flex min-h-11 items-center text-sm font-medium text-clay underline" href="#compare-prices">
         {pl ? 'Porównaj skopiowane ceny' : 'Compare copied prices'}
       </a>}

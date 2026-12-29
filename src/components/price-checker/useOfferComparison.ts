@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import type { MarketplaceListing } from '@/lib/api/marketplace-listings';
+import { offerKey } from '@/lib/selected-offers';
 import { listComparisons, type SavedComparison } from '@/lib/api/price-comparisons';
 import type { Comparison, Observation } from '@/lib/price-comparisons';
 import type { PriceSearch } from './PriceCheckForm';
@@ -18,11 +20,14 @@ export function useOfferComparison(search: PriceSearch | null) {
     search: PriceSearch;
     owner: typeof owner;
     groups: OfferComparison[];
+    imported?: MarketplaceListing[];
   } | null>(null);
   const editor = useRef<HTMLDetailsElement>(null);
   const list = useRef<HTMLElement>(null);
   const selected = selection?.search === search && selection.owner === owner ? selection : null;
   const groups = selected?.groups ?? [];
+  const imported = selected?.imported ?? (selection?.search === search && selection.owner !== owner
+    ? [] : search?.initialOffers ?? []);
   const prices: AddedOffer[] = groups.flatMap(group => group.observations.map(row => ({
     ...row, title: group.label, savedAt: 'created_at' in group ? group.created_at : undefined,
   })));
@@ -44,14 +49,26 @@ export function useOfferComparison(search: PriceSearch | null) {
   }, [search, owner, selected]);
 
   function remove(id?: string) {
-    setSelection({ search, owner, groups: id ? groups.filter(group => recordId(group) !== id) : [] });
+    setSelection({ search, owner, groups: id ? groups.filter(group => recordId(group) !== id) : [],
+      imported: id ? imported : [] });
   }
 
   function show(group: OfferComparison) {
     if (!search) return;
     // Editing the current notes or reopening the same saved set must not duplicate it.
     const others = groups.filter(row => recordId(row) !== recordId(group));
-    setSelection({ search, owner, groups: [group, ...others] });
+    setSelection({ search, owner, groups: [group, ...others], imported });
+    revealOffers();
+  }
+
+  function addOffers(offers: MarketplaceListing[]) {
+    if (!search || !offers.length) return;
+    const rows = new Map([...imported, ...offers].map(row => [offerKey(row.url), row]));
+    setSelection({ search, owner, groups, imported: [...rows.values()].slice(-60) });
+    revealOffers();
+  }
+
+  function revealOffers() {
     if (editor.current) {
       editor.current.open = false;
       const guide = editor.current.parentElement?.closest('details');
@@ -73,7 +90,7 @@ export function useOfferComparison(search: PriceSearch | null) {
     panel.querySelector('select')?.focus({ preventScroll: true });
   }
 
-  return { prices, remove, show, edit, editor, list, search };
+  return { prices, imported, addOffers, remove, show, edit, editor, list, search };
 }
 
 export type OfferComparisonControls = ReturnType<typeof useOfferComparison>;

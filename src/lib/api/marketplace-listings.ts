@@ -11,6 +11,7 @@ export interface MarketplaceListing {
   condition: string;
   possible_match?: boolean;
   sponsored?: boolean;
+  imported?: boolean;
 }
 
 async function fetchListings(source: string, query: string, marketplace: string, condition: string) {
@@ -19,12 +20,15 @@ async function fetchListings(source: string, query: string, marketplace: string,
     headers: { 'Content-Type': 'application/json' },
     credentials: 'omit',
     body: JSON.stringify({ source, marketplace_id: marketplace, condition, ...(normalizeGtin(query) ? { gtin: query } : { query }) }),
-    signal: AbortSignal.timeout(19000),
+    signal: AbortSignal.timeout(normalizeGtin(query) ? 25000 : 19000),
   });
   if (!response.ok) throw new Error('Listing search unavailable');
   const data = await response.json();
   if (!Array.isArray(data.offers)) throw new Error('Invalid listings');
-  return data.offers as MarketplaceListing[];
+  return {
+    offers: data.offers as MarketplaceListing[],
+    fallbackName: typeof data.fallback_name === 'string' ? data.fallback_name.slice(0, 100) : '',
+  };
 }
 
 // Polish catalog titles often include category and feature labels missing on other sites.
@@ -52,15 +56,16 @@ export function useMarketplaceListings(
     ...options('allegro', gtin ?? ''),
     enabled: checkCatalog,
   });
-  const candidates = checkCatalog ? catalog.data ?? [] : [];
-  const name = gtin ? catalogName(candidates[0]?.title ?? '') || fallbackName : query;
+  const candidates = checkCatalog ? catalog.data?.offers ?? [] : [];
+  const name = gtin ? catalogName(candidates[0]?.title ?? '') || fallbackName || catalog.data?.fallbackName || '' : query;
   const eligible = candidates.length ? sources.filter(source => source !== 'allegro') : sources;
   const ready = !catalog.isLoading && name.length >= 3 && /\p{L}/u.test(name);
   const results = useQueries({
     queries: ready ? eligible.map(source => options(source, name)) : [],
   });
-  const byName = results.flatMap(result => result.data ?? []);
+  const byName = results.flatMap(result => result.data?.offers ?? []);
   return {
+    resolvedName: gtin ? name : '',
     offers: gtin ? [...candidates, ...byName.map(offer => ({ ...offer, possible_match: true }))] : byName,
     loading: catalog.isLoading || results.some(result => result.isPending),
     unavailable: catalog.isError || results.some(result => result.isError),
