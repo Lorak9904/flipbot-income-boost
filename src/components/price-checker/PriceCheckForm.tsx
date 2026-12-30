@@ -68,7 +68,9 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
   useEffect(() => {
     if (!initialMarket) setMarketplace(defaultMarketplace(language));
   }, [initialMarket, language]);
-  const [condition, setCondition] = useState(initialCondition || 'USED');
+  const defaultCondition = initialCondition || (marketplace === 'EBAY_PL' ? 'ANY' : 'USED');
+  const [selectedCondition, setCondition] = useState<string>();
+  const condition = selectedCondition || defaultCondition;
   const conditions: Record<string, string> = {
     USED: t.usedCondition, NEW: t.newCondition, ANY: t.anyCondition, UNSPECIFIED: t.unspecifiedCondition,
   };
@@ -313,7 +315,7 @@ export function PriceCheckForm({ result, onResult, initialQuery, initialMarket, 
               className="ml-auto min-w-11 px-2 text-muted-foreground aria-expanded:bg-muted sm:px-3"
               aria-label={t.settings} title={t.settings} onClick={() => setFilters(!filters)}>
               <SlidersHorizontal /><span className="hidden sm:inline">{t.settings}</span>
-              {(condition !== (initialCondition || 'USED') || (ready && marketplace !== (initialMarket || defaultMarketplace(language)))) &&
+              {(condition !== defaultCondition || (ready && marketplace !== (initialMarket || defaultMarketplace(language)))) &&
                 <span className="size-2 rounded-full bg-clay" />}
             </Button>
           </div>

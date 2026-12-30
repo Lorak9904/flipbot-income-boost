@@ -82,8 +82,9 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
           const condition = item?.condition || listing?.condition;
           if (shop) detail = shop.buybox === 'gtin' ? t.shopCodeMatch : t.shopNameMatch;
           else if (listing?.imported) detail = language === 'pl' ? 'Dodano z przeglądarki' : 'Added from browser';
-          else if (listing && 'possible_match' in listing && listing.possible_match) detail = t.shopNameMatch;
-          else if (listing) detail = source === 'Amazon' || source === 'Empik' ? t.shopPrice : t.askingPrice;
+          else if (listing?.barcode_match) detail = t.shopCodeMatch;
+          else if (listing?.possible_match) detail = t.shopNameMatch;
+          else if (listing) detail = listing.retail || source === 'Amazon' || source === 'Empik' ? t.shopPrice : t.askingPrice;
 
           return (
             <li key={item ? 'live-' + item.provider_item_id : listing?.url || shop?.url || 'added-' + index}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { comparables, completedResult } from './price-check-result';
 
 const allegro = `<article><h2><a href="https://allegro.pl/produkt/tavo?offerId=19027997485&amp;tracking=secret">TAVO AUREN</a></h2>
   <p aria-label="329,90 zł aktualna cena"></p>
@@ -72,4 +73,71 @@ test('a miss on Allegro can still resolve a barcode, without sending digits to t
   await expect(results).toContainText('Facebook');
   await expect(results).toContainText('500 km');
   await expect(results).toContainText('Możliwe dopasowanie');
+});
+
+test('direct shop offers share the eBay list and one unavailable source does not hide them', async ({ page }) => {
+  await prepare(page);
+  await page.route('**/api/price-checks/', route => {
+    expect(route.request().postDataJSON().condition).toBe('');
+    return route.fulfill({ json: {
+      ...completedResult, marketplace_id: 'EBAY_PL', query: 'Centra Plus CB442', currency: 'PLN', condition: '',
+      sampled_items: [{ ...comparables[0], title: 'Centra Plus CB442', currency: 'PLN', price: '249.00' }],
+      listing_sources: ['empik', 'motokorzysci', 'akumulatory'],
+    } });
+  });
+  await page.route('**/api/price-checks/listings/', route => {
+    const { source, query, condition } = route.request().postDataJSON();
+    expect(condition).toBe('ANY');
+    expect(query).toBe('Centra Plus CB442');
+    if (source === 'empik') return route.fulfill({ status: 503, json: { code: 'unavailable' } });
+    const first = source === 'motokorzysci';
+    return route.fulfill({ json: { offers: [{
+      title: 'Akumulator Centra Plus CB442 44Ah', source: first ? 'MotoKorzyści.pl' : 'Akumulatory Wysyłka',
+      price: first ? '254.00' : '339.00', currency: 'PLN', image_url: '', condition: '', retail: true,
+      url: first ? 'https://motokorzysci.pl/product-pol-5405-CB442.html' : 'https://akumulatorywysylka.pl/shop/centra/cb442/',
+    }] } });
+  });
+  await page.goto('/pl/wycena-przedmiotu');
+  await page.locator('#price-check-query').fill('Centra Plus CB442');
+  await page.locator('#price-check-query').press('Enter');
+  const results = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(results.getByRole('listitem')).toHaveCount(3);
+  await expect(results.getByRole('checkbox')).toHaveCount(1);
+  await expect(results).toContainText('eBay');
+  await expect(results.getByText('Cena sklepowa')).toHaveCount(2);
+  await expect(results.getByRole('link', { name: /MotoKorzyści/ })).toHaveAttribute('href',
+    'https://motokorzysci.pl/product-pol-5405-CB442.html');
+  await expect(results.getByRole('listitem').filter({ hasText: 'Akumulatory Wysyłka' })).toContainText('339');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(results.getByRole('link', { name: /MotoKorzyści/ })).toBeVisible();
+  expect(await results.evaluate(list => list.scrollWidth <= list.clientWidth)).toBe(true);
+});
+
+test('direct barcode result stays distinct from name-based matches', async ({ page }) => {
+  await prepare(page);
+  await page.route('**/api/price-checks/', route => route.fulfill({ json: {
+    id: 'check-2', sandbox: true, status: 'no_results', stats: {}, sampled_items: [],
+    currency: 'PLN', marketplace_id: 'EBAY_PL', listing_sources: ['sferis', 'olx'],
+  } }));
+  await page.route('**/api/price-checks/listings/', route => {
+    const { gtin, query, source } = route.request().postDataJSON();
+    const verified = source === 'sferis';
+    if (verified) expect(gtin).toBe('5903719150354');
+    else {
+      expect(gtin).toBeUndefined();
+      expect(query).toBe('Apple iPhone 13 Pro Max 256GB');
+    }
+    return route.fulfill({ json: { offers: [{
+      title: 'Apple iPhone 13 Pro Max 256GB', source: verified ? 'Sferis' : 'OLX', currency: 'PLN',
+      image_url: '', price: verified ? '2699.00' : '1600.00', condition: '', barcode_match: verified,
+      url: verified ? 'https://www.sferis.pl/iphone-i648314' : 'https://www.olx.pl/d/oferta/iphone-CID1-ID1.html',
+    }] } });
+  });
+  await page.goto('/pl/wycena-przedmiotu');
+  await page.getByRole('button', { name: 'Kod kreskowy', exact: true }).click();
+  await page.locator('#price-check-query').fill('5903719150354');
+  await page.locator('#price-check-query').press('Enter');
+  const results = page.getByRole('list', { name: 'Podobne oferty' });
+  await expect(results.getByRole('listitem').filter({ hasText: 'Sferis' })).toContainText('Dopasowano po kodzie');
+  await expect(results.getByRole('listitem').filter({ hasText: 'OLX' })).toContainText('Możliwe dopasowanie');
 });

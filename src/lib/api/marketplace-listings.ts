@@ -10,6 +10,8 @@ export interface MarketplaceListing {
   price: string;
   condition: string;
   possible_match?: boolean;
+  retail?: boolean;
+  barcode_match?: boolean;
   sponsored?: boolean;
   imported?: boolean;
 }
@@ -51,14 +53,15 @@ export function useMarketplaceListings(
   });
   // Only Allegro can identify a catalog product from digits. Other shops need a name.
   const gtin = normalizeGtin(query);
-  const checkCatalog = !!gtin && sources.includes('allegro');
+  const catalogSource = sources.includes('sferis') ? 'sferis' : 'allegro';
+  const checkCatalog = !!gtin && sources.includes(catalogSource);
   const catalog = useQuery({
-    ...options('allegro', gtin ?? ''),
+    ...options(catalogSource, gtin ?? ''),
     enabled: checkCatalog,
   });
   const candidates = checkCatalog ? catalog.data?.offers ?? [] : [];
   const name = gtin ? catalogName(candidates[0]?.title ?? '') || fallbackName || catalog.data?.fallbackName || '' : query;
-  const eligible = candidates.length ? sources.filter(source => source !== 'allegro') : sources;
+  const eligible = candidates.length ? sources.filter(source => source !== catalogSource) : sources;
   const ready = !catalog.isLoading && name.length >= 3 && /\p{L}/u.test(name);
   const results = useQueries({
     queries: ready ? eligible.map(source => options(source, name)) : [],
