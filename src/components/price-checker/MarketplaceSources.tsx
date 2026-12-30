@@ -19,8 +19,14 @@ function comparisonLinks(term: string, country: string) {
   const retail: Source[] = [];
   if (country === 'PL') {
     resale.push(['Allegro', 'https://allegro.pl/listing?string=' + q]);
+    resale.push(['Allegro Lokalnie', 'https://allegrolokalnie.pl/oferty/q/' + q]);
     if (slug) resale.push(['OLX', 'https://www.olx.pl/oferty/q-' + slug + '/']);
     resale.push(['eBay', 'https://www.ebay.pl/sch/i.html?_nkw=' + q]);
+    const model = term.match(/\b(?:c[abcks]|e[ab]|yb)[ -]?\d{3,4}\b/i)?.[0];
+    if (model || /\b(?:centra|varta|exide|akumulator\w*|car battery|\d{2,3}\s?ah)\b/i.test(term)) {
+      const code = model?.replace(/[ -]/g, '').toUpperCase();
+      retail.push(['MotoKorzyści.pl', 'https://motokorzysci.pl/search.php?text=' + (code || q)]);
+    }
     retail.push(['Empik', 'https://www.empik.com/szukaj/produkt?q=' + q]);
     retail.push(['Ceneo', 'https://www.ceneo.pl/;szukaj-' + q]);
   }
