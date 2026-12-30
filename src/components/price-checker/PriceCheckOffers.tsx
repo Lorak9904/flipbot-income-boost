@@ -111,6 +111,14 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
                 <p className="text-xs text-muted-foreground"><strong className="font-medium text-foreground">{source}</strong>
                   {condition && ' · ' + condition}{location && ' · ' + location}{sponsored && ' · ' + t.sponsored}
                   {listing && source === 'Facebook' && !listing.imported && (language === 'pl' ? ' · do 500 km od Warszawy' : ' · within 500 km of Warsaw')}
+                  {listing?.retail && source === 'MotoKorzyści.pl' && (language === 'pl'
+                    ? ' · Odbiór w Szczecinie · Cena przy zwrocie starego akumulatora'
+                    : ' · Pickup in Szczecin · Price with battery trade-in')}
+                  {listing?.checked_at && <time dateTime={listing.checked_at}>
+                    {language === 'pl' ? ' · Sprawdzono ' : ' · Checked '}
+                    {new Date(listing.checked_at).toLocaleString(language === 'pl' ? 'pl-PL' : 'en-GB',
+                      { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </time>}
                   {shop && ' · ' + t.affiliateLink}</p>
                 {reason && <p className="text-xs font-medium text-attention">{reason}</p>}
               </div>

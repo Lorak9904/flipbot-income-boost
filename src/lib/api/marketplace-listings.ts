@@ -9,6 +9,7 @@ export interface MarketplaceListing {
   currency: string;
   price: string;
   condition: string;
+  checked_at?: string;
   possible_match?: boolean;
   retail?: boolean;
   barcode_match?: boolean;
