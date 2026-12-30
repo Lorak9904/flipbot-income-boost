@@ -91,7 +91,7 @@ export function PriceCheckOffers({ items, prices = [], selectedIds, includeDeliv
               className={(listing ? 'relative hover:bg-muted/50 ' : '') + (item && hasShopPrices ? 'bg-muted/50 ' : '') + (item ? '' : 'ph-no-capture ph-mask ') + 'grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 py-2 sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] sm:gap-x-3'}>
               {item ? <label className="flex min-h-11 w-11 cursor-pointer items-center justify-center">
                 <Checkbox aria-label={`${t.includeListing} · ${item.title}`} checked={selected}
-                  disabled={item.exclusion_reason === 'duplicate'}
+                  disabled={item.exclusion_reason === 'duplicate' || item.exclusion_reason === 'import_price'}
                   onCheckedChange={() => onToggle(item.provider_item_id)} />
               </label> : <span aria-hidden="true" className={items.length ? 'w-11' : ''} />}
               <div className="relative flex size-12 items-center justify-center rounded-md bg-muted sm:size-16">

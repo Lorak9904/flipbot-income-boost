@@ -10,7 +10,7 @@ export interface PriceCheckImage {
 
 export interface PriceCheckComparable {
   provider_item_id: string;
-  exclusion_reason: '' | 'duplicate' | 'condition' | 'variant' | 'accessory' | 'damage' | 'bundle' | 'model' | 'uncertain' | 'location';
+  exclusion_reason: '' | 'duplicate' | 'condition' | 'variant' | 'accessory' | 'damage' | 'bundle' | 'model' | 'uncertain' | 'location' | 'import_price';
   item_location_country: string;
   title: string;
   condition: string;
