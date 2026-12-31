@@ -52,7 +52,10 @@ import { usePostHog } from '@posthog/react';
 import { reviewItemFormTranslations } from '@/utils/translations/review-item-form-translations';
 import { useCredits } from '@/hooks/useCredits';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { AllegroSellerSetup } from './review-item/AllegroSellerSetup';
+import { missingPolicies } from '@/lib/allegro-seller-policies';
+import { getAllegroSellerSettings } from '@/lib/api/allegro';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { InsufficientCreditsAlert } from '@/components/credits';
 import { parseInsufficientCreditsError, parseErrorResponse } from '@/lib/api/error-handler';
 import type { ReviewItemFormMode } from './review-item-form-mode';
@@ -322,6 +325,18 @@ const ReviewItemForm = ({
       etsy: overrides.etsy ? { ...overrides.etsy } : undefined,
     };
   });
+  const checkAllegro = isPublishingMode && selectedPlatforms.includes('allegro');
+  const allegroMarket = platformOverrides.allegro?.marketplace_id?.toString().trim() || 'allegro-pl';
+  const sellerSettings = useQuery({
+    queryKey: ['allegro-seller-settings', user?.id, allegroMarket],
+    queryFn: () => getAllegroSellerSettings(allegroMarket),
+    enabled: checkAllegro,
+    retry: false,
+    refetchOnWindowFocus: 'always',
+  });
+  const allegroBlocked = checkAllegro && (
+    sellerSettings.isError || !sellerSettings.data || missingPolicies(sellerSettings.data).length > 0
+  );
   const [olxDistrictRequirement, setOlxDistrictRequirement] =
     useState<OlxDistrictRequirementState>('idle');
   const [pendingOlxCountryCode, setPendingOlxCountryCode] = useState<string | null>(null);
@@ -1449,13 +1464,26 @@ const ReviewItemForm = ({
         return;
       }
       const updateResponse = await syncPlatformListings(result.itemId, updatePlatforms);
+      const pending = updatePlatforms.filter(platform => updateResponse.results?.[platform]?.status === 'pending');
       const failedPlatforms = updatePlatforms.filter(
-        (platform) => updateResponse.results?.[platform]?.status !== 'success'
+        (platform) => !pending.includes(platform) && updateResponse.results?.[platform]?.status !== 'success'
       );
-      const succeededCount = updatePlatforms.length - failedPlatforms.length;
+      const succeededCount = updatePlatforms.length - failedPlatforms.length - pending.length;
       const platformNames = updatePlatforms
         .map((platform) => t.platforms[platform])
         .join(', ');
+
+      if (pending.length) {
+        toast({
+          title: pending.map(platform => pendingMessages[platform] || t.platforms[platform]).join(' '),
+          description: failedPlatforms.length
+            ? t.toast.saveAndUpdateFailedDesc.replace('{platforms}', failedPlatforms.map(p => t.platforms[p]).join(', '))
+            : undefined,
+          variant: failedPlatforms.length ? 'destructive' : 'default',
+        });
+        navigateAfterCompletion(buildSavedItemUrl(result.itemId, failedPlatforms), 1600);
+        return;
+      }
 
       if (failedPlatforms.length === 0) {
         toast({
@@ -1489,7 +1517,7 @@ const ReviewItemForm = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (cannotSubmit || missingPublishPhoto) {
+    if (cannotSubmit || missingPublishPhoto || allegroBlocked) {
       return;
     }
 
@@ -1562,7 +1590,7 @@ const ReviewItemForm = ({
   };
 
   const submitListing = async () => {
-    if (submissionInFlight.current || cannotSubmit || missingPublishPhoto) return;
+    if (submissionInFlight.current || cannotSubmit || missingPublishPhoto || allegroBlocked) return;
     submissionInFlight.current = true;
     setIsSubmitting(true);
     setSubmitIntent(isPublishingMode ? 'publish' : 'save');
@@ -1676,7 +1704,8 @@ const ReviewItemForm = ({
 
         if (response.status === 409) {
           const blocked = selectedPlatforms.find(platform =>
-            error?.data?.code === (platform === 'olx' ? 'olx_publication_pending' : `${platform}_already_submitted`)
+            error?.data?.code === `${platform}_already_submitted` ||
+            (platform === 'olx' && error?.data?.code === 'olx_publication_pending')
           );
           if (blocked && pendingMessages[blocked]) {
             rememberPending([blocked]);
@@ -1687,6 +1716,11 @@ const ReviewItemForm = ({
             focusPublishingResult();
             return;
           }
+        }
+
+        if (selectedPlatforms.includes('allegro') && error?.data?.missing_platform_settings?.allegro) {
+          void sellerSettings.refetch();
+          requestAnimationFrame(() => document.getElementById('review-allegro-settings')?.focus());
         }
 
         const missingAttributes = error?.data?.missing_attributes as
@@ -2058,7 +2092,7 @@ const ReviewItemForm = ({
                     {olxConnectedAccounts.map((account) => (
                       <SelectItem
                         key={account.country_code}
-                        value={String(account.country_code || 'PL').toUpperCase()}
+                        value={account.country_code.toUpperCase()}
                       >
                         {formatCountryLabel(account, interfaceLanguage, account.country_code)}
                         {account.is_default ? ` (${t.marketplaceRequirements.defaultCountry})` : ''}
@@ -2518,6 +2552,15 @@ const ReviewItemForm = ({
         </section>
       )}
       
+      {allegroBlocked && (
+        <AllegroSellerSetup
+          settings={sellerSettings.data}
+          polish={interfaceLanguage === 'pl'}
+          failed={sellerSettings.isError}
+          retry={() => void sellerSettings.refetch()}
+        />
+      )}
+
       {Object.keys(publishOutcomes).length > 0 && (
         <PublishOutcome
           outcomes={publishOutcomes}
@@ -2622,6 +2665,7 @@ const ReviewItemForm = ({
                 disabled={
                   cannotSubmit ||
                   missingPublishPhoto ||
+                  allegroBlocked ||
                   (isPublishingMode &&
                     (selectedPlatforms.length === 0 ||
                       hasInsufficientPublishCredits))

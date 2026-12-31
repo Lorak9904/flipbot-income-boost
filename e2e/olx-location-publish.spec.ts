@@ -22,7 +22,8 @@ interface OlxAccountFixture {
 }
 
 interface OlxEditorOptions {
-  pendingOlx?: boolean;
+  pendingOlxId?: string | null;
+  olxStatus?: 'pending' | 'error';
   accounts?: OlxAccountFixture[];
   citySearchResults?: Array<{ id: number; name: string }>;
   failFirstCitySearch?: boolean;
@@ -112,7 +113,9 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     platform_listing_overrides: cloneJson(storedPlatformOverrides),
     marketplace_attributes: {},
     platforms: [],
-    publish_results: options.pendingOlx ? [{ platform: 'olx', status: 'pending', external_id: '99' }] : [],
+    publish_results: options.pendingOlxId !== undefined
+      ? [{ platform: 'olx', status: options.olxStatus ?? 'pending', external_id: options.pendingOlxId }]
+      : [],
   });
 
   await page.addInitScript(
@@ -384,34 +387,41 @@ test('OLX awaiting confirmation offers no duplicate publish or failure alert', a
   await expect(outcome).toContainText('Unconfirmed');
 });
 
-test('OLX pending from an existing listing blocks a second submission', async ({ page }) => {
-  await prepareOlxEditor(page, { pendingOlx: true });
-  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
-  const olx = page.getByRole('checkbox', { name: 'OLX', exact: true });
-  await expect(olx).toBeDisabled();
-  await expect(olx).not.toBeChecked();
-  await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
-  await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Check your adverts on OLX');
-});
-
-test('OLX pending conflict leaves no retry action', async ({ page }) => {
-  await prepareOlxEditor(page, {
-    initialOlxOverrides: {
-      country_code: 'PL', category_id: 100, category_path: 'Fashion > Jackets',
-      location: { city_id: 11, city_name: 'Wroclaw' },
-    },
+for (const [olxStatus, pendingOlxId] of [['pending', '99'], ['pending', null], ['error', '99']] as const) {
+  test(`OLX ${olxStatus} ${pendingOlxId ? 'with' : 'without'} an advert ID blocks a second submission`, async ({ page }) => {
+    await prepareOlxEditor(page, { pendingOlxId, olxStatus });
+    await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
+    const olx = page.getByRole('checkbox', { name: 'OLX', exact: true });
+    await expect(olx).toBeDisabled();
+    await expect(olx).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
+    await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Check your adverts on OLX');
+    await page.reload();
+    await expect(olx).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   });
-  await page.route('**/api/items/publish/', route => route.fulfill({
-    status: 409, json: { code: 'olx_publication_pending' },
-  }));
-  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
-  await expect(page.getByRole('button', { name: /OLX Ready/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Publish Item' }).click();
-  await page.getByRole('button', { name: 'Confirm and publish' }).click();
-  await expect(page.getByRole('checkbox', { name: 'OLX', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
-  await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Unconfirmed');
-});
+}
+
+for (const code of ['olx_publication_pending', 'olx_already_submitted']) {
+  test(`OLX conflict ${code} leaves no retry action`, async ({ page }) => {
+    await prepareOlxEditor(page, {
+      initialOlxOverrides: {
+        country_code: 'PL', category_id: 100, category_path: 'Fashion > Jackets',
+        location: { city_id: 11, city_name: 'Wroclaw' },
+      },
+    });
+    await page.route('**/api/items/publish/', route => route.fulfill({
+      status: 409, json: { code },
+    }));
+    await page.goto(`/add-item?edit=${TEST_ITEM_UUID}&mode=republish&publish=olx`);
+    await expect(page.getByRole('button', { name: /OLX Ready/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Publish Item' }).click();
+    await page.getByRole('button', { name: 'Confirm and publish' }).click();
+    await expect(page.getByRole('checkbox', { name: 'OLX', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Publish Item' })).toBeDisabled();
+    await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Unconfirmed');
+  });
+}
 
 test('OLX city keyboard navigation keeps the active overflow option visible', async ({ page }) => {
   const citySearchResults = Array.from({ length: 12 }, (_, index) => ({

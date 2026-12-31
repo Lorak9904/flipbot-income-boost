@@ -174,7 +174,7 @@ export async function getOlxCountries(): Promise<{ countries: OlxCountry[] }> {
   return response.json();
 }
 
-export async function getOlxConnectUrl(countryCode = 'PL'): Promise<{ auth_url: string }> {
+export async function getOlxConnectUrl(countryCode: string): Promise<{ auth_url: string }> {
   const response = await fetch(`${API_BASE}/olx/connect/?country=${encodeURIComponent(countryCode)}`, {
     method: 'GET',
     headers: getAuthHeaders(),

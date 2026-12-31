@@ -361,6 +361,39 @@ test('connected accounts recover from a failed load and show OLX country health 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('OLX connections require configured countries and never assume Poland', async ({ page }) => {
+  await prepareAuthenticatedPage(page);
+  let configured = false;
+  const country = { country_code: 'RO', country_name: 'Romania', currency: 'RON', base_url: 'https://www.olx.ro' };
+  await page.route('**/api/platforms/health-check/**', route => route.fulfill({ json: {
+    platforms: { olx: { stored: false, countries: configured ? [country] : [], accounts: [] } },
+  } }));
+  await page.route('**/api/platforms/capabilities/**', route => route.fulfill({ json: {
+    marketplaces: Object.fromEntries(['olx', 'ebay', 'allegro', 'etsy', 'vinted', 'facebook'].map(provider => [provider, {
+      integration_method: 'official_api',
+      overall_status: configured ? 'beta' : 'unavailable',
+      capabilities: { connection: {
+        available: configured && provider === 'olx',
+        reason_code: !configured && ['olx', 'ebay', 'allegro'].includes(provider) ? `${provider}_app_config_missing` : null,
+      } },
+    }])),
+  } }));
+  await page.goto('/connect-accounts');
+  await expect(page.getByText(/OLX connection is unavailable/)).toBeVisible();
+  await expect(page.getByText(/setting up the eBay connection/)).toBeVisible();
+  await expect(page.getByText(/setting up the Allegro connection/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect', exact: true }).first()).toBeDisabled();
+  await page.getByRole('button', { name: 'OLX connection actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Connect' })).toBeDisabled();
+  configured = true;
+  await page.reload();
+  await page.getByRole('button', { name: 'Connect', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: /Poland/ })).toHaveCount(0);
+  await dialog.getByRole('button', { name: /Connect: Romania/ }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('Continue with OLX: Romania (RO)');
+});
+
 test('OLX handoff confirms the country and offers a return only after the account is connected', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareAuthenticatedPage(page);

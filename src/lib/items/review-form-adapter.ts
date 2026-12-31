@@ -1,6 +1,7 @@
 import type { GeneratedItemDataWithVinted, ItemImage, MarketplaceAttributeField, Platform, UserItemImage } from '@/types/item';
 import { resolveItemImageUrl } from '@/lib/images';
 import { resolveCurrency } from '@/lib/currency';
+import { isUnconfirmedSubmission } from '@/lib/platforms';
 
 interface RawItem {
   id?: string;
@@ -84,10 +85,7 @@ export function toReviewFormData(item: RawItem): GeneratedItemDataWithVinted {
   );
 
   const pendingPlatforms = (item.publish_results || []).flatMap<Platform>(({ platform, status, external_id }) => {
-    if (platform === 'olx' && status === 'pending' && external_id) return [platform];
-    if ((platform === 'allegro' || platform === 'etsy') &&
-        (status === 'pending' || (status === 'error' && external_id))) return [platform];
-    return [];
+    return platform && isUnconfirmedSubmission(platform, status, external_id) ? [platform] : [];
   });
   return {
     title: item.title || '',

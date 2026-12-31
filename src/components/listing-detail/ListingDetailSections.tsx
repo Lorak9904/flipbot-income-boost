@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { enUS, pl } from 'date-fns/locale';
@@ -25,6 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
 import { cdnThumb } from '@/lib/images';
+import { refreshListingStatuses } from '@/lib/api/items';
 import { formatMoney } from '@/lib/currency';
 import type { ItemDetailTranslations } from '@/utils/translations/item-detail-translations';
 import type { Platform, PlatformPublishResult, UserItem } from '@/types/item';
@@ -65,6 +66,7 @@ interface ListingOverviewGridProps extends ListingDetailSectionProps {
 
 interface PublishingStatusPanelProps extends ListingDetailSectionProps {
   t: ItemDetailTranslations;
+  onOfferChanged: () => Promise<void>;
   onRemovePlatform: (platform: Platform, trigger: HTMLButtonElement) => void;
 }
 
@@ -426,11 +428,27 @@ export function ListingActivityPanel({ item, formatPlatformLabel, t, language }:
 export function PublishingStatusPanel({
   item,
   t,
+  onOfferChanged,
   onRemovePlatform,
   formatPlatformLabel,
   language,
 }: PublishingStatusPanelProps) {
   const results = item.publish_results || [];
+  const [checking, setChecking] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const checkAllegro = async () => {
+    setChecking(true);
+    setCheckFailed(false);
+    try {
+      const { results } = await refreshListingStatuses({ item_ids: [item.uuid], platforms: ['allegro'] });
+      if (!['success', 'partial_success'].includes(results?.allegro?.status ?? '')) setCheckFailed(true);
+      await onOfferChanged();
+    } catch {
+      setCheckFailed(true);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   if (results.length === 0) {
     return (
@@ -456,7 +474,10 @@ export function PublishingStatusPanel({
       <CardContent className="space-y-3">
         {results.map((result) => {
           const tone = publishStatusTone(result, t);
-          const isSuccess = result.status === 'success' || result.success;
+          const allegroPending = result.platform === 'allegro' && result.status === 'pending';
+          const isSuccess = !allegroPending && (result.status === 'success' || result.success);
+          const rejected = result.response?.code === 'allegro_update_rejected' ? t.toasts.allegroUpdateRejected
+            : result.response?.code === 'allegro_end_rejected' ? t.toasts.allegroEndRejected : null;
           const canRemove =
             isSuccess &&
             (result.platform === 'olx' ||
@@ -512,7 +533,17 @@ export function PublishingStatusPanel({
                       </p>
                     )}
 
-                    {verificationRequired ? (
+                    {allegroPending ? (
+                      <div className="mt-2 space-y-2 text-sm" aria-busy={checking}>
+                        <p>{t.toasts.allegroPending}</p>
+                        <Button type="button" size="sm" variant="outline" className="min-h-11" disabled={checking} onClick={checkAllegro}>
+                          {t.toasts.allegroCheck}
+                        </Button>
+                        {checkFailed && <p role="alert" className="text-destructive">{t.toasts.allegroCheckFailed}</p>}
+                      </div>
+                    ) : rejected ? (
+                      <p role="alert" className="mt-2 text-sm text-destructive">{rejected}</p>
+                    ) : verificationRequired ? (
                       <p className="mt-2 max-w-2xl text-sm leading-6 text-attention">
                         {t.sections.publishVerificationDescription}
                       </p>

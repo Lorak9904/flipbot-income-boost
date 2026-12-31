@@ -29,11 +29,11 @@ import {
   canUseMarketplaceCapability,
   platformCapabilitiesQueryOptions,
 } from '@/lib/api/platform-capabilities';
-import { ALL_PLATFORMS } from '@/lib/platforms';
+import { ALL_PLATFORMS, isUnconfirmedSubmission } from '@/lib/platforms';
 
 interface ItemActionsProps {
   item: UserItem;
-  onRefresh?: () => void;
+  onRefresh?: (allegroPending?: boolean) => void;
   connectedPlatforms?: Record<string, boolean>;
   variant?: 'default' | 'compact';
 }
@@ -81,6 +81,8 @@ export function ItemActions({
     platform =>
       connectedPlatforms[platform] &&
       !publishedPlatforms.has(platform) &&
+      !item.publish_results?.some(result => result.platform === platform &&
+        (result.status === 'pending' || isUnconfirmedSubmission(platform, result.status, result.external_id))) &&
       canUseMarketplaceCapability(capabilities, platform, 'publish')
   );
   const canPublishToMorePlatforms = availablePlatforms.length > 0;
@@ -150,7 +152,10 @@ export function ItemActions({
       const response = await syncPlatformListings(item.uuid, [platform]);
       const result = response.results?.[platform];
       
-      if (result?.status === 'success') {
+      if (result?.status === 'pending') {
+        toast({ title: platform === 'allegro' ? t.toasts.allegroPending : result.message || t.sections.publishPending });
+        onRefresh?.(platform === 'allegro');
+      } else if (result?.status === 'success') {
         toast({
           title: t.toasts.updateMarketplaceSuccess.replace('{platform}', PLATFORM_CONFIG[platform].name),
           description: t.toasts.updateMarketplaceSuccessDescription,
@@ -192,9 +197,18 @@ export function ItemActions({
       const response = await syncPlatformListings(item.uuid, dirtyPlatforms);
       
       const successCount = Object.values(response.results || {}).filter(r => r.status === 'success').length;
-      const errorCount = Object.values(response.results || {}).filter(r => r.status === 'error').length;
+      const errorCount = dirtyPlatforms.filter(platform =>
+        !['success', 'pending'].includes(response.results?.[platform]?.status)
+      ).length;
+      const allegroPending = response.results?.allegro?.status === 'pending';
       
-      if (errorCount === 0) {
+      if (allegroPending) {
+        toast({
+          title: t.toasts.allegroPending,
+          description: errorCount ? t.toasts.updateMarketplacesPartial : undefined,
+          variant: errorCount ? 'destructive' : 'default',
+        });
+      } else if (errorCount === 0) {
         toast({
           title: t.toasts.updateMarketplacesSuccess
             .replace('{count}', successCount.toString())
@@ -216,7 +230,7 @@ export function ItemActions({
           variant: 'destructive',
         });
       }
-      onRefresh?.();
+      onRefresh?.(allegroPending);
     } catch (error) {
       toast({
         title: t.toasts.updateMarketplacesError,
@@ -282,21 +296,24 @@ export function ItemActions({
     setIsRemovingFromMarketplaces(true);
     try {
       const response = await removeListingFromMarketplaces(item.uuid, removableMarketplacePlatforms);
+      const allegroPending = response.results?.allegro?.status === 'pending';
       const failedPlatforms = removableMarketplacePlatforms.filter(
-        platform => response.results?.[platform]?.status === 'error'
+        platform => !['success', 'removed', 'pending'].includes(response.results?.[platform]?.status ?? '')
       );
 
       toast({
         title: failedPlatforms.length > 0
           ? t.toasts.removeMarketplacesPartial
+          : allegroPending ? t.toasts.allegroPending
           : t.toasts.removeMarketplacesSuccess,
         description: failedPlatforms.length > 0
-          ? failedPlatforms.map(platform => PLATFORM_CONFIG[platform].name).join(', ')
+          ? [failedPlatforms.map(platform => PLATFORM_CONFIG[platform].name).join(', '),
+            allegroPending && t.toasts.allegroPending].filter(Boolean).join(' · ')
           : removableMarketplaceNames,
         variant: failedPlatforms.length > 0 ? 'destructive' : 'default',
       });
 
-      onRefresh?.();
+      onRefresh?.(allegroPending);
     } catch (error) {
       toast({
         title: t.toasts.removeMarketplacesError,

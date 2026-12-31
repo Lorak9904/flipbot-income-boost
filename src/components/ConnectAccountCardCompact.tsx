@@ -154,10 +154,11 @@ const ConnectAccountCard = ({
   const capabilityCopy = getPlatformCapabilityCopy(language);
   const maturityLabel = capabilitySet && capabilityStatusLabel(language, platform, capabilitySet.overall_status);
   const connectionCapability = capabilitySet?.capabilities.connection;
-  const canConnect = connectionCapability?.available === true;
+  const noOlxCountries = platform === 'olx' && olxCountries.length === 0;
+  const canConnect = connectionCapability?.available === true && !noOlxCountries;
   const capabilityReason = capabilitiesFailed
     ? capabilityCopy.loadFailed
-    : capabilityReasonLabel(language, connectionCapability?.reason_code ?? null);
+    : capabilityReasonLabel(language, noOlxCountries ? 'olx_app_config_missing' : connectionCapability?.reason_code ?? null);
 
   // Keep internal state in sync with prop updates
   useEffect(() => {
@@ -200,10 +201,7 @@ const ConnectAccountCard = ({
   const connectedOlxAccounts = platform === 'olx'
     ? olxAccounts.filter((account) => account.connected || account.stored)
     : [];
-  const olxCountryOptions = olxCountries.length > 0
-    ? olxCountries
-    : [{ country_code: 'PL', country_name: 'Poland', base_url: 'https://www.olx.pl', currency: 'PLN' }];
-  const selectedOlxCountry = olxCountryOptions.find(country => country.country_code === selectedOlxCountryCode);
+  const selectedOlxCountry = olxCountries.find(country => country.country_code === selectedOlxCountryCode);
   const selectedOlxCountryLabel = selectedOlxCountry && formatCountryLabel(selectedOlxCountry, language, 'OLX');
   const reconnectingOlxCountry = connectedOlxAccounts.some(account => account.country_code === selectedOlxCountryCode);
   const polish = language === 'pl';
@@ -228,7 +226,7 @@ const ConnectAccountCard = ({
   };
 
   // Handle OLX OAuth connection
-  const handleOlxConnect = async (countryCode = 'PL') => {
+  const handleOlxConnect = async (countryCode: string) => {
     const token = localStorage.getItem('flipit_token');
     if (!token) {
       window.location.href = getLocalizedPathForCurrentLanguage('/login');
@@ -482,7 +480,7 @@ const ConnectAccountCard = ({
                   {canConnect && capabilitySet?.capabilities.publish?.available === false && (
                     <p className="mt-1 text-xs text-muted-foreground">{language === 'pl' ? 'Publikacja z FlipIt niedostępna' : 'Publishing from FlipIt unavailable'}</p>
                   )}
-                  {!canConnect && capabilityReason && (
+                  {!canConnect && capabilityReason && !integrationPending && (
                     <p className="mt-1 text-xs text-attention" title={capabilityReason}>
                       {capabilityReason}
                     </p>
@@ -654,7 +652,7 @@ const ConnectAccountCard = ({
         />
       )}
 
-      {platform === 'olx' && (
+      {platform === 'olx' && canConnect && (
         <Dialog open={showOlxCountryDialog} onOpenChange={(open) => {
           if (isConnectingOauth) return;
           setShowOlxCountryDialog(open);
@@ -686,7 +684,7 @@ const ConnectAccountCard = ({
                 </Button>
               </div>
             ) : <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {olxCountryOptions.map((country) => {
+              {olxCountries.map((country) => {
                 const account = connectedOlxAccounts.find(entry => entry.country_code === country.country_code);
                 const connected = account?.connected && account.valid !== false && !account.needs_reconnect;
                 const countryLabel = formatCountryLabel(country, language, 'OLX');

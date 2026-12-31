@@ -796,7 +796,7 @@ export async function enhanceItemImages(
 /**
  * Update listing on specific platforms (eBay/OLX/Allegro).
  */
-export async function updatePlatformListings(uuid: string, platforms: Platform[]): Promise<unknown> {
+export async function updatePlatformListings(uuid: string, platforms: Platform[]): Promise<SyncPlatformsResponse> {
   const token = localStorage.getItem('flipit_token');
   if (!token) {
     throw new Error('No authentication token found');
@@ -827,7 +827,8 @@ export async function updatePlatformListings(uuid: string, platforms: Platform[]
 
 /** Sync result for a single platform */
 export interface PlatformSyncResult {
-  status: 'success' | 'error';
+  code?: string;
+  status: 'success' | 'pending' | 'error';
   message?: string;
   error?: string;
   missing_fields?: Array<{ key: string; label?: string }>;
@@ -887,6 +888,7 @@ export async function syncPlatformListings(uuid: string, platforms?: Platform[])
  * Delete listing from specific platforms (eBay/OLX/Allegro).
  */
 export interface MarketplaceRemovalResult {
+  code?: string;
   status: 'success' | 'removed' | 'manual_required' | 'error' | string;
   message?: string;
 }

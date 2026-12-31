@@ -26,6 +26,7 @@ import {
   type EbayReadinessSection,
 } from '@/lib/api/ebay-policies';
 import { getEbayConnectUrl } from '@/lib/api/ebay';
+import { policies as allegroPolicies } from '@/lib/allegro-seller-policies';
 import {
   getAllegroImpliedWarranties,
   getAllegroReturnPolicies,
@@ -1029,6 +1030,7 @@ const PlatformSettingsForm = ({ platform, retry }: { platform?: string; retry: (
     allowEmpty = false
   ) => {
     const value = String(allegroSellerSettings[field] || '');
+    const policy = allegroPolicies.find(entry => entry.field === field);
     const selectValue = value || (allowEmpty ? ALLEGRO_NONE_VALUE : undefined);
 
     return (
@@ -1074,6 +1076,12 @@ const PlatformSettingsForm = ({ platform, retry }: { platform?: string; retry: (
             {value
               ? t.allegroSavedResourceNotLoaded.replace('{id}', value)
               : t.allegroNoResourcesFound}
+            {policy && !allegroResourcesLoading && !allegroResourcesUnavailable && (
+              <a className="mt-2 block font-semibold underline" target="_blank" rel="noopener noreferrer"
+                href={`https://salescenter.allegro.com/${policy.path}`}>
+                {getCurrentLanguage() === 'pl' ? 'Skonfiguruj w Allegro' : 'Set up on Allegro'} ↗
+              </a>
+            )}
           </div>
         )}
         <p className="text-xs text-muted-foreground">{helperText}</p>

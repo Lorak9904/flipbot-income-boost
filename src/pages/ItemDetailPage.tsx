@@ -184,16 +184,37 @@ const ItemDetailPage = () => {
     t.unknownError,
   ]);
 
+  const refreshAfterAction = (allegroPending = false) => {
+    if (!uuid) return;
+    // Keep both menus locked even if the follow-up read fails.
+    if (allegroPending) {
+      setItem(current => current && ({
+        ...current,
+        publish_results: current.publish_results?.map(result => result.platform === 'allegro'
+          ? { ...result, status: 'pending', success: false, response: undefined }
+          : result),
+      }));
+    }
+    fetchItemDetail(uuid).then(setItem).catch(() => toast({ title: t.unknownError, variant: 'destructive' }));
+  };
+
   const handleDeletePlatform = async () => {
     if (!uuid || !deletePlatform) return;
     setIsDeletingPlatform(true);
     try {
-      await deletePlatformListings(uuid, [deletePlatform]);
+      const response = await deletePlatformListings(uuid, [deletePlatform]);
+      const result = response.results?.[deletePlatform];
+      if (!result || !['success', 'removed', 'pending'].includes(result.status)) {
+        throw new Error(result?.message || t.unknownError);
+      }
+      const allegroPending = deletePlatform === 'allegro' && result.status === 'pending';
       toast({
-        title: t.toasts.deletePlatformSuccess.replace('{platform}', formatPlatformLabel(deletePlatform)),
+        title: result.status !== 'pending'
+          ? t.toasts.deletePlatformSuccess.replace('{platform}', formatPlatformLabel(deletePlatform))
+          : allegroPending ? t.toasts.allegroPending
+          : t.sections.publishPendingStatus,
       });
-      const itemData = await fetchItemDetail(uuid);
-      setItem(itemData);
+      refreshAfterAction(allegroPending);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : t.toasts.deletePlatformError.replace('{platform}', formatPlatformLabel(deletePlatform));
       toast({
@@ -622,11 +643,7 @@ const ItemDetailPage = () => {
                   <ItemActions
                     item={item}
                     connectedPlatforms={connectedPlatforms || {}}
-                    onRefresh={() => {
-                      if (uuid) {
-                        fetchItemDetail(uuid).then(setItem).catch(console.error);
-                      }
-                    }}
+                    onRefresh={refreshAfterAction}
                     variant="compact"
                   />
                 </div>
@@ -652,6 +669,7 @@ const ItemDetailPage = () => {
 
                 <PublishingStatusPanel
                   item={item}
+                  onOfferChanged={async () => setItem(await fetchItemDetail(item.uuid))}
                   t={t}
                   onRemovePlatform={(platform, trigger) => {
                     removeTriggerRef.current = trigger;
@@ -690,11 +708,7 @@ const ItemDetailPage = () => {
                     <ItemActions
                       item={item}
                       connectedPlatforms={connectedPlatforms || {}}
-                      onRefresh={() => {
-                        if (uuid) {
-                          fetchItemDetail(uuid).then(setItem).catch(console.error);
-                        }
-                      }}
+                      onRefresh={refreshAfterAction}
                     />
                   }
                 />
