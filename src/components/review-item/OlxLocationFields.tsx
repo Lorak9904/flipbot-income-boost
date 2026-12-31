@@ -263,6 +263,7 @@ export default function OlxLocationFields({
                 onClick={() => chooseCity(city)}
               >
                 {city.name}
+                {city.area && <span className="text-muted-foreground"> · {city.area}</span>}
               </button>
             ))}
           </div>

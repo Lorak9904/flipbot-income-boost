@@ -105,6 +105,7 @@ export interface OlxCategorySearchResponse {
 export interface OlxLocationOption {
   id: number;
   name: string;
+  area?: string;
   normalized_name?: string;
   city_id?: number;
 }

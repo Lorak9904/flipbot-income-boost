@@ -218,6 +218,7 @@ const ReviewItemForm = ({
   };
   const capabilityCopy = getPlatformCapabilityCopy(interfaceLanguage);
 
+  const savedOverrides = initialSnapshot?.platformOverrides || initialData.platform_listing_overrides;
   const platformSelectionOptions = useMemo(
     () =>
       getPlatformSelectionOptions({
@@ -232,11 +233,19 @@ const ReviewItemForm = ({
     () => {
       const base = getDefaultSelectedPlatforms(mode, platformSelectionOptions, publishPlatform);
       if (!isPublishingMode) {
+        const savedSelection = savedOverrides?._selected_platforms;
+        if (Array.isArray(savedSelection)) {
+          return base.filter(platform => savedSelection.includes(platform));
+        }
+        // Older drafts only have platform flags or marketplace-specific fields.
+        if (publishedPlatforms.length) return base.filter(platform => publishedPlatforms.includes(platform));
+        const configured = base.filter(platform => savedOverrides?.[platform]);
+        if (configured.length) return configured;
         return base;
       }
       return base.filter((platform) => connectedPlatforms[platform]);
     },
-    [mode, platformSelectionOptions, publishPlatform, isPublishingMode, connectedPlatforms]
+    [mode, platformSelectionOptions, publishPlatform, isPublishingMode, connectedPlatforms, savedOverrides, publishedPlatforms]
   );
   const [requestedPlatforms, setSelectedPlatforms] = useState<Platform[]>(
     () => initialSnapshot?.selectedPlatforms || defaultSelectedPlatforms
@@ -244,7 +253,7 @@ const ReviewItemForm = ({
   const selectedPlatforms = useMemo(() => requestedPlatforms.filter(platform =>
     !publishOutcomes[platform] || publishOutcomes[platform]?.retryable || reviewingPriceFor === platform
   ), [requestedPlatforms, publishOutcomes, reviewingPriceFor]);
-  const capabilitySelectionInitialized = useRef(!!initialSnapshot || !!capabilities);
+  const capabilitySelectionInitialized = useRef(mode === 'edit' || !!initialSnapshot || !!capabilities);
 
   useEffect(() => {
     if (!capabilities || capabilitySelectionInitialized.current) {
@@ -312,7 +321,7 @@ const ReviewItemForm = ({
     () => initialSnapshot?.selectedPlatforms?.[0] || defaultSelectedPlatforms[0] || null
   );
   const [platformOverrides, setPlatformOverrides] = useState<PlatformOverrides>(() => {
-    const overrides = initialSnapshot?.platformOverrides || initialData.platform_listing_overrides;
+    const overrides = savedOverrides;
     if (!overrides || typeof overrides !== 'object') {
       return {};
     }
@@ -461,6 +470,7 @@ const ReviewItemForm = ({
       if (mode === 'republish') {
         return defaultSelectedPlatforms;
       }
+      if (mode === 'edit' && previous.length === 0) return previous;
       if (validSelection.length > 0) {
         return validSelection;
       }
@@ -1410,7 +1420,11 @@ const ReviewItemForm = ({
   };
 
   const saveEditedItem = async () => {
-    const platformOverridesPayload = buildPlatformOverridesPayload();
+    // Keep editor choices separate from publication flags and retain unselected fields.
+    const platformOverridesPayload = {
+      ...buildPlatformOverridesPayload(),
+      _selected_platforms: selectedPlatforms,
+    };
     const result = await submitEditDraft({
       editItemId,
       draftId: data.draft_id,

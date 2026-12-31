@@ -25,7 +25,8 @@ interface OlxEditorOptions {
   pendingOlxId?: string | null;
   olxStatus?: 'pending' | 'error';
   accounts?: OlxAccountFixture[];
-  citySearchResults?: Array<{ id: number; name: string }>;
+  citySearchResults?: Array<{ id: number; name: string; area?: string }>;
+  savedPlatforms?: string[];
   failFirstCitySearch?: boolean;
   failFirstWarsawDistrictLookup?: boolean;
   initialOlxOverrides?: JsonObject;
@@ -68,6 +69,7 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     },
   };
   const patchPayloads: JsonObject[] = [];
+  let savedSelection: string[] | undefined;
   let warsawDistrictAttempts = 0;
   let citySearchAttempts = 0;
 
@@ -75,6 +77,10 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     const nextOverrides = cloneJson(storedPlatformOverrides);
 
     for (const [platform, incomingValue] of Object.entries(incomingOverrides)) {
+      if (platform === '_selected_platforms' && Array.isArray(incomingValue)) {
+        savedSelection = incomingValue;
+        continue;
+      }
       if (!isJsonObject(incomingValue)) continue;
 
       if (platform !== 'olx') {
@@ -110,9 +116,9 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     condition: 'good',
     size: 'M',
     images: [TEST_IMAGE_DATA_URI],
-    platform_listing_overrides: cloneJson(storedPlatformOverrides),
+    platform_listing_overrides: { ...cloneJson(storedPlatformOverrides), _selected_platforms: savedSelection },
     marketplace_attributes: {},
-    platforms: [],
+    platforms: options.savedPlatforms || [],
     publish_results: options.pendingOlxId !== undefined
       ? [{ platform: 'olx', status: options.olxStatus ?? 'pending', external_id: options.pendingOlxId }]
       : [],
@@ -422,6 +428,31 @@ for (const code of ['olx_publication_pending', 'olx_already_submitted']) {
     await expect(page.getByRole('region', { name: 'Publishing result' })).toContainText('Unconfirmed');
   });
 }
+
+test('OLX-only edits restore saved platforms and retain explicit deselection', async ({ page }) => {
+  const editor = await prepareOlxEditor(page, {
+    savedPlatforms: ['olx'],
+    citySearchResults: [{ id: 17871, name: 'Warszawa' }, { id: 76109, name: 'Warszawa', area: 'Wronki' }],
+  });
+  const openDraft = async () => {
+    await page.goto(`/add-item?edit=${TEST_ITEM_UUID}`);
+    await page.getByRole('button', { name: 'Review marketplaces' }).click();
+  };
+  await openDraft();
+  const selected = page.locator('[id^="platform-"][aria-checked="true"]');
+  await expect(selected).toHaveCount(1);
+  await expect(selected).toHaveId('platform-olx');
+  await page.getByRole('combobox', { name: 'OLX city' }).fill('Warszawa');
+  await expect(page.getByRole('option', { name: /Warszawa.*Wronki/ })).toBeVisible();
+  await page.locator('#platform-olx').click();
+  await expect(selected).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save in FlipIt' }).click();
+  await expect.poll(() => editor.patchPayloads.length).toBe(1);
+  expect(editor.patchPayloads[0].platform_listing_overrides).toMatchObject({ _selected_platforms: [] });
+  await openDraft();
+  await expect(page.locator('#platform-olx')).toBeVisible();
+  await expect(selected).toHaveCount(0);
+});
 
 test('OLX city keyboard navigation keeps the active overflow option visible', async ({ page }) => {
   const citySearchResults = Array.from({ length: 12 }, (_, index) => ({
