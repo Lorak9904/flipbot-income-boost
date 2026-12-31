@@ -5,6 +5,7 @@ import { isUnconfirmedSubmission } from '@/lib/platforms';
 
 interface RawItem {
   id?: string;
+  status?: string;
   uuid?: string;
   title?: string;
   description?: string;
@@ -104,7 +105,10 @@ export function toReviewFormData(item: RawItem): GeneratedItemDataWithVinted {
       min: '',
       max: '',
     },
-    platform_listing_overrides: platformOverrides,
+    // Older drafts store the intended destinations in the platform flags.
+    platform_listing_overrides: item.status === 'draft' && item.platforms?.length
+      ? { _selected_platforms: item.platforms, ...platformOverrides }
+      : platformOverrides,
     marketplace_attributes: marketplaceAttributes,
     images: toImages(item.images, enhancedImageUrls),
     brand_id: analysis.brand_id as number | undefined,
@@ -127,5 +131,6 @@ export function getPublishedPlatforms(item: RawItem): Platform[] {
   if (publishedFromResults.length > 0) {
     return publishedFromResults;
   }
+  if (item.status === 'draft') return [];
   return ((item.platforms_published || item.platforms || []) as Platform[]).filter(Boolean);
 }

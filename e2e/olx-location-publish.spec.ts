@@ -23,7 +23,7 @@ interface OlxAccountFixture {
 
 interface OlxEditorOptions {
   pendingOlxId?: string | null;
-  olxStatus?: 'pending' | 'error';
+  olxStatus?: 'pending' | 'error' | 'success';
   accounts?: OlxAccountFixture[];
   citySearchResults?: Array<{ id: number; name: string; area?: string }>;
   savedPlatforms?: string[];
@@ -109,8 +109,8 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
     description: 'A jacket prepared for OLX location testing.',
     price: 49,
     currency: 'PLN',
-    status: 'draft',
-    stage: 'draft',
+    status: options.olxStatus === 'success' ? 'active' : 'draft',
+    stage: options.olxStatus === 'success' ? 'published' : 'draft',
     brand: 'Other',
     category: 'Jackets',
     condition: 'good',
@@ -204,6 +204,7 @@ async function prepareOlxEditor(page: Page, options: OlxEditorOptions = {}) {
             overall_status: 'beta',
             capabilities: {
               publish: { status: 'beta', available: true, reason_code: 'implemented_not_certified' },
+              update: { status: 'beta', available: true, reason_code: 'implemented_not_certified' },
             },
           },
           vinted: { integration_method: 'session_based', overall_status: 'unavailable', capabilities: {} },
@@ -442,6 +443,7 @@ test('OLX-only edits restore saved platforms and retain explicit deselection', a
   const selected = page.locator('[id^="platform-"][aria-checked="true"]');
   await expect(selected).toHaveCount(1);
   await expect(selected).toHaveId('platform-olx');
+  await expect(page.getByRole('button', { name: /Save & publish changes/ })).toHaveCount(0);
   await page.getByRole('combobox', { name: 'OLX city' }).fill('Warszawa');
   await expect(page.getByRole('option', { name: /Warszawa.*Wronki/ })).toBeVisible();
   await page.locator('#platform-olx').click();
@@ -452,6 +454,17 @@ test('OLX-only edits restore saved platforms and retain explicit deselection', a
   await openDraft();
   await expect(page.locator('#platform-olx')).toBeVisible();
   await expect(selected).toHaveCount(0);
+});
+
+test('OLX update is available only while the published marketplace is selected', async ({ page }) => {
+  await prepareOlxEditor(page, { olxStatus: 'success', pendingOlxId: 'published-123' });
+  await page.goto(`/add-item?edit=${TEST_ITEM_UUID}`);
+  await page.getByRole('button', { name: 'Review marketplaces' }).click();
+  const update = page.getByRole('button', { name: 'Save & publish changes to OLX' });
+  await expect(update).toBeVisible();
+  await page.locator('#platform-olx').click();
+  await expect(update).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save in FlipIt' })).toBeVisible();
 });
 
 test('OLX city keyboard navigation keeps the active overflow option visible', async ({ page }) => {

@@ -283,9 +283,10 @@ const ReviewItemForm = ({
     () => ALL_PLATFORMS.filter(
       (platform) =>
         publishedPlatforms.includes(platform) &&
+        (isPublishingMode || selectedPlatforms.includes(platform)) &&
         canUseMarketplaceCapability(capabilities, platform, 'update')
     ),
-    [capabilities, publishedPlatforms]
+    [capabilities, publishedPlatforms, isPublishingMode, selectedPlatforms]
   );
   const canSaveAndUpdateMarketplaces = !!editItemId && publishedMarketplaceUpdatePlatforms.length > 0;
   const saveAndUpdateLabel =
@@ -1467,7 +1468,7 @@ const ReviewItemForm = ({
 
     try {
       const updatePlatforms = result.dirtyPlatforms.filter((platform) =>
-        canUseMarketplaceCapability(capabilities, platform, 'update')
+        publishedMarketplaceUpdatePlatforms.includes(platform)
       );
       if (updatePlatforms.length === 0) {
         toast({
